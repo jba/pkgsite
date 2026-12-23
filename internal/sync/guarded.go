@@ -1,0 +1,42 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Package sync provides synchronization types that supplement those in the
+// standard library's sync package.
+package sync
+
+import "sync"
+
+// A Guarded holds a value of type T that can be accessed only while holding
+// a mutex. Unlike a [sync.Mutex] declared next to the data it protects, a
+// Guarded makes the association between the two explicit, and there is no way
+// to reach the value without locking.
+//
+// A Guarded is safe for concurrent use by multiple goroutines, provided that
+// functions passed to [Guarded.With] follow the rules described there.
+//
+// The zero Guarded holds the zero value of T and is ready to use.
+// A Guarded must not be copied after first use.
+type Guarded[T any] struct {
+	mu sync.Mutex
+	v  T
+}
+
+// With calls f with a pointer to the guarded value while holding the lock.
+// The lock is released when f returns, even if f panics.
+//
+// The pointer is valid only during the call. Neither it nor any mutable
+// memory reachable from it, such as the contents of a map or slice, may be
+// used after f returns or by another goroutine. In particular, f must not
+// store it outside the guarded value, send it on a channel, or capture it in
+// a goroutine. Likewise, f must not store into the guarded value a reference
+// to mutable memory that is accessed without the lock. The compiler does not
+// check these rules.
+//
+// The lock is not reentrant: f must not call With on the same Guarded.
+func (g *Guarded[T]) With(f func(p *T)) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	f(&g.v)
+}
