@@ -161,7 +161,13 @@ func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err er
 
 // RunQuery executes query, then calls f on each row. It stops when there are no
 // more rows or f returns a non-nil error.
-func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) error, params ...any) error {
+//
+// The rows passed to f are valid only during the call to f. RunQuery does not
+// modify params.
+//
+//drf:local f.rows
+//drf:shared params
+func (db *DB) RunQuery(ctx context.Context, query string, f func(rows *sql.Rows) error, params ...any) error {
 	rows, err := db.Query(ctx, query, params...)
 	if err != nil {
 		return err
@@ -170,7 +176,11 @@ func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) erro
 	return err
 }
 
-func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
+// processRows calls f on each row of rows, then closes rows.
+// The rows passed to f are valid only during the call to f.
+//
+//drf:local f.rows
+func processRows(rows *sql.Rows, f func(rows *sql.Rows) error) (int, error) {
 	defer rows.Close()
 	n := 0
 	for rows.Next() {
@@ -185,7 +195,13 @@ func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 // RunQueryIncrementally executes query, then calls f on each row. It fetches
 // rows in groups of size batchSize. It stops when there are no more rows, or
 // when f returns io.EOF.
-func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(*sql.Rows) error, params ...any) (err error) {
+//
+// The rows passed to f are valid only during the call to f.
+// RunQueryIncrementally does not modify params.
+//
+//drf:local f.rows
+//drf:shared params
+func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(rows *sql.Rows) error, params ...any) (err error) {
 	// Run in a transaction, because cursors require one.
 	return db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
 		// Declare a cursor and associate it with the query.
@@ -222,7 +238,9 @@ func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize
 //
 // If the isolation level requires it, Transact will retry the transaction upon
 // serialization failure, so txFunc may be called more than once.
-func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(*DB) error) (err error) {
+//
+//drf:local txFunc.tx
+func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(tx *DB) error) (err error) {
 	defer derrors.Wrap(&err, "Transact(%s)", iso)
 	// For the levels which require retry, see
 	// https://www.postgresql.org/docs/11/transaction-iso.html.
@@ -370,7 +388,10 @@ func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, va
 // In addition to the arguments of BulkInsert, it takes a list of columns to return and a function
 // to scan those columns. To get the returned values, provide a function that scans them as if
 // they were the selected columns of a query. See TestBulkInsert for an example.
-func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(*sql.Rows) error) (err error) {
+// The rows passed to scanFunc are valid only during the call to scanFunc.
+//
+//drf:local scanFunc.rows
+func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(rows *sql.Rows) error) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsertReturning(ctx, %q, %v, [%d values], %q, %v, scanFunc)",
 		table, columns, len(values), conflictAction, returningColumns)
 
@@ -390,12 +411,15 @@ func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, va
 }
 
 // BulkUpsertReturning is like BulkInsertReturning, but performs an upsert like BulkUpsert.
-func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(*sql.Rows) error) error {
+//
+//drf:local scanFunc.rows
+func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(rows *sql.Rows) error) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsertReturning(ctx, table, columns, values, conflictAction, returningColumns, scanFunc)
 }
 
-func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(*sql.Rows) error) (err error) {
+//drf:local scanFunc.rows
+func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(rows *sql.Rows) error) (err error) {
 	if remainder := len(values) % len(columns); remainder != 0 {
 		return fmt.Errorf("modulus of len(values) and len(columns) must be 0: got %d", remainder)
 	}

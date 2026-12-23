@@ -90,6 +90,10 @@ func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.
 	})
 }
 
+// WithPGXConn calls f with the pgx connection underlying db, which must be in a
+// transaction. The connection is valid only during the call to f.
+//
+//drf:local f.conn
 func (db *DB) WithPGXConn(f func(conn *pgx.Conn) error) error {
 	if !db.InTransaction() {
 		return errors.New("not in a transaction")
