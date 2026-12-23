@@ -120,6 +120,8 @@ type UnitPage struct {
 }
 
 // serveUnitPage serves a unit page for a path.
+//
+//drf:shared err
 func (s *Server) serveUnitPage(ctx context.Context, w http.ResponseWriter, r *http.Request,
 	ds internal.DataSource, info *urlinfo.URLPathInfo) (err error) {
 	defer derrors.Wrap(&err, "serveUnitPage(ctx, w, r, ds, %v)", info)

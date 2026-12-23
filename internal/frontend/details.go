@@ -23,6 +23,8 @@ import (
 // expects paths of the form "/<module-path>[@<version>?tab=<tab>]".
 // stdlib module pages are handled at "/std", and requests to "/mod/std" will
 // be redirected to that path.
+//
+//drf:shared err
 func (s *Server) serveDetails(w http.ResponseWriter, r *http.Request, ds internal.DataSource) (err error) {
 	defer mstats.Elapsed(r.Context(), "serveDetails")()
 

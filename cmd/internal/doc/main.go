@@ -91,5 +91,6 @@ func serverConfig(goRepoPath string) pkgsite.ServerConfig {
 // using the standard library log package.
 type docLogger struct{}
 
+//drf:shared payload
 func (docLogger) Log(ctx context.Context, s ilog.Severity, payload any) { log.Printf("%+v", payload) }
 func (docLogger) Flush()                                                {}

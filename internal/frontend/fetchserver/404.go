@@ -31,6 +31,8 @@ import (
 
 // ServePathNotFoundPage serves a 404 page for the requested path, or redirects
 // the user to an appropriate location.
+//
+//drf:shared err
 func (s *FetchServer) ServePathNotFoundPage(w http.ResponseWriter, r *http.Request,
 	db internal.PostgresDB, fullPath, modulePath, requestedVersion string) (err error) {
 	defer derrors.Wrap(&err, "servePathNotFoundPage(w, r, %q, %q)", fullPath, requestedVersion)

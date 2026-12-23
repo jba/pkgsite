@@ -47,6 +47,9 @@ func (s Severity) String() string {
 }
 
 type Logger interface {
+	// Log logs payload. It does not modify payload.
+	//
+	//drf:shared payload
 	Log(ctx context.Context, s Severity, payload any)
 	Flush()
 }
@@ -76,6 +79,7 @@ func GetLevel() Severity {
 // stdlibLogger uses the Go standard library logger.
 type stdlibLogger struct{}
 
+//drf:shared payload
 func (stdlibLogger) Log(ctx context.Context, s Severity, payload any) {
 	var extras []string
 	es := experimentString(ctx)
@@ -102,6 +106,8 @@ func Use(l Logger) {
 }
 
 // Infof logs a formatted string at the Info level.
+//
+//drf:shared args
 func Infof(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityInfo, format, args)
 }
@@ -112,11 +118,15 @@ func Warningf(ctx context.Context, format string, args ...any) {
 }
 
 // Errorf logs a formatted string at the Error level.
+//
+//drf:shared args
 func Errorf(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityError, format, args)
 }
 
 // Debugf logs a formatted string at the Debug level.
+//
+//drf:shared args
 func Debugf(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityDebug, format, args)
 }
@@ -127,6 +137,7 @@ func Fatalf(ctx context.Context, format string, args ...any) {
 	die()
 }
 
+//drf:shared args
 func logf(ctx context.Context, s Severity, format string, args []any) {
 	doLog(ctx, s, fmt.Sprintf(format, args...))
 }
@@ -138,6 +149,8 @@ func Info(ctx context.Context, arg any) { doLog(ctx, SeverityInfo, arg) }
 func Warning(ctx context.Context, arg any) { doLog(ctx, SeverityWarning, arg) }
 
 // Error logs arg, which can be a string or a struct, at the Error level.
+//
+//drf:shared arg
 func Error(ctx context.Context, arg any) { doLog(ctx, SeverityError, arg) }
 
 // Debug logs arg, which can be a string or a struct, at the Debug level.
@@ -149,6 +162,7 @@ func Fatal(ctx context.Context, arg any) {
 	die()
 }
 
+//drf:shared payload
 func doLog(ctx context.Context, s Severity, payload any) {
 	if GetLevel() > s {
 		return

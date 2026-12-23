@@ -89,6 +89,9 @@ type Server struct {
 // to its own package
 type FetchServerInterface interface {
 	ServeFetch(w http.ResponseWriter, r *http.Request, ds internal.DataSource) (err error)
+	// ServePathNotFoundPage may return an error that is in use elsewhere.
+	//
+	//drf:shared err
 	ServePathNotFoundPage(w http.ResponseWriter, r *http.Request,
 		ds internal.PostgresDB, fullPath, modulePath, requestedVersion string) (err error)
 }
@@ -853,7 +856,12 @@ func (s *Server) PanicHandler() (_ http.HandlerFunc, err error) {
 	}, nil
 }
 
-func (s *Server) errorHandler(f func(w http.ResponseWriter, r *http.Request, ds internal.DataSource) error) http.HandlerFunc {
+// errorHandler converts a function that returns an error into an
+// http.HandlerFunc that serves the error. It does not modify the error, so f may
+// return one that other requests are using.
+//
+//drf:shared f.err
+func (s *Server) errorHandler(f func(w http.ResponseWriter, r *http.Request, ds internal.DataSource) (err error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Obtain a DataSource to use for this request.
 		ds := s.getDataSource(r.Context())
@@ -874,6 +882,8 @@ func (s *Server) apiHandler(f func(w http.ResponseWriter, r *http.Request, ds in
 
 // serveError serves a response that describes err. It does not modify err, which
 // other requests may be using at the same time.
+//
+//drf:shared err
 func (s *Server) serveError(w http.ResponseWriter, r *http.Request, err error) {
 	ctx := r.Context()
 	var serr *serrors.ServerError
@@ -899,6 +909,8 @@ func (s *Server) serveError(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // reportError sends the error to the GCP Error Reporting service.
+//
+//drf:shared err
 func (s *Server) reportError(ctx context.Context, err error, w http.ResponseWriter, r *http.Request) {
 	if s.reporter == nil {
 		return
@@ -917,6 +929,8 @@ func (s *Server) reportError(ctx context.Context, err error, w http.ResponseWrit
 // serveErrorPage serves the given ErrorPage, or a default one if page is nil.
 // It does not modify page, which may belong to an error that other requests are
 // using.
+//
+//drf:shared page
 func (s *Server) serveErrorPage(w http.ResponseWriter, r *http.Request, status int, page *pagepkg.ErrorPage) {
 	var p pagepkg.ErrorPage
 	if page != nil {
@@ -946,6 +960,8 @@ func (s *Server) serveErrorPage(w http.ResponseWriter, r *http.Request, status i
 
 // renderErrorPage executes the named template with the given ErrorPage, after
 // filling in defaults for missing fields. It does not modify page.
+//
+//drf:shared page
 func (s *Server) renderErrorPage(ctx context.Context, status int, templateName string, page *pagepkg.ErrorPage) ([]byte, error) {
 	statusInfo := fmt.Sprintf("%d %s", status, http.StatusText(status))
 	var p pagepkg.ErrorPage
@@ -1026,6 +1042,7 @@ func (s *Server) findTemplate(templateName string) (*template.Template, error) {
 	return tmpl, nil
 }
 
+//drf:shared data
 func executeTemplate(ctx context.Context, templateName string, tmpl *template.Template, data any) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, data); err != nil {

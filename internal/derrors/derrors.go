@@ -243,6 +243,12 @@ func Add(errp *error, format string, args ...any) {
 //
 // See Add for an equivalent function that does not allow
 // the result to be unwrapped.
+//
+// Wrap replaces *errp, but it does not modify the error that was there. The new
+// error refers to the old one, so it must not be modified either.
+//
+//drf:shared *errp
+//drf:shared args
 func Wrap(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %w", fmt.Sprintf(format, args...), *errp)
@@ -302,6 +308,10 @@ func SetReporter(r Reporter) {
 
 // Reporter is an interface used for reporting errors.
 type Reporter interface {
+	// Report reports err. It does not modify err or stack.
+	//
+	//drf:shared err
+	//drf:shared stack
 	Report(err error, req *http.Request, stack []byte)
 }
 

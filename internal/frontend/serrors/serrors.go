@@ -21,11 +21,14 @@ type ServerError struct {
 	Err          error // wrapped error
 }
 
+//drf:shared s
 func (s *ServerError) Error() string {
 	return fmt.Sprintf("%d (%s): %v (epage=%v)", s.Status, http.StatusText(s.Status), s.Err, s.Epage)
 }
 
-func (s *ServerError) Unwrap() error {
+//drf:shared s
+//drf:shared err
+func (s *ServerError) Unwrap() (err error) {
 	return s.Err
 }
 
