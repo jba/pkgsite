@@ -34,7 +34,12 @@ type Guarded[T any] struct {
 // to mutable memory that is accessed without the lock. The compiler does not
 // check these rules.
 //
+// The drf:local directive below records the rule about the pointer: f's
+// parameter p is local, meaning that no part of it may escape the call to f.
+//
 // The lock is not reentrant: f must not call With on the same Guarded.
+//
+//drf:local f.p
 func (g *Guarded[T]) With(f func(p *T)) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
