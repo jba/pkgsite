@@ -104,6 +104,8 @@ func (db *DB) Close() error {
 }
 
 // Exec executes a SQL statement and returns the number of rows it affected.
+//
+//drf:shared args
 func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	res, err := db.execResult(ctx, query, args...)
@@ -118,6 +120,8 @@ func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err
 }
 
 // execResult executes a SQL statement and returns a sql.Result.
+//
+//drf:shared args
 func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sql.Result, err error) {
 	if db.tx != nil {
 		return db.tx.ExecContext(ctx, query, args...)
@@ -126,6 +130,8 @@ func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sq
 }
 
 // Query runs the DB query.
+//
+//drf:shared args
 func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	if db.tx != nil {
