@@ -1,0 +1,114 @@
+This file lists what the drf directives in this repo assume about functions
+outside it.
+
+A directive on a pkgsite function can be checked by looking at the function's
+body and at the directives on the functions it calls. We can't add directives to
+the standard library or to other modules, so the ones we rely on are here.
+Nothing checks these: each was confirmed by reading the source of the version
+named below, and must be reviewed again when that dependency is upgraded.
+
+If a function is not listed, nothing is assumed about it.
+
+The file is a txtar archive. Each section is named for an import path and holds
+a Go file with declarations copied from that package, without their bodies.
+The directives mean the same as they do elsewhere:
+
+	//drf:shared p    The function only reads p and what p refers to.
+	                  For a result, the caller may only read it.
+	//drf:shared *p   The same, for the value that p points to. The function
+	                  may replace that value, but not modify what it refers to.
+
+Several of these functions call methods of the values they are given, such as
+Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
+those methods don't modify their receivers or arguments. That is true of the
+error types in this repo.
+
+Versions reviewed:
+	Go standard library                 go1.27.5
+	cloud.google.com/go/errorreporting  v0.9.0
+	cloud.google.com/go/logging         v1.19.0
+	github.com/google/safehtml          v0.0.3-0.20211026203422-d6f0e11a5516
+	github.com/jackc/pgx/v5             v5.9.1 (the driver behind database/sql)
+
+-- errors --
+package errors
+
+// Is compares err, and the errors it wraps, with target.
+//
+//drf:shared err
+//drf:shared target
+func Is(err, target error) bool
+
+// As sets *target to err or to an error that err wraps, so *target must be
+// treated as shared afterward.
+//
+//drf:shared err
+//drf:shared *target
+func As(err error, target any) bool
+
+-- fmt --
+package fmt
+
+// The error that Errorf returns refers to the arguments formatted with %w, so it
+// is shared too.
+//
+//drf:shared a
+//drf:shared err
+func Errorf(format string, a ...any) (err error)
+
+//drf:shared a
+func Sprint(a ...any) string
+
+//drf:shared a
+func Sprintf(format string, a ...any) string
+
+-- log --
+package log
+
+//drf:shared v
+func Printf(format string, v ...any)
+
+-- database/sql --
+package sql
+
+// The arguments go to the driver, which reads them to encode the query. An
+// argument of type Out would be written to, but pgx doesn't support Out and this
+// repo doesn't use it.
+
+//drf:shared args
+func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
+
+//drf:shared args
+func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
+
+//drf:shared args
+func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
+
+//drf:shared args
+func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
+
+-- cloud.google.com/go/errorreporting --
+package errorreporting
+
+// Report copies what it needs from e into a request before it returns.
+//
+//drf:shared e
+func (c *Client) Report(e Entry)
+
+-- cloud.google.com/go/logging --
+package logging
+
+// Log converts e.Payload before it returns. It keeps a payload of type
+// *structpb.Struct or *anypb.Any, but only reads it.
+//
+//drf:shared e
+func (l *Logger) Log(e Entry)
+
+-- github.com/google/safehtml/template --
+package template
+
+// Execute reads data. A template can also call methods of data, and those must
+// not modify it. The error templates in this repo call none.
+//
+//drf:shared data
+func (t *Template) Execute(wr io.Writer, data interface{}) error
