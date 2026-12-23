@@ -872,6 +872,8 @@ func (s *Server) apiHandler(f func(w http.ResponseWriter, r *http.Request, ds in
 	}
 }
 
+// serveError serves a response that describes err. It does not modify err, which
+// other requests may be using at the same time.
 func (s *Server) serveError(w http.ResponseWriter, r *http.Request, err error) {
 	ctx := r.Context()
 	var serr *serrors.ServerError
@@ -884,12 +886,13 @@ func (s *Server) serveError(w http.ResponseWriter, r *http.Request, err error) {
 	} else {
 		log.Infof(ctx, "returning %d (%s) for error %v", serr.Status, http.StatusText(serr.Status), err)
 	}
-	if serr.ResponseText == "" {
-		serr.ResponseText = http.StatusText(serr.Status)
-	}
 	w.Header().Set("Cache-Control", cacheControlNoStore)
 	if r.Method == http.MethodPost {
-		http.Error(w, serr.ResponseText, serr.Status)
+		text := serr.ResponseText
+		if text == "" {
+			text = http.StatusText(serr.Status)
+		}
+		http.Error(w, text, serr.Status)
 		return
 	}
 	s.serveErrorPage(w, r, serr.Status, serr.Epage)
@@ -911,25 +914,26 @@ func (s *Server) reportError(ctx context.Context, err error, w http.ResponseWrit
 	w.Header().Set(config.BypassErrorReportingHeader, "true")
 }
 
+// serveErrorPage serves the given ErrorPage, or a default one if page is nil.
+// It does not modify page, which may belong to an error that other requests are
+// using.
 func (s *Server) serveErrorPage(w http.ResponseWriter, r *http.Request, status int, page *pagepkg.ErrorPage) {
-	template := "error"
+	var p pagepkg.ErrorPage
 	if page != nil {
-		if page.AppVersionLabel == "" || page.GoogleTagManagerID == "" {
-			// If the BasePage was properly created using newBasePage, both
-			// AppVersionLabel and GoogleTagManagerID should always be set.
-			page.BasePage = s.newBasePage(r, "")
-		}
-		if page.TemplateName != "" {
-			template = page.TemplateName
-		}
-	} else {
-		page = &pagepkg.ErrorPage{
-			BasePage: s.newBasePage(r, ""),
-		}
+		p = *page
 	}
-	buf, err := s.renderErrorPage(r.Context(), status, template, page)
+	if p.AppVersionLabel == "" || p.GoogleTagManagerID == "" {
+		// If the BasePage was properly created using newBasePage, both
+		// AppVersionLabel and GoogleTagManagerID should always be set.
+		p.BasePage = s.newBasePage(r, "")
+	}
+	template := "error"
+	if p.TemplateName != "" {
+		template = p.TemplateName
+	}
+	buf, err := s.renderErrorPage(r.Context(), status, template, &p)
 	if err != nil {
-		log.Errorf(r.Context(), "s.renderErrorPage(w, %d, %v): %v", status, page, err)
+		log.Errorf(r.Context(), "s.renderErrorPage(w, %d, %v): %v", status, &p, err)
 		buf = s.errorPage
 		status = http.StatusInternalServerError
 	}
@@ -940,20 +944,22 @@ func (s *Server) serveErrorPage(w http.ResponseWriter, r *http.Request, status i
 	}
 }
 
-// renderErrorPage executes error.tmpl with the given ErrorPage
+// renderErrorPage executes the named template with the given ErrorPage, after
+// filling in defaults for missing fields. It does not modify page.
 func (s *Server) renderErrorPage(ctx context.Context, status int, templateName string, page *pagepkg.ErrorPage) ([]byte, error) {
 	statusInfo := fmt.Sprintf("%d %s", status, http.StatusText(status))
-	if page == nil {
-		page = &pagepkg.ErrorPage{}
+	var p pagepkg.ErrorPage
+	if page != nil {
+		p = *page
 	}
-	if page.MessageTemplate.String() == "" {
-		page.MessageTemplate = template.MakeTrustedTemplate(`<h3 class="Error-message">{{.}}</h3>`)
+	if p.MessageTemplate.String() == "" {
+		p.MessageTemplate = template.MakeTrustedTemplate(`<h3 class="Error-message">{{.}}</h3>`)
 	}
-	if page.MessageData == nil {
-		page.MessageData = statusInfo
+	if p.MessageData == nil {
+		p.MessageData = statusInfo
 	}
-	if page.HTMLTitle == "" {
-		page.HTMLTitle = statusInfo
+	if p.HTMLTitle == "" {
+		p.HTMLTitle = statusInfo
 	}
 	if templateName == "" {
 		templateName = "error"
@@ -967,12 +973,12 @@ func (s *Server) renderErrorPage(ctx context.Context, status int, templateName s
 	if err != nil {
 		return nil, err
 	}
-	_, err = tmpl.New("message").ParseFromTrustedTemplate(page.MessageTemplate)
+	_, err = tmpl.New("message").ParseFromTrustedTemplate(p.MessageTemplate)
 	if err != nil {
 		return nil, err
 	}
 
-	return executeTemplate(ctx, templateName, tmpl, page)
+	return executeTemplate(ctx, templateName, tmpl, &p)
 }
 
 // servePage is used to execute all templates for a *Server.
