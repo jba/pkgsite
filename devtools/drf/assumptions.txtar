@@ -11,12 +11,11 @@ If a function is not listed, nothing is assumed about it.
 
 The file is a txtar archive. Each section is named for an import path and holds
 a Go file with declarations copied from that package, without their bodies.
-The directives mean the same as they do elsewhere:
-
-	//drf:shared p    The function only reads p and what p refers to.
-	                  For a result, the caller may only read it.
-	//drf:shared *p   The same, for the value that p points to. The function
-	                  may replace that value, but not modify what it refers to.
+The directives mean the same as they do elsewhere. shared.md, in this directory,
+gives the rule for //drf:shared. For a function listed here, it means that the
+function doesn't write to memory reached through the argument, and that nothing
+reads the argument after the function returns, except through a result or *p that
+is also marked shared.
 
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
@@ -74,6 +73,10 @@ package sql
 // The arguments go to the driver, which reads them to encode the query. An
 // argument of type Out would be written to, but pgx doesn't support Out and this
 // repo doesn't use it.
+//
+// pgx keeps the arguments in the Rows that a query returns until the Rows is
+// closed, but reads them again only for a batch tracer, which this repo doesn't
+// configure. So the Rows is not marked shared.
 
 //drf:shared args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
@@ -98,8 +101,13 @@ func (c *Client) Report(e Entry)
 -- cloud.google.com/go/logging --
 package logging
 
-// Log converts e.Payload before it returns. It keeps a payload of type
-// *structpb.Struct or *anypb.Any, but only reads it.
+// Log converts e.Payload before it returns, so the payload is shared as usual.
+//
+// Two parts of an Entry don't follow the rule, because Log keeps them and another
+// goroutine reads them later: the Labels map, and a payload of type
+// *structpb.Struct or *anypb.Any. They must be frozen. That holds in this repo:
+// stackdriverlogger never modifies a labels map once it is in use, and nothing
+// logs those payload types.
 //
 //drf:shared e
 func (l *Logger) Log(e Entry)
