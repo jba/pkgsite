@@ -53,9 +53,13 @@ func InvalidVersionError(fullPath, requestedVersion string) error {
 	}
 }
 
-// errUnitNotFoundWithoutFetch returns a 404 with instructions to the user on
+// ErrUnitNotFoundWithoutFetch is a 404 with instructions to the user on
 // how to manually fetch the package. No fetch button is provided. This is used
 // for very large modules or modules that previously 500ed.
+//
+// It is returned for many requests at the same time, so it must not be modified.
+//
+//drf:frozen
 var ErrUnitNotFoundWithoutFetch = &ServerError{
 	Status: http.StatusNotFound,
 	Epage: &page.ErrorPage{
