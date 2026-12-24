@@ -173,12 +173,11 @@ func (db *DB) GetNextModulesToFetch(ctx context.Context, limit int) (_ []*intern
 	query := fmt.Sprintf(queryFmt, moduleVersionStateColumns)
 
 	collect := func(rows *sql.Rows) error {
-		// Scan the last two columns separately; they are in the query only for sorting.
-		scan := func(dests ...any) error {
+		mv, err := scanModuleVersionState(func(dests ...any) error {
+			// Scan the last two columns separately; they are in the query only for sorting.
 			var npkg int
 			return rows.Scan(append(dests, &npkg)...)
-		}
-		mv, err := scanModuleVersionState(scan)
+		})
 		if err != nil {
 			return err
 		}

@@ -230,6 +230,8 @@ func (s jsonbScanner) Scan(value any) (err error) {
 // scanModuleInfo constructs an *internal.ModuleInfo from the
 // given scanner. The extras argument holds the destinations for
 // additional columns.
+//
+//drf:local scan
 func scanModuleInfo(scan func(dest ...any) error, extras ...any) (*internal.ModuleInfo, error) {
 	var mi internal.ModuleInfo
 	args := []any{&mi.ModulePath, &mi.Version, &mi.CommitTime,

@@ -17,6 +17,9 @@ function doesn't write to memory reached through the argument, and that nothing
 reads the argument after the function returns, except through a result or *p that
 is also marked shared.
 
+//drf:local p means that the function doesn't keep p, return it, or use it in
+another goroutine.
+
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
 those methods don't modify their receivers or arguments. That is true of the
@@ -84,6 +87,11 @@ func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Resul
 
 //drf:shared args
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
+
+// Raw calls f before it returns, in the same goroutine, and doesn't keep it.
+//
+//drf:local f
+func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
 -- cloud.google.com/go/errorreporting --
 package errorreporting

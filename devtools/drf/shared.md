@@ -103,9 +103,9 @@ Two places in this repo break rule 4. Neither is a race, but the rule has no way
 to say so.
 
 - **`DB.RunQueryIncrementally`.** Its `params` are shared, and it captures them in
-  a function literal that it passes to `Transact`, whose parameter is not marked.
-  This is safe because `Transact` calls the function before it returns and doesn't
-  keep it.
+  a function literal that it passes to `Transact`, whose parameter is marked
+  local, not shared. This is safe because `Transact` calls the function before it
+  returns and doesn't keep it.
 - **`DB.Exec` and `DB.Query`.** They pass their error to the function that
   `logQuery` returns, which passes it to `derrors.Wrap`. `Wrap` is marked
   `//drf:shared *errp`, so by the rule the error is shared after every call, even
