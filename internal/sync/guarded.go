@@ -38,8 +38,14 @@ type Guarded[T any] struct {
 // pointer: f's parameter p is local, meaning that no part of it may escape the
 // call to f.
 //
+// The directive drf:local f is a promise by With: it does not store f, return
+// it, or call it in another goroutine. So a function literal passed to With may
+// use values that are themselves local, such as the pointer from an enclosing
+// call to With on a different Guarded.
+//
 // The lock is not reentrant: f must not call With on the same Guarded.
 //
+//drf:local f
 //drf:local f.p
 func (g *Guarded[T]) With(f func(p *T)) {
 	g.mu.Lock()
