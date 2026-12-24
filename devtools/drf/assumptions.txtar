@@ -48,12 +48,7 @@ func As(err error, target any) bool
 -- fmt --
 package fmt
 
-// The error that Errorf returns refers to the arguments formatted with %w, so it
-// is shared too.
-//
-//drf:shared a
-//drf:shared err
-func Errorf(format string, a ...any) (err error)
+// Errorf is not listed because it has a built-in rule. See shared.md.
 
 //drf:shared a
 func Sprint(a ...any) string

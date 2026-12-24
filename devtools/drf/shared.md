@@ -48,6 +48,27 @@ Two details:
 - A value that holds no reference to mutable memory, such as a number, a string or
   a struct of them, is unrestricted.
 
+## Built-in rules
+
+Directives can't describe these two functions exactly, so a checker must know
+about them.
+
+**`fmt.Errorf`** only reads its arguments, but the error it returns holds the ones
+formatted with `%w`. The error is shared if any of those is shared or frozen.
+Otherwise it is an ordinary writable value. If the format is not a constant, assume
+that every argument is formatted with `%w`.
+
+**`append(s, vs...)`** can write to `s`, return `s`, and hold what it is given:
+
+- `s` may not be shared, because `append` writes to the array of `s` when there is
+  spare capacity. The exception is `append(s[:len(s):len(s)], vs...)`, which leaves
+  no spare capacity. Its result is shared, because `append` returns `s` itself if
+  there is nothing to add.
+- `append` only reads `vs`. The result holds the elements of `s` and `vs`, so it is
+  shared if any of them is a shared or frozen reference. Elements that hold no
+  reference to mutable memory are just copied, so `append([]int(nil), s...)` turns
+  a shared `[]int` into a writable copy.
+
 ## Where a shared value can come from
 
 | Source | Allowed? |
@@ -85,9 +106,8 @@ to say so.
   a function literal that it passes to `Transact`, whose parameter is not marked.
   This is safe because `Transact` calls the function before it returns and doesn't
   keep it.
-- **`DB.Exec` and `DB.Query`.** The error that `fmt.Errorf` or `derrors.Wrap`
-  makes is marked shared, because it may hold a shared error. So by the rule these
-  functions return a shared error through an unmarked result, even though nothing
-  shared went into it. Marking the results doesn't settle it: the function that
-  `logQuery` returns also takes the error, and there is no notation for a
-  parameter of a returned function.
+- **`DB.Exec` and `DB.Query`.** They pass their error to the function that
+  `logQuery` returns, which passes it to `derrors.Wrap`. `Wrap` is marked
+  `//drf:shared *errp`, so by the rule the error is shared after every call, even
+  when nothing shared went in. `Exec` and `Query` then return it through an unmarked
+  result.
