@@ -860,8 +860,8 @@ func (s *Server) PanicHandler() (_ http.HandlerFunc, err error) {
 // http.HandlerFunc that serves the error. It does not modify the error, so f may
 // return one that other requests are using.
 //
-//drf:shared f.err
-func (s *Server) errorHandler(f func(w http.ResponseWriter, r *http.Request, ds internal.DataSource) (err error)) http.HandlerFunc {
+//drf:shared f.@ret
+func (s *Server) errorHandler(f func(w http.ResponseWriter, r *http.Request, ds internal.DataSource) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Obtain a DataSource to use for this request.
 		ds := s.getDataSource(r.Context())

@@ -231,11 +231,11 @@ func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err er
 //drf:shared db
 //drf:contended ctx
 //drf:local f
-//drf:local f.rows
+//drf:local f.@arg
 //drf:shared f.@ret
 //drf:shared params
 //drf:shared @ret
-func (db *DB) RunQuery(ctx context.Context, query string, f func(rows *sql.Rows) error, params ...any) error {
+func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) error, params ...any) error {
 	rows, err := db.Query(ctx, query, params...)
 	if err != nil {
 		return err
@@ -248,10 +248,10 @@ func (db *DB) RunQuery(ctx context.Context, query string, f func(rows *sql.Rows)
 // The rows passed to f are valid only during the call to f.
 //
 //drf:local f
-//drf:local f.rows
+//drf:local f.@arg
 //drf:shared f.@ret
 //drf:shared @ret1
-func processRows(rows *sql.Rows, f func(rows *sql.Rows) error) (int, error) {
+func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 	defer rows.Close()
 	n := 0
 	for rows.Next() {
@@ -274,11 +274,11 @@ func processRows(rows *sql.Rows, f func(rows *sql.Rows) error) (int, error) {
 //drf:shared db
 //drf:contended ctx
 //drf:local f
-//drf:local f.rows
+//drf:local f.@arg
 //drf:shared f.@ret
 //drf:shared params
 //drf:shared err
-func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(rows *sql.Rows) error, params ...any) (err error) {
+func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(*sql.Rows) error, params ...any) (err error) {
 	// Run in a transaction, because cursors require one.
 	return db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
 		// Declare a cursor and associate it with the query.
@@ -320,10 +320,10 @@ func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize
 //drf:shared db
 //drf:contended ctx
 //drf:local txFunc
-//drf:local txFunc.tx
+//drf:local txFunc.@arg
 //drf:shared txFunc.@ret
 //drf:shared err
-func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(tx *DB) error) (err error) {
+func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "Transact(%s)", iso)
 	// For the levels which require retry, see
 	// https://www.postgresql.org/docs/11/transaction-iso.html.
@@ -348,10 +348,10 @@ const serializationFailureCode = "40001"
 //drf:contended ctx
 //drf:shared opts
 //drf:local txFunc
-//drf:local txFunc.tx
+//drf:local txFunc.@arg
 //drf:shared txFunc.@ret
 //drf:shared err
-func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc func(tx *DB) error) (err error) {
+func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "transactWithRetry(%v)", opts)
 	// Retry on serialization failure, up to some max.
 	// See https://www.postgresql.org/docs/11/transaction-iso.html.
@@ -423,10 +423,10 @@ func hasErrorCode(err error, code string) bool {
 //drf:contended ctx
 //drf:shared opts
 //drf:local txFunc
-//drf:local txFunc.tx
+//drf:local txFunc.@arg
 //drf:shared txFunc.@ret
 //drf:shared err
-func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(tx *DB) error) (err error) {
+func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	if db.InTransaction() {
 		return errors.New("a DB Transact function was called on a DB already in a transaction")
 	}
@@ -514,10 +514,10 @@ func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, va
 //drf:shared values
 //drf:shared returningColumns
 //drf:local scanFunc
-//drf:local scanFunc.rows
+//drf:local scanFunc.@arg
 //drf:shared scanFunc.@ret
 //drf:shared err
-func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(rows *sql.Rows) error) (err error) {
+func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(*sql.Rows) error) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsertReturning(ctx, %q, %v, [%d values], %q, %v, scanFunc)",
 		table, columns, len(values), conflictAction, returningColumns)
 
@@ -554,10 +554,10 @@ func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, va
 //drf:shared conflictColumns
 //drf:shared returningColumns
 //drf:local scanFunc
-//drf:local scanFunc.rows
+//drf:local scanFunc.@arg
 //drf:shared scanFunc.@ret
 //drf:shared @ret
-func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(rows *sql.Rows) error) error {
+func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(*sql.Rows) error) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsertReturning(ctx, table, columns, values, conflictAction, returningColumns, scanFunc)
 }
@@ -569,10 +569,10 @@ func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []s
 //drf:shared returningColumns
 //drf:shared values
 //drf:local scanFunc
-//drf:local scanFunc.rows
+//drf:local scanFunc.@arg
 //drf:shared scanFunc.@ret
 //drf:shared err
-func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(rows *sql.Rows) error) (err error) {
+func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(*sql.Rows) error) (err error) {
 	if remainder := len(values) % len(columns); remainder != 0 {
 		return fmt.Errorf("modulus of len(values) and len(columns) must be 0: got %d", remainder)
 	}
