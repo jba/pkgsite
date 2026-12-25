@@ -62,10 +62,10 @@ so its `local` mark in `assumptions.txtar` breaks the rules.
 
 ## Noise
 
-Of the 244 directives, 30 are `contended ctx`, 64 are `local` or `shared` on a
-`*DB`, and 58 say that an error is shared. Those three facts are about types:
-contexts, DBs and errors. They have to be repeated on every function because
-modes can't be attached to a type.
+Of the 207 directives, 30 are `contended ctx`, 32 are `local shared db`, and
+58 say that an error is shared. Those three facts are about types: contexts, DBs
+and errors. They have to be repeated on every function because modes can't be
+attached to a type.
 
 ## Problems in the code
 

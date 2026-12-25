@@ -108,12 +108,10 @@ func Join(elems []string, sep string) string
 -- sync --
 package sync
 
-//drf:local m
-//drf:contended m
+//drf:local contended m
 func (m *Mutex) Lock()
 
-//drf:local m
-//drf:contended m
+//drf:local contended m
 func (m *Mutex) Unlock()
 
 -- time --
@@ -272,8 +270,7 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 // of it.
 //
 //drf:contended c
-//drf:local f
-//drf:once f
+//drf:local once f
 //drf:shared f.@ret
 //drf:shared err
 func (c *Conn) Raw(f func(driverConn any) error) (err error)

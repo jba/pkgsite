@@ -72,12 +72,9 @@ func NewGuarded[T any](x T) *Guarded[T] {
 //
 // The lock is not reentrant: f must not call With on the same Guarded.
 //
-//drf:local g
-//drf:contended g
-//drf:local f
-//drf:once f
-//drf:local f.p
-//drf:unique f.p
+//drf:local contended g
+//drf:local once f
+//drf:local unique f.p
 func (g *Guarded[T]) With(f func(p *T)) {
 	g.mu.Lock()
 	defer g.mu.Unlock()

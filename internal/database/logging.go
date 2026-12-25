@@ -129,8 +129,7 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 	}
 }
 
-//drf:local db
-//drf:shared db
+//drf:local shared db
 //drf:contended ctx
 //drf:shared *@ret.@arg
 func (db *DB) logTransaction(ctx context.Context) func(*error) {

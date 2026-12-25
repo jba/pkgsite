@@ -64,8 +64,7 @@ func (m MultiErr) Error() string {
 // executes dbFunc, then cleans up the database connection.
 // It returns an error that Is derrors.NotFound if no connection could be made.
 //
-//drf:local dbFunc
-//drf:once dbFunc
+//drf:local once dbFunc
 //drf:shared dbFunc.@ret
 //drf:shared outerErr
 func ConnectAndExecute(uri string, dbFunc func(*sql.DB) error) (outerErr error) {
@@ -191,8 +190,7 @@ func migrationsSource() string {
 // after every test that mutates the database.
 //
 //drf:contended ctx
-//drf:local db
-//drf:shared db
+//drf:local shared db
 func ResetDB(ctx context.Context, db *DB) error {
 	if err := db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
 		if _, err := tx.Exec(ctx, `

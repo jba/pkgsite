@@ -21,6 +21,10 @@ With `*p`, the function may replace the value, but may not modify what the old
 value refers to. For example, `derrors.Wrap` is marked `//drf:shared *errp`: it
 sets `*errp` to a new error and leaves the old one as it was.
 
+A directive can list several modes before the name, at most one from each axis:
+`//drf:local shared db`. A directive on a struct field or package-level variable
+has no name, so every word is a mode: `//drf:global contended`.
+
 ## Meaning
 
 If `x` is shared, then while you hold it:
