@@ -43,6 +43,7 @@ func Run(reader io.Reader, checker Checker) error {
 //
 //drf:frozen : checkers @ret
 func In(selector string, checkers ...Checker) Checker {
+	//drf:frozen sel
 	sel := mustParseSelector(selector)
 	return func(n *html.Node) error {
 		m := query(n, sel)
@@ -63,6 +64,7 @@ func In(selector string, checkers ...Checker) Checker {
 //
 //drf:frozen @ret
 func NotIn(selector string) Checker {
+	//drf:frozen sel
 	sel := mustParseSelector(selector)
 	return func(n *html.Node) error {
 		if query(n, sel) != nil {
@@ -106,6 +108,7 @@ func mustParseSelector(s string) *selector {
 //
 //drf:frozen @ret
 func HasText(wantRegexp string) Checker {
+	//drf:frozen re
 	re := regexp.MustCompile(wantRegexp)
 	return func(n *html.Node) error {
 		var b strings.Builder
@@ -164,6 +167,7 @@ func nodeText(n *html.Node, b *strings.Builder) {
 //
 //drf:frozen @ret
 func HasAttr(name, wantValRegexp string) Checker {
+	//drf:frozen re
 	re := regexp.MustCompile(wantValRegexp)
 	return func(n *html.Node) error {
 		for _, a := range n.Attr {
