@@ -29,7 +29,8 @@ OxCaml has the same feature, called modalities.
 of the function in a local variable.
 
 **Modes on types.** `error` is marked `frozen` in `assumptions.txtar`, since it is
-predeclared. See [Frozen errors](#frozen-errors).
+predeclared. See [Frozen errors](#frozen-errors). `context.Context` is marked
+`contended` there. See [Contended contexts](#contended-contexts).
 
 ## Readonly and shared
 
@@ -78,6 +79,27 @@ What changed when the mark was added:
   an error, not just the ones listed. A few libraries do edit an error just before
   returning it.
 
+## Contended contexts
+
+Every value of type `context.Context` is contended, so any goroutine may use one, and
+no context needs a directive. The methods of the interface don't need one for their
+receivers either. This works because all anyone does with a context is call its
+methods or pass it on.
+
+- **pkgsite defines no context types.** Those in the libraries it uses wrap other
+  contexts, except for `*testing.T`, whose `Deadline` method only reads.
+- **Four structs outside this package store a context**, such as `gcsfs`. The type's
+  mark covers those fields.
+- **The mark is about the context, not about the values in it.** What `ctx.Value`
+  returns is frozen, because `context.WithValue` requires that. The labels and
+  the experiments in pkgsite's contexts follow that rule. The `RequestInfo` holds an
+  `*http.Request`, which hasn't been checked. The map in
+  `internal/middleware/stats` breaks the rule, and that is a data race. `Stats` puts a map in
+  the context, and `Elapsed` writes to it without a lock. `DB.GetLatestInfo` in
+  `internal/postgres` runs several goroutines that call `Elapsed` with the same
+  context. So do symbol searches. The race can only happen on `/detail-stats/` and
+  `/search-stats/`, which exist only if `GO_DISCOVERY_SERVE_STATS` is set.
+
 ## What the rules can't express
 
 **A result whose mode depends on an argument.** `pq.Array(a)` returns a value that
@@ -123,11 +145,10 @@ if it panics, and L11 requires that.
 
 ## Noise
 
-Of the 122 directives, 30 are `contended ctx` and 32 are `local shared db` or
-`local readonly db`. Those are also facts about types. Marking `error` as frozen
-removed the 58 marks on errors, and 25 directives with them. A mark on
-`context.Context` could do the same for `ctx`. It might not work for `*DB`, because
-`local` isn't one of the modes that a type can have.
+Marking two types removed 55 of the 147 directives: 25 for `error` and 30 for
+`context.Context`. Of the 92 that are left, 32 are `local shared db` or
+`local readonly db`. That is also a fact about a type, but a mark on `DB` can't
+replace them, because `local` isn't one of the modes that a type can have.
 
 ## Problems in the code
 

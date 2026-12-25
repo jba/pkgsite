@@ -75,7 +75,6 @@ func stackdriverSeverity(s log.Severity) logging.Severity {
 	}
 }
 
-//drf:contended ctx
 //drf:readonly payload
 func (l *logger) Log(ctx context.Context, s log.Severity, payload any) {
 	// Convert errors to strings, or they may serialize as the empty JSON object.

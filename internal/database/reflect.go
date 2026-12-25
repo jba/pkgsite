@@ -129,7 +129,6 @@ func (n nullPtr) Value() (driver.Value, error) {
 //	var players []Player
 //	err := db.CollectStructs(ctx, &players, "SELECT name, score FROM players")
 //
-//drf:contended ctx
 //drf:local shared db
 //drf:readonly args
 func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...any) ([]T, error) {
@@ -149,7 +148,6 @@ func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...an
 	return ts, nil
 }
 
-//drf:contended ctx
 //drf:local shared db
 //drf:readonly args
 func CollectStructPtrs[T any](ctx context.Context, db *DB, query string, args ...any) ([]*T, error) {

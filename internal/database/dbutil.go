@@ -179,7 +179,6 @@ func migrationsSource() string {
 // ResetDB truncates all data from the given test DB.  It should be called
 // after every test that mutates the database.
 //
-//drf:contended ctx
 //drf:local shared db
 func ResetDB(ctx context.Context, db *DB) error {
 	if err := db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {

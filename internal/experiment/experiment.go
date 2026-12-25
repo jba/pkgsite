@@ -32,7 +32,6 @@ func (s *Set) Active() []string {
 
 // FromContext returns the set of experiments enabled for the context.
 //
-//drf:contended ctx
 //drf:frozen @ret
 func FromContext(ctx context.Context) *Set {
 	s, _ := ctx.Value(contextKey{}).(*Set)
@@ -49,15 +48,11 @@ func NewSet(experimentNames ...string) *Set {
 }
 
 // NewContext stores a set constructed from the provided experiment names in the context.
-//
-//drf:contended : ctx @ret
 func NewContext(ctx context.Context, experimentNames ...string) context.Context {
 	return context.WithValue(ctx, contextKey{}, NewSet(experimentNames...))
 }
 
 // IsActive reports whether an experiment is active for this set.
-//
-//drf:contended ctx
 func IsActive(ctx context.Context, experiment string) bool {
 	return FromContext(ctx).IsActive(experiment)
 }

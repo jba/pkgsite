@@ -85,7 +85,6 @@ type PackageRequest struct {
 // ByPackage returns the OSV entries matching the package request.
 //
 //drf:frozen : c @ret0
-//drf:contended ctx
 //drf:shared req
 func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackage(%v)", req)
@@ -123,7 +122,6 @@ func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.E
 // modulesFilter returns all the modules in the DB for which filter returns true.
 //
 //drf:shared c
-//drf:contended ctx
 //drf:local filter
 //drf:local shared filter.@arg
 //drf:frozen @ret0
@@ -179,7 +177,6 @@ func isAffected(e *osv.Entry, req *PackageRequest) bool {
 // if there isn't one.
 //
 //drf:shared c
-//drf:contended ctx
 //drf:frozen @ret0
 func (c *Client) ByID(ctx context.Context, id string) (_ *osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByID(%s)", id)
@@ -197,7 +194,6 @@ func (c *Client) ByID(ctx context.Context, id string) (_ *osv.Entry, err error) 
 // or a NotFound error if there isn't one.
 //
 //drf:shared c
-//drf:contended ctx
 func (c *Client) ByAlias(ctx context.Context, alias string) (_ string, err error) {
 	defer derrors.Wrap(&err, "ByAlias(%s)", alias)
 
@@ -218,7 +214,6 @@ func (c *Client) ByAlias(ctx context.Context, alias string) (_ string, err error
 // If n >= 0, only the n most recent entries are returned.
 //
 //drf:frozen : c @ret0
-//drf:contended ctx
 func (c *Client) Entries(ctx context.Context, n int) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "Entries(n=%d)", n)
 
@@ -266,7 +261,6 @@ func sortIDs(ids []string) {
 //     the prefix "example.com/module" but not "example.com/mod")
 //
 //drf:frozen : c @ret0
-//drf:contended ctx
 func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackagePrefix(%s)", prefix)
 
@@ -328,7 +322,6 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 }
 
 //drf:frozen : c @ret0
-//drf:contended ctx
 //drf:shared ids
 //drf:local filter
 //drf:local shared filter.@arg
@@ -354,7 +347,6 @@ func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv
 // and can be nil if there is no entry with the given ID.
 //
 //drf:frozen : c @ret0
-//drf:contended ctx
 //drf:shared ids
 func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err error) {
 	entries := make([]*osv.Entry, len(ids))
@@ -382,7 +374,6 @@ func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err e
 // IDs returns a list of the IDs of all the entries in the database.
 //
 //drf:shared c
-//drf:contended ctx
 func (c *Client) IDs(ctx context.Context) (_ []string, err error) {
 	vs, err := c.vulns(ctx)
 	if err != nil {
@@ -396,7 +387,6 @@ func (c *Client) IDs(ctx context.Context) (_ []string, err error) {
 }
 
 //drf:shared c
-//drf:contended ctx
 //drf:frozen @ret0
 func (c *Client) vulns(ctx context.Context) ([]VulnMeta, error) {
 	vms, _, err := get[[]VulnMeta](ctx, c, vulnsEndpoint)
@@ -412,7 +402,6 @@ var modifiedStaleDur = 5 * time.Minute
 // get returns the contents of endpoint as a T, checking the cache first.
 // It also reports whether it found the value in the cache.
 //
-//drf:contended ctx
 //drf:shared c
 //drf:frozen t
 func get[T any](ctx context.Context, c *Client, endpoint string) (t T, cached bool, err error) {

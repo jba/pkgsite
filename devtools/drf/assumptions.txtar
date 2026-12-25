@@ -34,6 +34,10 @@ type. The type error is frozen, so every function here is assumed to return froz
 errors and not to change the errors it is given. A directive can't weaken that, for
 example by marking an error shared.
 
+The type context.Context is contended, so any goroutine may use a context. That
+covers what every function here does with one, whether it calls the methods of the
+context, stores it, or gives it to another goroutine.
+
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
 those methods don't modify their receivers or arguments. That is true of the
@@ -47,7 +51,6 @@ Versions reviewed:
 	github.com/golang-migrate/migrate/v4         v4.15.1
 	github.com/google/safehtml                   v0.0.3-0.20211026203422-d6f0e11a5516
 	github.com/jackc/pgx/v5                      v5.9.1 (the driver behind database/sql)
-	golang.org/x/sync                            v0.25.0
 	github.com/lib/pq                            v1.12.0
 
 -- builtin --
@@ -68,20 +71,18 @@ type error interface {
 -- context --
 package context
 
-// A context may be used by any goroutine.
+// The documentation says that several goroutines may call the methods of a Context at
+// once. So a type that implements Context must allow that too.
+//
+//drf:contended
 type Context interface {
-	//drf:contended @recv
 	Deadline() (deadline time.Time, ok bool)
 
-	//drf:contended @recv
 	Done() <-chan struct{}
 
 	// Err returns Canceled or DeadlineExceeded.
-	//
-	//drf:contended @recv
 	Err() error
 
-	//drf:contended @recv
 	//drf:frozen @ret
 	Value(key any) any
 }
@@ -89,12 +90,8 @@ type Context interface {
 //drf:frozen
 var Canceled error
 
-//drf:contended : parent @ret0
-func WithTimeout(parent Context, timeout time.Duration) (Context, CancelFunc)
-
 // Any goroutine that has the context can get val from it.
 //
-//drf:contended : parent @ret
 //drf:frozen val
 func WithValue(parent Context, key, val any) Context
 
@@ -124,11 +121,6 @@ package http
 //
 //drf:frozen
 var DefaultClient *Client
-
-// The request keeps ctx.
-//
-//drf:contended ctx
-func NewRequestWithContext(ctx context.Context, method, url string, body io.Reader) (*Request, error)
 
 // The documentation says that a Client is safe for concurrent use.
 //
@@ -237,46 +229,46 @@ package sql
 // closed, but reads them again only for a batch tracer, which this repo doesn't
 // configure. So the Rows is not marked shared.
 
-//drf:contended : db ctx
+//drf:contended db
 //drf:readonly args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//drf:contended : db ctx
+//drf:contended db
 //drf:readonly args
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-//drf:contended : db ctx
+//drf:contended db
 //drf:readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//drf:contended : db ctx
+//drf:contended db
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
-//drf:contended : tx ctx
+//drf:contended tx
 //drf:readonly args
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//drf:contended : tx ctx
+//drf:contended tx
 //drf:readonly args
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-//drf:contended : tx ctx
+//drf:contended tx
 //drf:readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//drf:contended : tx ctx
+//drf:contended tx
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //drf:contended db
 func (db *DB) Ping() error
 
-//drf:contended : db ctx
+//drf:contended db
 func (db *DB) PingContext(ctx context.Context) error
 
 //drf:contended db
 func (db *DB) Close() error
 
-//drf:contended : db ctx
+//drf:contended db
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
 //drf:contended db
@@ -306,7 +298,7 @@ func (tx *Tx) Rollback() error
 //drf:contended c
 func (c *Conn) Close() error
 
-//drf:contended : c ctx
+//drf:contended c
 //drf:readonly opts
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
@@ -326,11 +318,11 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 //drf:local once f
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
-//drf:contended : s ctx
+//drf:contended s
 //drf:readonly args
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 
-//drf:contended : s ctx
+//drf:contended s
 //drf:readonly args
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
@@ -378,30 +370,22 @@ type Valuer interface {
 }
 
 type Pinger interface {
-	//drf:contended ctx
-	Ping(ctx context.Context) error
 }
 
 type ExecerContext interface {
-	//drf:contended ctx
 	//drf:readonly args
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
-	//drf:contended ctx
 	//drf:readonly args
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
 }
 
 type ConnPrepareContext interface {
-	//drf:contended ctx
-	PrepareContext(ctx context.Context, query string) (Stmt, error)
 }
 
 type ConnBeginTx interface {
-	//drf:contended ctx
-	BeginTx(ctx context.Context, opts TxOptions) (Tx, error)
 }
 
 -- contrib.go.opencensus.io/integrations/ocsql --
@@ -420,7 +404,6 @@ var ErrNoChange error
 package pgx
 
 //drf:local c
-//drf:contended ctx
 //drf:readonly arguments
 func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 
@@ -430,16 +413,9 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 // goroutines use different parts of c.
 //
 //drf:local c
-//drf:contended ctx
 //drf:readonly : tableName columnNames
 //drf:unique rowSrc
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
-
--- golang.org/x/sync/errgroup --
-package errgroup
-
-//drf:contended : ctx @ret1
-func WithContext(ctx context.Context) (*Group, context.Context)
 
 -- github.com/lib/pq --
 package pq

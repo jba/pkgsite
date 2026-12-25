@@ -28,7 +28,6 @@ type source interface {
 	// in the expected form.
 	//
 	//drf:shared : @recv @ret0
-	//drf:contended ctx
 	get(ctx context.Context, endpoint string) ([]byte, error)
 }
 
@@ -71,7 +70,6 @@ type httpSource struct {
 }
 
 //drf:shared hs
-//drf:contended ctx
 func (hs *httpSource) get(ctx context.Context, endpoint string) (_ []byte, err error) {
 	defer derrors.Wrap(&err, "vuln.httpSource.get(%q)", endpoint)
 
@@ -106,7 +104,6 @@ type localSource struct {
 }
 
 //drf:shared db
-//drf:contended ctx
 func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(db.dir, endpoint+".json"))
 }
@@ -207,7 +204,6 @@ type inMemorySource struct {
 }
 
 //drf:shared : db @ret0
-//drf:contended ctx
 func (db *inMemorySource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	b, ok := db.data[endpoint]
 	if !ok {

@@ -29,7 +29,6 @@ import (
 // original table.
 //
 //drf:local shared db
-//drf:contended ctx
 //drf:readonly columns
 //drf:unique src
 func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn string) (err error) {
@@ -51,7 +50,6 @@ func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, sr
 // rows into the original table.
 //
 //drf:local shared db
-//drf:contended ctx
 //drf:readonly : columns conflictColumns
 //drf:unique src
 func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, conflictColumns []string, dropColumn string) (err error) {
@@ -60,7 +58,6 @@ func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, sr
 }
 
 //drf:local shared db
-//drf:contended ctx
 //drf:readonly columns
 //drf:unique src
 func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn, conflictAction string) (err error) {

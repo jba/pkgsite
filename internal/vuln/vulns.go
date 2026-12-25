@@ -29,7 +29,6 @@ type Vuln struct {
 // If packagePath is empty, it returns all entries for the module at version.
 // If there is an error, VulnsForPackage returns a single Vuln that describes the error.
 //
-//drf:contended ctx
 //drf:frozen vc
 func VulnsForPackage(ctx context.Context, modulePath, version, packagePath string, vc *Client) []Vuln {
 	entries, err := EntriesForPackage(ctx, modulePath, version, packagePath, vc)
@@ -42,7 +41,6 @@ func VulnsForPackage(ctx context.Context, modulePath, version, packagePath strin
 // EntriesForPackage returns the entries affecting the given package at
 // version, or all entries for the module if packagePath is empty.
 //
-//drf:contended ctx
 //drf:frozen : vc @ret0
 func EntriesForPackage(ctx context.Context, modulePath, version, packagePath string, vc *Client) ([]*osv.Entry, error) {
 	req := packageRequest(modulePath, version, packagePath)

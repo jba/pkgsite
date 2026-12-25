@@ -68,8 +68,6 @@ type wrapConn struct {
 
 // Ping and all the following methods implement driver.Conn and related interfaces,
 // listed in the iconn interface above.
-//
-//drf:contended ctx
 func (c *wrapConn) Ping(ctx context.Context) error { return c.oc.Ping(ctx) }
 
 func (c *wrapConn) Prepare(query string) (driver.Stmt, error) { return c.oc.Prepare(query) }
@@ -78,24 +76,20 @@ func (c *wrapConn) Close() error { return c.oc.Close() }
 
 func (c *wrapConn) Begin() (driver.Tx, error) { return nil, errors.New("unimplmented") }
 
-//drf:contended ctx
 //drf:readonly args
 func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Result, error) {
 	return c.oc.ExecContext(ctx, q, args)
 }
 
-//drf:contended ctx
 //drf:readonly args
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }
 
-//drf:contended ctx
 func (c *wrapConn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
 	return c.oc.PrepareContext(ctx, query)
 }
 
-//drf:contended ctx
 func (c *wrapConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
 	return c.oc.BeginTx(ctx, opts)
 }
