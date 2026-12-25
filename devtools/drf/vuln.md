@@ -17,7 +17,7 @@ its mutex protects.
 All three were confirmed with tests, which aren't in this commit. Nothing is fixed.
 
 - **`osv.AffectsSemver` writes to cached values.** It calls `containsSemver`, which
-  sorts the events of a range in place. The parameter has to be shared, because
+  sorts the events of a range in place. The parameter has to be readonly, because
   `isAffected` and `FixedVersion` pass it part of a cached entry, and the call to
   `sort.SliceStable` breaks that mark. With unsorted events, the race detector
   reports a race between two calls to `ByPackage`. Sorting a sorted slice writes
@@ -76,7 +76,7 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 57 directives. No error or context needs one, because the types `error` and
+- There are 58 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
@@ -85,6 +85,23 @@ it holds `mu` each time. It was checked by hand.
 - **Goroutines make `frozen` spread.** `byIDs` uses the client in goroutines, so its
   receiver must be frozen, not just shared. So must the receiver of every method
   that calls it.
+
+## Readonly and shared
+
+Arguments that a function doesn't change are readonly. Only receivers are still
+shared, because calling these methods changes protected data:
+
+- **The `Client` receivers** of `modulesFilter`, `ByID`, `ByAlias`, `IDs` and `vulns`, and
+  the client that `get` takes. `get` locks `mu` and changes the cache.
+- **The receiver of `httpSource.get`**, which uses an `http.Client`. That changes its
+  connection pool. So the receiver of `source.get` is shared in the interface too.
+  `localSource` and `inMemorySource` promise more: theirs are readonly.
+
+Readonly doesn't fit `newInMemorySource` well. It never changes `entries`, but it
+copies `Modified` and `Aliases` from them into new structs, and a readonly value can't
+be stored in an unmarked field (V6). `Aliases` was already a problem when `entries`
+was shared. `Modified` wasn't, because that field is marked `frozen`, but readonly is
+a separate axis, and a field can't be marked readonly.
 
 ## Assumed
 

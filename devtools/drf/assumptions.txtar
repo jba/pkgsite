@@ -98,13 +98,17 @@ func WithValue(parent Context, key, val any) Context
 -- encoding/json --
 package json
 
-//drf:shared v
+// Marshal can call MarshalJSON methods, which are assumed not to lock a mutex. There
+// is one exception: formatting a time.Time in the local zone loads that zone the first
+// time, under a sync.Once.
+//
+//drf:readonly v
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
 // UnmarshalJSON method that it calls must copy too, as its documentation says.
 //
-//drf:local shared data
+//drf:local readonly data
 //drf:local unique v
 func Unmarshal(data []byte, v any) error
 
@@ -142,11 +146,12 @@ func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
 -- slices --
 package slices
 
-//drf:local shared s
+//drf:local readonly s
 func Contains[S ~[]E, E comparable](s S, v E) bool
 
-//drf:local shared s
+//drf:local readonly s
 //drf:local f
+//drf:readonly f.@arg
 func ContainsFunc[S ~[]E, E any](s S, f func(E) bool) bool
 
 -- sort --
@@ -180,15 +185,15 @@ package time
 
 // Since reads only the numbers in t, not the Location it refers to.
 //
-//drf:contended t
+//drf:readonly contended t
 func Since(t Time) Duration
 
 // Equal also reads only the numbers.
 //
-//drf:contended : t u
+//drf:readonly contended : t u
 func (t Time) Equal(u Time) bool
 
-//drf:contended : t u
+//drf:readonly contended : t u
 func (t Time) After(u Time) bool
 
 -- errors --
