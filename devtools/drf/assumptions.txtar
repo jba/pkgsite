@@ -344,6 +344,10 @@ package sql
 // pgx keeps the arguments in the Rows that a query returns until the Rows is
 // closed, but reads them again only for a batch tracer, which this repo doesn't
 // configure. So the Rows is not marked shared.
+//
+// TODO: readonly implies local, and that isn't strictly true of args in QueryContext
+// and QueryRowContext, here and in the driver package, because the Rows keeps them.
+// It can't cause a race, since nothing reads them again.
 
 //drf:contended db
 //drf:readonly args
@@ -623,6 +627,7 @@ package pq
 // The result refers to a, so it is shared only if a is. No directive can say
 // that. These are right for BulkUpdate, which only reads the result. They are
 // wrong for StructScanner, which passes the result to Scan to be written.
+// Readonly also makes the result local, but StructScanner returns it.
 //
 //drf:readonly : a @ret
 func Array(a any) interface {
@@ -648,6 +653,9 @@ package logging
 // *structpb.Struct or *anypb.Any. They must be frozen. That holds in this repo:
 // stackdriverlogger never modifies a labels map once it is in use, and nothing
 // logs those payload types.
+//
+// TODO: readonly implies local, and that isn't true of the Labels map, because Log
+// keeps it. Marking the field Entry.Labels global frozen would say so.
 //
 //drf:readonly e
 func (l *Logger) Log(e Entry)
