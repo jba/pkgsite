@@ -123,7 +123,6 @@ type File struct {
 	URL  string
 }
 
-//drf:shared err
 func fetchMainDetails(ctx context.Context, ds internal.DataSource, um *internal.UnitMeta,
 	requestedVersion string, expandReadme bool, bc internal.BuildContext) (_ *MainDetails, err error) {
 	defer stats.Elapsed(ctx, "fetchMainDetails")()

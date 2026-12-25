@@ -90,8 +90,6 @@ func unitTab(r *http.Request) string {
 
 // fetchDetailsForUnit returns tab details by delegating to the correct detail
 // handler.
-//
-//drf:shared err
 func fetchDetailsForUnit(ctx context.Context, r *http.Request, tab string, ds internal.DataSource, um *internal.UnitMeta,
 	requestedVersion string, bc internal.BuildContext,
 	vc *vuln.Client) (_ any, err error) {

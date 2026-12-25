@@ -26,7 +26,7 @@ func (s *ServerError) Error() string {
 	return fmt.Sprintf("%d (%s): %v (epage=%v)", s.Status, http.StatusText(s.Status), s.Err, s.Epage)
 }
 
-//drf:shared : s err
+//drf:shared s
 func (s *ServerError) Unwrap() (err error) {
 	return s.Err
 }
