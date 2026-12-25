@@ -40,7 +40,9 @@ func (e *Entry) AffectsStandardLibrary() bool {
 
 //drf:local readonly e
 func (e *Entry) IsUnreviewed() bool {
-	return e.DatabaseSpecific.ReviewStatus == ReviewStatusUnreviewed
+	// An entry without a review status is considered reviewed; see
+	// https://go.dev/doc/security/vuln/database#database-specificreview-status.
+	return e.DatabaseSpecific != nil && e.DatabaseSpecific.ReviewStatus == ReviewStatusUnreviewed
 }
 
 //drf:local readonly e
