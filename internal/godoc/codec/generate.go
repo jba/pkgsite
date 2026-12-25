@@ -22,7 +22,7 @@ import (
 // as any types they depend on.
 // packageName is the name following the file's package declaration.
 //
-//drf:local readonly values
+//drf:readonly values
 func GenerateFile(filename, packageName string, values ...any) error {
 	if !strings.HasSuffix(filename, ".go") {
 		filename += ".go"
@@ -74,7 +74,7 @@ func readFieldNames(filename string) (map[string][]string, error) {
 }
 
 //drf:local w
-//drf:local readonly vs
+//drf:readonly vs
 func generate(w io.Writer, packageName string, fieldNames map[string][]string, vs ...any) error {
 	g := &generator{
 		pkg:        packageName,
@@ -275,7 +275,7 @@ const fieldTagKey = "codec"
 // One drawback of this scheme is that it is not possible to rename a field.
 // A rename will look like an addition and a removal.
 //
-//drf:local readonly oldNames
+//drf:readonly oldNames
 func exportedFields(t reflect.Type, oldNames []string) []field {
 	// Record the positions of the field names previously used for this struct,
 	// so we can preserve them.

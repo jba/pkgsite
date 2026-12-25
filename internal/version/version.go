@@ -215,7 +215,7 @@ func Later(v1, v2 string) bool {
 // method at Go version 1.16
 // (https://go.googlesource.com/go/+/refs/tags/go1.16/src/cmd/go/internal/modload/query.go#441).
 //
-//drf:local readonly versions
+//drf:readonly versions
 //drf:local once hasGoMod
 func LatestVersion(versions []string, hasGoMod func(v string) (bool, error)) (v string, err error) {
 	latest := LatestOf(versions)
@@ -251,7 +251,7 @@ func LatestVersion(versions []string, hasGoMod func(v string) (bool, error)) (v 
 // release versions are preferred to prerelease, and both are preferred to pseudo-versions.
 // If versions is empty, the empty string is returned.
 //
-//drf:local readonly versions
+//drf:readonly versions
 func LatestOf(versions []string) string {
 	if len(versions) == 0 {
 		return ""
@@ -267,7 +267,7 @@ func LatestOf(versions []string) string {
 
 // RemoveIf returns a copy of s that omits all values for which f returns true.
 //
-//drf:local readonly s
+//drf:readonly s
 //drf:local f
 //drf:unique @ret
 func RemoveIf(s []string, f func(string) bool) []string {

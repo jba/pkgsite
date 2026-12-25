@@ -150,7 +150,7 @@ func AllItems[T any](startToken string, limit int, fetch func(token string, limi
 	return allItems, total, "", nil
 }
 
-//drf:local readonly e
+//drf:readonly e
 func (e *Error) Error() string {
 	if len(e.Candidates) > 0 {
 		var b strings.Builder

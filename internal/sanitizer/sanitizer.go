@@ -21,7 +21,7 @@ import (
 // any child nodes of elements that are not allowed. It returns
 // the empty string if there was an error parsing the input.
 //
-//drf:local readonly b
+//drf:readonly b
 //drf:unique @ret
 func SanitizeBytes(b []byte) []byte {
 	// TODO(matloob): We want to sanitize a fragment that would

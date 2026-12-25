@@ -101,7 +101,7 @@ func extractHashes(filename string) ([]string, error) {
 	return hashes, nil
 }
 
-//drf:local readonly b
+//drf:readonly b
 func cspHash(b []byte) string {
 	h := sha256.Sum256(b)
 	return base64.StdEncoding.EncodeToString(h[:])

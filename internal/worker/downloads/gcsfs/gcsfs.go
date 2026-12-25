@@ -161,13 +161,13 @@ type fileInfo struct {
 	isDir   bool
 }
 
-//drf:local readonly fi
+//drf:readonly fi
 func (fi *fileInfo) Name() string { return fi.name }
 
-//drf:local readonly fi
+//drf:readonly fi
 func (fi *fileInfo) Size() int64 { return fi.size }
 
-//drf:local readonly fi
+//drf:readonly fi
 func (fi *fileInfo) Mode() fs.FileMode {
 	if fi.isDir {
 		return fs.ModeDir | 0555
@@ -179,8 +179,8 @@ func (fi *fileInfo) Mode() fs.FileMode {
 //drf:frozen @ret
 func (fi *fileInfo) ModTime() time.Time { return fi.modTime }
 
-//drf:local readonly fi
+//drf:readonly fi
 func (fi *fileInfo) IsDir() bool { return fi.isDir }
 
-//drf:local readonly fi
+//drf:readonly fi
 func (fi *fileInfo) Sys() any { return nil }

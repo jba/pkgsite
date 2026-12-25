@@ -153,7 +153,7 @@ type MonitoredResource struct {
 // the AppVersionID available, otherwise a string constructed using the
 // timestamp of process start.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) AppVersionLabel() string {
 	if c.VersionID != "" {
 		return c.VersionID
@@ -195,7 +195,7 @@ const TaskIDChangeIntervalFrontend = 30 * time.Minute
 // environment variables. If multiple hosts are configured, they are included
 // in the connection string to allow automatic connection-level failover.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) DBConnInfo() string {
 	return c.dbConnInfo(strings.Join(c.DBHosts, ","))
 }
@@ -213,7 +213,7 @@ const dbConnectTimeout = 5 * time.Second
 
 // dbConnInfo returns a PostgreSQL connection string for the given host.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) dbConnInfo(host string) string {
 	// Set the statement_timeout config parameter for this session.
 	// See https://www.postgresql.org/docs/current/runtime-config-client.html.
@@ -226,7 +226,7 @@ func (c *Config) dbConnInfo(host string) string {
 
 // HostAddr returns the network on which to serve the primary HTTP service.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) HostAddr(dflt string) string {
 	if c.Port != "" {
 		return fmt.Sprintf(":%s", c.Port)
@@ -237,7 +237,7 @@ func (c *Config) HostAddr(dflt string) string {
 // DebugAddr returns the network address on which to serve debugging
 // information.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) DebugAddr(dflt string) string {
 	if c.DebugPort != "" {
 		return fmt.Sprintf(":%s", c.DebugPort)
@@ -248,7 +248,7 @@ func (c *Config) DebugAddr(dflt string) string {
 // DeploymentEnvironment returns the deployment environment this process
 // is in: usually one of "local", "exp", "dev", "staging" or "prod".
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) DeploymentEnvironment() string {
 	if c.ServiceID == "" {
 		return "local"
@@ -266,7 +266,7 @@ func (c *Config) DeploymentEnvironment() string {
 // Application returns the name of the running application: "worker",
 // "frontend", etc.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) Application() string {
 	if c.ServiceID == "" {
 		return "unknownApp"
@@ -303,7 +303,7 @@ type QuotaSettings struct {
 
 // Dump outputs the current config information to the given Writer.
 //
-//drf:local readonly c
+//drf:readonly c
 func (c *Config) Dump(w io.Writer) error {
 	fmt.Fprint(w, "config: ")
 	enc := json.NewEncoder(w)

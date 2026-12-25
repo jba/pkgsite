@@ -104,12 +104,12 @@ func (db *DB) Ping() error {
 	return db.db.Ping()
 }
 
-//drf:local readonly db
+//drf:readonly db
 func (db *DB) InTransaction() bool {
 	return db.tx != nil
 }
 
-//drf:local readonly db
+//drf:readonly db
 func (db *DB) IsRetryable() bool {
 	return db.tx != nil && isRetryable(db.opts.Isolation)
 }

@@ -27,7 +27,7 @@ written before p was handed out.
 
 //drf:readonly p means that the function doesn't change anything reached through
 p, not even atomics or data that a mutex protects. It doesn't lock a mutex reached
-through p either.
+through p either. Readonly implies local, unless the directive also says global.
 
 A directive above a type, with no name, sets the default for every value of that
 type. The type error is frozen, so every function here is assumed to return frozen
@@ -105,19 +105,19 @@ package json
 // is one exception: formatting a time.Time in the local zone loads that zone the first
 // time, under a sync.Once.
 //
-//drf:local readonly v
+//drf:readonly v
 //drf:unique @ret0
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
 // UnmarshalJSON method that it calls must copy too, as its documentation says.
 //
-//drf:local readonly data
+//drf:readonly data
 //drf:local unique v
 func Unmarshal(data []byte, v any) error
 
 //drf:local enc
-//drf:local readonly v
+//drf:readonly v
 func (enc *Encoder) Encode(v any) error
 
 // Marshal copies the result of MarshalJSON.
@@ -128,7 +128,7 @@ type Marshaler interface {
 
 // The documentation says that UnmarshalJSON must copy the data to keep it.
 type Unmarshaler interface {
-	//drf:local readonly @arg
+	//drf:readonly @arg
 	UnmarshalJSON([]byte) error
 }
 
@@ -141,7 +141,7 @@ var EOF error
 type Writer interface {
 	// The documentation says that Write must not modify p or keep it.
 	//
-	//drf:local readonly p
+	//drf:readonly p
 	Write(p []byte) (n int, err error)
 }
 
@@ -199,8 +199,7 @@ func (re *Regexp) FindSubmatch(b []byte) [][]byte
 //drf:readonly : re b @ret
 func (re *Regexp) FindAllSubmatch(b []byte, n int) [][][]byte
 
-//drf:readonly re
-//drf:local readonly b
+//drf:readonly : re b
 //drf:unique m
 func (re *Regexp) FindIndex(b []byte) (m []int)
 
@@ -227,17 +226,15 @@ func (re *Regexp) SubexpNames() []string
 -- slices --
 package slices
 
-//drf:local readonly s
+//drf:readonly s
 func Contains[S ~[]E, E comparable](s S, v E) bool
 
-//drf:local readonly s
+//drf:readonly : s f.@arg
 //drf:local f
-//drf:readonly f.@arg
 func ContainsFunc[S ~[]E, E any](s S, f func(E) bool) bool
 
-//drf:local readonly s
+//drf:readonly : s f.@arg
 //drf:local f
-//drf:readonly f.@arg
 func IndexFunc[S ~[]E, E any](s S, f func(E) bool) int
 
 -- sort --
@@ -254,7 +251,7 @@ func SliceStable(x any, less func(i, j int) bool)
 -- strings --
 package strings
 
-//drf:local readonly elems
+//drf:readonly elems
 func Join(elems []string, sep string) string
 
 // A Replacer builds its tables on first use, under a sync.Once.
@@ -325,10 +322,10 @@ package fmt
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
 // frozen. It only reads the others.
 
-//drf:local readonly a
+//drf:readonly a
 func Sprint(a ...any) string
 
-//drf:local readonly a
+//drf:readonly a
 func Sprintf(format string, a ...any) string
 
 -- log --
@@ -501,7 +498,7 @@ type QueryerContext interface {
 -- net/url --
 package url
 
-//drf:local readonly u
+//drf:readonly u
 //drf:unique @ret
 func (u *URL) JoinPath(elem ...string) *URL
 
@@ -510,7 +507,7 @@ package exec
 
 // Only strings are kept.
 //
-//drf:local readonly arg
+//drf:readonly arg
 //drf:unique @ret
 func Command(name string, arg ...string) *Cmd
 
@@ -532,7 +529,7 @@ type Type interface {
 
 // TypeOf looks only at the type of i.
 //
-//drf:local readonly i
+//drf:readonly i
 func TypeOf(i any) Type
 
 -- encoding/base64 --
@@ -541,7 +538,7 @@ package base64
 //drf:frozen
 var StdEncoding *Encoding
 
-//drf:local readonly : enc src
+//drf:readonly : enc src
 func (enc *Encoding) EncodeToString(src []byte) string
 
 -- io/fs --
@@ -694,7 +691,7 @@ func Parse(r io.Reader) (*Node, error)
 // context is only read.
 //
 //drf:local r
-//drf:local readonly context
+//drf:readonly context
 //drf:unique @ret0
 func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
 
