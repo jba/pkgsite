@@ -32,14 +32,16 @@ import (
 // operate within the transaction.
 //
 // The directives on the fields say that the pointer in the field may be used by
-// any goroutine and may be kept, whatever the mode of the DB that holds it.
+// any goroutine, whatever the mode of the DB that holds it. The ones marked global
+// may also be kept, because rows and statements hold on to them. The Conn may not:
+// it is closed when the transaction ends.
 type DB struct {
 	//drf:global contended
 	db         *sql.DB
 	instanceID string
 	//drf:global contended
 	tx *sql.Tx
-	//drf:global contended
+	//drf:contended
 	conn       *sql.Conn     // the Conn of the Tx, when tx != nil
 	opts       sql.TxOptions // valid when tx != nil
 	mu         sync.Mutex

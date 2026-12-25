@@ -11,9 +11,10 @@ Three kinds of directive in this package weren't in the doc when it was annotate
 The doc now covers modes on fields (F1 to F7) and variables of function type, as
 used here. A result of function type is still only a proposal.
 
-**Modes on fields.** The three pointers in `DB` are marked `global` and
-`contended`. A field's mode replaces the one that would come from the struct,
-because modes are deep. Without these marks, almost every method of `DB` breaks the rules:
+**Modes on fields.** The three pointers in `DB` are marked `contended`, and `db` and
+`tx` are also `global`. A field's mode replaces the one that would come from the
+struct, because modes are deep. Without these marks, almost every method of `DB`
+breaks the rules:
 
 - Any goroutine may use the `*sql.DB`, so it is contended when `New` stores it. The
   rules don't allow that in an unmarked field.
@@ -62,7 +63,9 @@ can't be right for both. `fmt.Errorf` and `derrors.Wrap` have the same problem.
 
 **A result that is part of a local argument.** `stdlib.Conn.Conn` returns part of
 its receiver. So the connection that `sql.Conn.Raw` gives its callback can't be
-marked local, although it should be. For the same reason, the `*sql.DB` that
+marked local, although it should be. That leaves a gap: `Raw` is assumed not to keep
+its receiver, but nothing stops a callback from keeping the driver connection, which
+is part of it. For the same reason, the `*sql.DB` that
 `ConnectAndExecute` gives its callback isn't marked local.
 
 **Giving a value away on a channel.** `chanCopySource.Next` receives a `RowItem` and

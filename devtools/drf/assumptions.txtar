@@ -373,7 +373,11 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 // marked local, though, because then pgx's stdlib.Conn.Conn couldn't return a part
 // of it.
 //
-//drf:contended c
+// Raw doesn't keep c either. But driverConn is part of c, so c is local only if f
+// doesn't keep driverConn. Nothing checks that. WithPGXConn, the only caller in this
+// repo outside tests, follows it.
+//
+//drf:local contended c
 //drf:local once f
 //drf:readonly f.@ret
 //drf:readonly err
