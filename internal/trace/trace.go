@@ -6,30 +6,35 @@
 // libraries.
 package trace
 
-import "context"
+import (
+	"context"
+	"sync/atomic"
+)
 
 // Span is an interface for a type that ends a span.
 type Span interface {
 	End()
 }
 
-// TODO: startSpan breaks the drf rules, because nothing guards it and SetTraceFunction
-// is called while main runs. That is safe only if no other goroutine uses it yet.
-var startSpan func(context.Context, string) (context.Context, Span)
+// startSpan holds the function set by SetTraceFunction. It is atomic because
+// StartSpan can be called while SetTraceFunction runs: a server may start
+// goroutines before it sets up tracing.
+var startSpan atomic.Pointer[func(context.Context, string) (context.Context, Span)]
 
 // SetTraceFunction sets StartSpan to call the given function to start
-// a trace span.
+// a trace span. It can be called at any time, but it doesn't affect spans that
+// have already started.
 //
 //drf:frozen f
 func SetTraceFunction(f func(context.Context, string) (context.Context, Span)) {
-	startSpan = f
+	startSpan.Store(&f)
 }
 
 // If SetTraceFunction has been called, StartSpan uses its given
 // function to start a span. Otherwise it does nothing.
 func StartSpan(ctx context.Context, name string) (context.Context, Span) {
-	if startSpan != nil {
-		return startSpan(ctx, name)
+	if f := startSpan.Load(); f != nil && *f != nil {
+		return (*f)(ctx, name)
 	}
 	return ctx, trivialSpan{}
 }
