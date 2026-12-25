@@ -40,6 +40,7 @@ Versions reviewed:
 	github.com/golang-migrate/migrate/v4         v4.15.1
 	github.com/google/safehtml                   v0.0.3-0.20211026203422-d6f0e11a5516
 	github.com/jackc/pgx/v5                      v5.9.1 (the driver behind database/sql)
+	golang.org/x/sync                            v0.25.0
 	github.com/lib/pq                            v1.12.0
 
 -- builtin --
@@ -87,17 +88,105 @@ func WithTimeout(parent Context, timeout time.Duration) (Context, CancelFunc)
 //drf:contended @ret
 func WithValue(parent Context, key, val any) Context
 
+-- compress/gzip --
+package gzip
+
+//drf:shared @ret1
+func NewReader(r io.Reader) (*Reader, error)
+
+-- encoding/json --
+package json
+
+//drf:shared v
+//drf:shared @ret1
+func Marshal(v any) ([]byte, error)
+
+// Unmarshal copies what it needs from data, so what it stores in v is new. An
+// UnmarshalJSON method that it calls must copy too, as its documentation says.
+//
+//drf:local shared data
+//drf:local unique v
+//drf:shared @ret
+func Unmarshal(data []byte, v any) error
+
 -- io --
 package io
 
 //drf:frozen
 var EOF error
 
+//drf:shared @ret1
+func ReadAll(r Reader) ([]byte, error)
+
+-- net/http --
+package http
+
+// Nothing in this repo assigns to DefaultClient or its fields.
+//
+//drf:frozen
+var DefaultClient *Client
+
+// The request keeps ctx.
+//
+//drf:contended ctx
+//drf:shared @ret1
+func NewRequestWithContext(ctx context.Context, method, url string, body io.Reader) (*Request, error)
+
+// The documentation says that a Client is safe for concurrent use.
+//
+//drf:shared c
+//drf:shared @ret1
+func (c *Client) Do(req *Request) (*Response, error)
+
+-- net/url --
+package url
+
+//drf:shared @ret1
+func Parse(rawURL string) (*URL, error)
+
+-- os --
+package os
+
+//drf:shared @ret1
+func ReadFile(name string) ([]byte, error)
+
+//drf:shared @ret1
+func Stat(name string) (FileInfo, error)
+
 -- regexp --
 package regexp
 
 //drf:shared re
+func (re *Regexp) FindStringSubmatch(s string) []string
+
+//drf:shared re
+func (re *Regexp) MatchString(s string) bool
+
+//drf:shared re
 func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
+
+-- slices --
+package slices
+
+//drf:local shared s
+func Contains[S ~[]E, E comparable](s S, v E) bool
+
+//drf:local shared s
+//drf:local f
+func ContainsFunc[S ~[]E, E any](s S, f func(E) bool) bool
+
+-- sort --
+package sort
+
+// Slice and SliceStable write x.
+
+//drf:local x
+//drf:local less
+func Slice(x any, less func(i, j int) bool)
+
+//drf:local x
+//drf:local less
+func SliceStable(x any, less func(i, j int) bool)
 
 -- strings --
 package strings
@@ -121,6 +210,16 @@ package time
 //
 //drf:contended t
 func Since(t Time) Duration
+
+// Equal also reads only the numbers.
+//
+//drf:contended t
+//drf:contended u
+func (t Time) Equal(u Time) bool
+
+//drf:contended t
+//drf:contended u
+func (t Time) After(u Time) bool
 
 -- errors --
 package errors
@@ -419,6 +518,21 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 //drf:unique rowSrc
 //drf:shared @ret1
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
+
+-- golang.org/x/sync/errgroup --
+package errgroup
+
+//drf:contended ctx
+//drf:contended @ret1
+func WithContext(ctx context.Context) (*Group, context.Context)
+
+// Go calls f in another goroutine.
+//
+//drf:shared f.@ret
+func (g *Group) Go(f func() error)
+
+//drf:shared @ret
+func (g *Group) Wait() error
 
 -- github.com/lib/pq --
 package pq
