@@ -98,11 +98,15 @@ func (t Bool) Not() Bool {
 }
 
 var (
-	yesBytes   = []byte(`"Y"`)
-	noBytes    = []byte(`"N"`)
+	//drf:frozen
+	yesBytes = []byte(`"Y"`)
+	//drf:frozen
+	noBytes = []byte(`"N"`)
+	//drf:frozen
 	maybeBytes = []byte(`"?"`)
 )
 
+//drf:frozen @ret0
 func (t Bool) MarshalJSON() ([]byte, error) {
 	switch t {
 	case Yes:
@@ -116,6 +120,8 @@ func (t Bool) MarshalJSON() ([]byte, error) {
 	}
 }
 
+//drf:local t
+//drf:local readonly data
 func (t *Bool) UnmarshalJSON(data []byte) error {
 	var s string
 	if err := json.Unmarshal(data, &s); err != nil {
