@@ -121,6 +121,7 @@ var (
 	ReprocessDBModuleInsertInvalid = errors.New("reprocess db module insert invalid")
 )
 
+//drf:frozen
 var codes = []struct {
 	err  error
 	code int
@@ -229,6 +230,9 @@ func ToReprocessStatus(status int) int {
 //
 // See Wrap for an equivalent function that allows
 // the result to be unwrapped.
+//
+//drf:local errp
+//drf:local readonly args
 func Add(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %v", fmt.Sprintf(format, args...), *errp)
@@ -248,7 +252,8 @@ func Add(errp *error, format string, args ...any) {
 // Wrap replaces *errp, but it does not modify the error that was there. The new
 // error refers to the old one, so it must not be modified either.
 //
-//drf:readonly args
+//drf:local errp
+//drf:local readonly args
 func Wrap(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %w", fmt.Sprintf(format, args...), *errp)
@@ -257,7 +262,8 @@ func Wrap(errp *error, format string, args ...any) {
 
 // WrapStack is like Wrap, but adds a stack trace if there isn't one already.
 //
-//drf:readonly args
+//drf:local errp
+//drf:local readonly args
 func WrapStack(errp *error, format string, args ...any) {
 	if *errp != nil {
 		if se := (*StackError)(nil); !errors.As(*errp, &se) {
@@ -287,7 +293,7 @@ func NewStackError(err error) *StackError {
 	}
 }
 
-//drf:readonly e
+//drf:local readonly e
 func (e *StackError) Error() string {
 	return e.err.Error() // ignore the stack
 }
@@ -299,7 +305,8 @@ func (e *StackError) Unwrap() error {
 
 // WrapAndReport calls Wrap followed by Report.
 //
-//drf:readonly args
+//drf:local errp
+//drf:local readonly args
 func WrapAndReport(errp *error, format string, args ...any) {
 	Wrap(errp, format, args...)
 	if *errp != nil {
@@ -307,9 +314,13 @@ func WrapAndReport(errp *error, format string, args ...any) {
 	}
 }
 
+// TODO: reporter breaks the drf rules, because nothing guards it and SetReporter is
+// called while main runs. That is safe only if no other goroutine uses it yet.
 var reporter Reporter
 
 // SetReporter the Reporter to use, for use by Report.
+//
+//drf:frozen r
 func SetReporter(r Reporter) {
 	reporter = r
 }
@@ -339,6 +350,9 @@ func Report(err error) {
 //	    fileToWrite, err := os.Create(path)
 //	    if err != nil { ... }
 //	    defer Cleanup(&err, fileToWrite.Close)
+//
+//drf:local errp
+//drf:local once f
 func Cleanup(errp *error, f func() error) {
 	*errp = errors.Join(*errp, f())
 }
