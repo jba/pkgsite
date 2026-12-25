@@ -34,6 +34,8 @@ func Stats() func(http.Handler) http.Handler {
 // set sets a stat named key in the current context. If key already has a
 // value, the old and new value are both stored in a slice.
 // It is safe to call set from several goroutines with the same context.
+//
+//drf:frozen value
 func set(ctx context.Context, key string, value any) {
 	if r, ok := ctx.Value(statsKey{}).(*recorder); ok {
 		r.add(key, value)
@@ -44,15 +46,20 @@ func set(ctx context.Context, key string, value any) {
 // Its methods can be called concurrently, because a handler may
 // use its context in several goroutines.
 type recorder struct {
-	mu     sync.Mutex
-	values map[string][]any // all the values set for each key; guarded by mu
+	mu sync.Mutex
+	//drf:guard mu
+	values map[string][]any // all the values set for each key
 }
 
+//drf:frozen @ret
 func newRecorder() *recorder {
 	return &recorder{values: map[string][]any{}}
 }
 
 // add adds value to the values for key.
+//
+//drf:local contended r
+//drf:frozen value
 func (r *recorder) add(key string, value any) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -62,6 +69,9 @@ func (r *recorder) add(key string, value any) {
 // snapshot returns a copy of the stats recorded so far. A key that was set once
 // maps to its value; a key that was set more than once maps to a slice of its
 // values, of type []any.
+//
+//drf:contended r
+//drf:frozen @ret
 func (r *recorder) snapshot() map[string]any {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -97,7 +107,8 @@ type statsResponseWriter struct {
 	start  time.Time   // start time of request
 	hasher hash.Hash64
 	stats  PageStats // Other is set by WriteStats
-	other  *recorder // collects the values for stats.Other
+	//drf:frozen
+	other *recorder // collects the values for stats.Other
 }
 
 type PageStats struct {
@@ -106,7 +117,8 @@ type PageStats struct {
 	Hash              uint64 // hash of page contents
 	Size              int    // total size of data written
 	StatusCode        int    // HTTP status
-	Other             map[string]any
+	//drf:frozen
+	Other map[string]any
 }
 
 func newStatsResponseWriter() *statsResponseWriter {

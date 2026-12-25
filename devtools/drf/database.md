@@ -93,12 +93,11 @@ methods or pass it on.
 - **The mark is about the context, not about the values in it.** What `ctx.Value`
   returns is frozen, because `context.WithValue` requires that. The labels and
   the experiments in pkgsite's contexts follow that rule. The `RequestInfo` holds an
-  `*http.Request`, which hasn't been checked. The map in
-  `internal/middleware/stats` breaks the rule, and that is a data race. `Stats` puts a map in
-  the context, and `Elapsed` writes to it without a lock. `DB.GetLatestInfo` in
-  `internal/postgres` runs several goroutines that call `Elapsed` with the same
-  context. So do symbol searches. The race can only happen on `/detail-stats/` and
-  `/search-stats/`, which exist only if `GO_DISCOVERY_SERVE_STATS` is set.
+  `*http.Request`, which hasn't been checked. The rule found a data race in
+  `internal/middleware/stats`, which put a plain map in the context and wrote to it
+  from several goroutines. Now it puts a `recorder` there, whose map is guarded by a
+  mutex. A `recorder` is frozen even though stats are added to it, because all its
+  data is protected.
 
 ## What the rules can't express
 
