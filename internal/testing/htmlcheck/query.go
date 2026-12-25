@@ -25,6 +25,8 @@ type selector struct {
 }
 
 // String returns a string used for debugging test failures.
+//
+//drf:local readonly s
 func (s *selector) String() string {
 	if s == nil {
 		return "nil"
@@ -44,11 +46,15 @@ func (s *selector) String() string {
 // selectorAtom represents a part of a selector that individually
 // matches a single element name, id, class, or attribute value.
 type selectorAtom interface {
+	//drf:local readonly : @recv n
 	match(n *html.Node) bool
 }
 
 // query returns the first node in n that matches the given selector,
 // or nil if there are no nodes matching the selector.
+//
+//drf:readonly : n @ret
+//drf:local readonly selector
 func query(n *html.Node, selector *selector) *html.Node {
 	allMatch := true
 	for _, atom := range selector.atoms {
@@ -69,6 +75,8 @@ func query(n *html.Node, selector *selector) *html.Node {
 	return queryChildren(n, selector)
 }
 
+//drf:readonly : n @ret
+//drf:local readonly selector
 func queryChildren(n *html.Node, selector *selector) *html.Node {
 	child := n.FirstChild
 	for child != nil {
@@ -85,6 +93,8 @@ func queryChildren(n *html.Node, selector *selector) *html.Node {
 // to be combined where they all need to match (for example, a#id) and
 // for nested selectors to be combined with a space.
 // For simplicity, the selector must not have any non-ASCII bytes.
+//
+//drf:unique @ret0
 func parse(s string) (*selector, error) {
 	sel := &selector{}
 	if !isAscii(s) {
@@ -141,6 +151,8 @@ func parse(s string) (*selector, error) {
 
 // parsePseudoClass parses a :nth-child(n) or :nth-of-type(n). It only supports those functions and
 // number arguments to those functions, not even, odd, or an+b.
+//
+//drf:unique @ret0
 func parsePseudoClass(s string) (selectorAtom, string, error) {
 	if s[0] != ':' {
 		return nil, "", errors.New("expected ':' at beginning of pseudo class")
@@ -182,6 +194,8 @@ func parsePseudoClass(s string) (selectorAtom, string, error) {
 }
 
 // parseAttributeSelector parses an attribute selector of the form [attribute-name="attribute=value"]
+//
+//drf:unique @ret0
 func parseAttributeSelector(s string) (*attributeSelector, string, error) {
 	if s[0] != '[' {
 		return nil, "", errors.New("expected '[' at beginning of attribute selector")
@@ -267,6 +281,7 @@ type elementSelector struct {
 	name string
 }
 
+//drf:local readonly : s n
 func (s *elementSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -279,6 +294,8 @@ type attributeSelector struct {
 }
 
 // attributeSelector matches a node with an attribute that has a given value.
+//
+//drf:local readonly : s n
 func (s *attributeSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -296,6 +313,7 @@ type idSelector struct {
 	id string
 }
 
+//drf:local readonly : s n
 func (s *idSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -313,6 +331,7 @@ type classSelector struct {
 	class string
 }
 
+//drf:local readonly : s n
 func (s *classSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -333,6 +352,7 @@ type nthOfType struct {
 	n int
 }
 
+//drf:local readonly : s n
 func (s *nthOfType) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || n.Parent == nil {
 		return false
@@ -363,6 +383,7 @@ type nthChild struct {
 	n int
 }
 
+//drf:local readonly : s n
 func (s *nthChild) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || n.Parent == nil {
 		return false
