@@ -15,6 +15,7 @@ import (
 
 //lint:file-ignore ST1012 prefixing error values with Err would stutter
 
+//drf:frozen
 var (
 	// Unsupported operation indicates that a requested operation cannot be performed, because it
 	// is unsupported. It is used here instead of errors.ErrUnsupported until we are able to depend
@@ -256,6 +257,9 @@ func Wrap(errp *error, format string, args ...any) {
 }
 
 // WrapStack is like Wrap, but adds a stack trace if there isn't one already.
+//
+//drf:shared *errp
+//drf:shared args
 func WrapStack(errp *error, format string, args ...any) {
 	if *errp != nil {
 		if se := (*StackError)(nil); !errors.As(*errp, &se) {
@@ -272,6 +276,9 @@ type StackError struct {
 }
 
 // NewStackError returns a StackError, capturing a stack trace.
+//
+//drf:shared err
+//drf:shared @ret
 func NewStackError(err error) *StackError {
 	// Limit the stack trace to 16K. Same value used in the errorreporting client,
 	// cloud.google.com/go@v0.66.0/errorreporting/errors.go.
@@ -283,15 +290,21 @@ func NewStackError(err error) *StackError {
 	}
 }
 
+//drf:shared e
 func (e *StackError) Error() string {
 	return e.err.Error() // ignore the stack
 }
 
+//drf:shared e
+//drf:shared @ret
 func (e *StackError) Unwrap() error {
 	return e.err
 }
 
 // WrapAndReport calls Wrap followed by Report.
+//
+//drf:shared *errp
+//drf:shared args
 func WrapAndReport(errp *error, format string, args ...any) {
 	Wrap(errp, format, args...)
 	if *errp != nil {
@@ -316,6 +329,8 @@ type Reporter interface {
 }
 
 // Report uses the Reporter to report an error.
+//
+//drf:shared err
 func Report(err error) {
 	if reporter != nil {
 		reporter.Report(err, nil, nil)

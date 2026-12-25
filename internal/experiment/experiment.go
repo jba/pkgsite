@@ -17,6 +17,8 @@ type Set struct {
 }
 
 // Active returns a list of all the active experiments in s.
+//
+//drf:shared s
 func (s *Set) Active() []string {
 	if s == nil {
 		return nil
@@ -29,6 +31,9 @@ func (s *Set) Active() []string {
 }
 
 // FromContext returns the set of experiments enabled for the context.
+//
+//drf:contended ctx
+//drf:frozen @ret
 func FromContext(ctx context.Context) *Set {
 	s, _ := ctx.Value(contextKey{}).(*Set)
 	return s
@@ -44,16 +49,23 @@ func NewSet(experimentNames ...string) *Set {
 }
 
 // NewContext stores a set constructed from the provided experiment names in the context.
+//
+//drf:contended ctx
+//drf:contended @ret
 func NewContext(ctx context.Context, experimentNames ...string) context.Context {
 	return context.WithValue(ctx, contextKey{}, NewSet(experimentNames...))
 }
 
 // IsActive reports whether an experiment is active for this set.
+//
+//drf:contended ctx
 func IsActive(ctx context.Context, experiment string) bool {
 	return FromContext(ctx).IsActive(experiment)
 }
 
 // IsActive reports whether an experiment is active for this set.
+//
+//drf:shared s
 func (s *Set) IsActive(experiment string) bool {
 	if s == nil {
 		return false
