@@ -5,6 +5,7 @@
 package templates
 
 import (
+	"sync"
 	"testing"
 )
 
@@ -47,4 +48,46 @@ func TestScoreBoxClasses(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestCapitalize(t *testing.T) {
+	// Go through templateFuncs to test the function that templates call.
+	capitalize := templateFuncs["capitalize"].(func(string) string)
+	for _, test := range []struct {
+		in, want string
+	}{
+		{"", ""},
+		{"standard library", "Standard Library"},
+		{"HTTP server", "Http Server"},
+		{"élan vital", "Élan Vital"},
+	} {
+		if got := capitalize(test.in); got != test.want {
+			t.Errorf("%q: got %q, want %q", test.in, got, test.want)
+		}
+	}
+}
+
+// Templates are executed concurrently, so template functions must not share
+// mutable state. Run with -race.
+func TestCapitalizeConcurrent(t *testing.T) {
+	capitalize := templateFuncs["capitalize"].(func(string) string)
+	var wg sync.WaitGroup
+	for _, test := range []struct {
+		in, want string
+	}{
+		{"abc def", "Abc Def"},
+		{"x y z", "X Y Z"},
+		{"one two three", "One Two Three"},
+		{"go", "Go"},
+	} {
+		wg.Go(func() {
+			for range 1000 {
+				if got := capitalize(test.in); got != test.want {
+					t.Errorf("%q: got %q, want %q", test.in, got, test.want)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
 }
