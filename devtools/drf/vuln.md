@@ -58,12 +58,23 @@ two came from reading the code closely in order to mark it. No mode would catch 
 - **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
-- **Which fields a mutex protects.** `Client.mu` protects three of the five fields.
-  Only a comment says so.
+
+## Guards
+
+`Client.mu` guards `cache`, `modified` and `modifiedFetched`. Only `get` uses them, and
+it holds `mu` each time. It was checked by hand.
+
+- **If `c.src.get` panics while `mu` is unlocked, the server crashes.** `get` unlocks
+  `mu` around its second call to `c.src.get`. A panic there runs the deferred
+  `Unlock` on an unlocked mutex, which is a fatal error that can't be recovered. So
+  `get` breaks the rule that a function releases exactly the locks it takes (G8), but
+  only on that path. Nothing is known to make `c.src.get` panic.
+- **A test reads `modifiedFetched` without the lock.** No other goroutine is using the
+  client then, so it isn't a race, but the rules don't allow it.
 
 ## Noise
 
-- There are 55 directives. No error or context needs one, because the types `error` and
+- There are 58 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
@@ -78,7 +89,6 @@ two came from reading the code closely in order to mark it. No mode would catch 
 - The facts about outside functions are in `assumptions.txtar`. The one that matters
   most is that `json.Unmarshal` returns only new memory, so a value can be frozen
   after it is decoded.
-- The mutex is held wherever the fields it protects are used. `get` was checked by hand.
 - `modifiedStaleDur` is frozen, although a test assigns it.
 
 ## Not checked

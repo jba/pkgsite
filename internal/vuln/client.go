@@ -25,13 +25,16 @@ import (
 // Client reads Go vulnerability databases.
 type Client struct {
 	src source
-	mu  sync.Mutex // protects the fields below
+	mu  sync.Mutex
 	// Many requests use a cached value at once, after mu is unlocked. So the
 	// values are frozen. The map isn't: mu protects its entries.
 	//
 	//drf:frozen
-	cache           map[string]any
-	modified        time.Time // the modified time of the DB
+	//drf:guard mu
+	cache map[string]any
+	//drf:guard mu
+	modified time.Time // the modified time of the DB
+	//drf:guard mu
 	modifiedFetched time.Time // when we last read the modified time from the source
 }
 
