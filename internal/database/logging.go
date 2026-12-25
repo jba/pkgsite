@@ -20,6 +20,10 @@ import (
 // QueryLoggingDisabled stops logging of queries when true.
 // For use in tests only: not concurrency-safe.
 //
+// TODO: this isn't really frozen. RunDBTests and RunDBTestsInParallel, in
+// internal/postgres/test_helper.go, set it after package initialization, before
+// the tests use the database.
+//
 //drf:frozen
 var QueryLoggingDisabled bool
 
