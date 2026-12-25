@@ -25,12 +25,16 @@ import (
 // backed by fsys. Pass srv.URL (or srv.Listener.Addr().String()) in the
 // STORAGE_EMULATOR_HOST environment variable so cloud.google.com/go/storage
 // connects to it without authentication.
+//
+//drf:frozen fsys
 func NewServer(bucket string, fsys fs.FS) *httptest.Server {
 	return httptest.NewServer(NewHandler(bucket, fsys))
 }
 
 // NewHandler returns an [http.Handler] implementing the GCS JSON list endpoint
 // and XML object download endpoint for bucket backed by fsys.
+//
+//drf:frozen : fsys @ret
 func NewHandler(bucket string, fsys fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /storage/v1/b/{bucket}/o", func(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +46,8 @@ func NewHandler(bucket string, fsys fs.FS) http.Handler {
 	return mux
 }
 
+//drf:local : w r
+//drf:local shared fsys
 func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.FS) {
 	if r.PathValue("bucket") != bucket {
 		http.NotFound(w, r)
@@ -94,6 +100,8 @@ func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
+//drf:local : w r
+//drf:shared fsys
 func serveObject(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.FS) {
 	if r.PathValue("bucket") != bucket {
 		http.NotFound(w, r)
