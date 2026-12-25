@@ -62,12 +62,22 @@ func NewGuarded[T any](x T) *Guarded[T] {
 // using g (drf:contended g), and that With does not keep g (drf:local g). With
 // may reach the value in a contended g only because it holds the lock.
 //
+// With calls f at most once (drf:once f). So f may give away a unique value that
+// it captured, for example by storing a new map in the guarded value.
+//
+// The pointer is the only reference to the guarded value while f runs, and f must
+// leave it that way (drf:unique f.p). So f may store only unique values through
+// it: storing a map, slice or pointer that other code also has would let that
+// code use the memory without the lock.
+//
 // The lock is not reentrant: f must not call With on the same Guarded.
 //
 //drf:local g
 //drf:contended g
 //drf:local f
+//drf:once f
 //drf:local f.p
+//drf:unique f.p
 func (g *Guarded[T]) With(f func(p *T)) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
