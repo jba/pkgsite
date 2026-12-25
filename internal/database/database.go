@@ -443,10 +443,13 @@ func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(tx 
 		}
 	}()
 
-	dbtx := New(db.db, db.instanceID)
-	dbtx.tx = tx
-	dbtx.conn = conn
-	dbtx.opts = *opts
+	dbtx := &DB{
+		db:         db.db,
+		instanceID: db.instanceID,
+		tx:         tx,
+		conn:       conn,
+		opts:       *opts,
+	}
 	defer dbtx.logTransaction(ctx)(&err)
 	if err := txFunc(dbtx); err != nil {
 		return fmt.Errorf("txFunc(tx): %w", err)

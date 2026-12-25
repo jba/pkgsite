@@ -134,11 +134,12 @@ func (db *DB) logTransaction(ctx context.Context) func(*error) {
 		return func(*error) {}
 	}
 	uid := generateLoggingID(db.instanceID)
-	log.Debugf(ctx, "%s transaction (isolation %s) started", uid, db.opts.Isolation)
+	iso := db.opts.Isolation // so that the function returned below doesn't capture db
+	log.Debugf(ctx, "%s transaction (isolation %s) started", uid, iso)
 	start := time.Now()
 	return func(errp *error) {
 		log.Debugf(ctx, "%s transaction (isolation %s) finished in %s with error %v",
-			uid, db.opts.Isolation, time.Since(start), *errp)
+			uid, iso, time.Since(start), *errp)
 	}
 }
 
