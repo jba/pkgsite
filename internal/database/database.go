@@ -42,10 +42,11 @@ type DB struct {
 	//drf:global contended
 	tx *sql.Tx
 	//drf:contended
-	conn       *sql.Conn     // the Conn of the Tx, when tx != nil
-	opts       sql.TxOptions // valid when tx != nil
-	mu         sync.Mutex
-	maxRetries int // max times a single transaction was retried; protected by mu
+	conn *sql.Conn     // the Conn of the Tx, when tx != nil
+	opts sql.TxOptions // valid when tx != nil
+	mu   sync.Mutex
+	//drf:guard mu
+	maxRetries int // max times a single transaction was retried
 }
 
 // Open creates a new DB  for the given connection string.
