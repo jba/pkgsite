@@ -107,7 +107,7 @@ type statsResponseWriter struct {
 	start  time.Time   // start time of request
 	hasher hash.Hash64
 	stats  PageStats // Other is set by WriteStats
-	//drf:frozen
+	//drf:global frozen
 	other *recorder // collects the values for stats.Other
 }
 
