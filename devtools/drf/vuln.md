@@ -58,6 +58,9 @@ two came from reading the code closely in order to mark it. No mode would catch 
 - **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
+- **A guarded time.** `get` copies `m.Modified` to `c.modified`. The first is marked
+  `frozen` and the second has only a guard, so the rules reject the copy, although it
+  is safe. `frozen` can't go on `c.modified`, because `get` assigns to it.
 
 ## Guards
 
