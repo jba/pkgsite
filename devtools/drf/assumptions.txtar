@@ -374,8 +374,11 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 // of it.
 //
 // Raw doesn't keep c either. But driverConn is part of c, so c is local only if f
-// doesn't keep driverConn. Nothing checks that. WithPGXConn, the only caller in this
-// repo outside tests, follows it.
+// doesn't keep driverConn.
+//
+// TODO: nothing checks that f doesn't keep driverConn. Mark f.driverConn local once
+// the rules allow local results, which stdlib.Conn.Conn needs. For now, WithPGXConn, the only
+// caller in this repo outside tests, doesn't keep it.
 //
 //drf:local contended c
 //drf:local once f

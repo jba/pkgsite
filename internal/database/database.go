@@ -36,7 +36,7 @@ import (
 // may also be kept, because rows and statements hold on to them. The Conn may not:
 // it is closed when the transaction ends.
 type DB struct {
-	//drf:global contended
+	//drf:global contended // global is needed for Underlying, Query and Prepare
 	db         *sql.DB
 	instanceID string
 	//drf:global contended
