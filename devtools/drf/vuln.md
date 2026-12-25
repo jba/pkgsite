@@ -50,11 +50,13 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## What the rules leave open
 
-- **A frozen map with protected entries.** `Client.cache` is marked `frozen`, which is
-  meant to say that the values in the map are frozen, while the mutex protects the
-  map's own entries. That follows if protection (C2) wins over the field's mark (F1),
-  but the doc doesn't say so. It is the only way to state the most important fact
-  in this package.
+- **A guarded map with frozen values.** `mu` guards `Client.cache`, but the values in it
+  must be frozen, because requests use them after `mu` is unlocked. No directive says
+  so. `frozen` on the field would cover the map too, and `get` writes to the map. So
+  `get` breaks the rules where it stores a value in the cache, and where it returns
+  one as frozen. Every other frozen value from the database rests on that: the
+  results of `vulns`, `modulesFilter`, `ByID`, `byIDs`, `byIDsFilter`, `ByPackage`,
+  `Entries`, `ByPackagePrefix` and `EntriesForPackage`. A `TODO` marks the field.
 - **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
@@ -74,7 +76,7 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 58 directives. No error or context needs one, because the types `error` and
+- There are 57 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So

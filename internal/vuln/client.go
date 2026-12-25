@@ -26,10 +26,10 @@ import (
 type Client struct {
 	src source
 	mu  sync.Mutex
-	// Many requests use a cached value at once, after mu is unlocked. So the
-	// values are frozen. The map isn't: mu protects its entries.
+	// TODO: say that the values in the map are frozen. Many requests use a cached
+	// value at once, after mu is unlocked, so nothing may change it. No directive
+	// says that yet. A guard covers only the map itself.
 	//
-	//drf:frozen
 	//drf:guard mu
 	cache map[string]any
 	//drf:guard mu
