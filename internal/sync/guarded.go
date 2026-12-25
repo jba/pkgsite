@@ -58,8 +58,14 @@ func NewGuarded[T any](x T) *Guarded[T] {
 // use values that are themselves local, such as the pointer from an enclosing
 // call to With on a different Guarded.
 //
+// The directives on g say that With can be called while other goroutines are
+// using g (drf:contended g), and that With does not keep g (drf:local g). With
+// may reach the value in a contended g only because it holds the lock.
+//
 // The lock is not reentrant: f must not call With on the same Guarded.
 //
+//drf:local g
+//drf:contended g
 //drf:local f
 //drf:local f.p
 func (g *Guarded[T]) With(f func(p *T)) {
