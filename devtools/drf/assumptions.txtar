@@ -274,6 +274,13 @@ func (m *Mutex) Lock()
 //drf:local contended m
 func (m *Mutex) Unlock()
 
+// Do calls f at most once, before it returns and in the same goroutine. If another
+// goroutine is already running f, Do waits for it.
+//
+//drf:local contended o
+//drf:local once f
+func (o *Once) Do(f func())
+
 // Every key and value that this repo stores in a Map is frozen.
 
 //drf:local contended m

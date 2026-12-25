@@ -16,9 +16,11 @@ import (
 // Regexp is a wrapper around regexp.Regexp, where the underlying regexp will be
 // compiled the first time it is needed.
 type Regexp struct {
+	//drf:guard once
 	str  string
 	once sync.Once
-	//drf:frozen
+	//drf:guard once
+	//drf:global frozen
 	rx *regexp.Regexp
 }
 
@@ -29,7 +31,9 @@ func (r *Regexp) re() *regexp.Regexp {
 	return r.rx
 }
 
-//drf:local r
+// build must be called only by once.Do. No directive can say that yet.
+//
+//drf:local contended r
 func (r *Regexp) build() {
 	r.rx = regexp.MustCompile(r.str)
 	r.str = ""
