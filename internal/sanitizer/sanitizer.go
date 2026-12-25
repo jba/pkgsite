@@ -20,6 +20,9 @@ import (
 // allowed in allowElems or allowAttributes below, including
 // any child nodes of elements that are not allowed. It returns
 // the empty string if there was an error parsing the input.
+//
+//drf:readonly b
+//drf:unique @ret
 func SanitizeBytes(b []byte) []byte {
 	// TODO(matloob): We want to sanitize a fragment that would
 	// appear in the body. Can we call ParseFragment without
@@ -168,7 +171,10 @@ func addRelNoFollow(attrs []html.Attribute) []html.Attribute {
 	return attrs
 }
 
+//drf:frozen
 var allowAttrMap map[string]map[string]func(string) bool
+
+//drf:frozen
 var allowElemsMap map[string]bool
 
 func init() {
@@ -187,6 +193,8 @@ func init() {
 
 // allowElems is the list of elements that are allowed in the
 // sanitized html.
+//
+//drf:frozen
 var allowElems = []string{
 	"a",
 	"abbr",
@@ -263,6 +271,7 @@ type allowAttr struct {
 	allow func(string) bool
 }
 
+//drf:frozen
 var allowAttrs = []allowAttr{
 	// bluemonday AllowStandardAttributes
 	{"", "dir", re(`^(?i)(rtl|ltr)$`)},
@@ -355,6 +364,8 @@ var allowAttrs = []allowAttr{
 
 // roundtripAttrs is a map from attribute keys which should be checked
 // against roundtripURL to maps of tags which are allowed to have them.
+//
+//drf:frozen
 var roundtripAttrs = map[string]map[string]bool{
 	"src":    {"img": true},
 	"srcset": {"source": true},
@@ -367,31 +378,44 @@ var roundtripAttrs = map[string]map[string]bool{
 	},
 }
 
+//drf:frozen
 var align = re(`(?i)^(center|justify|left|right)$`)
 
 // flexiblealign allows non-valid align values to reduce diffs
 // with the old pkgsite sanitization code.
+//
+//drf:frozen
 var flexiblealign = re(`(?i)^(|middle|center|justify|left|right);? ?$`)
 
+//drf:frozen
 var valign = re(`(?i)^(baseline|bottom|middle|top)$`)
 
+//drf:frozen
 var para = re(`^[\p{L}\p{N}\s\-_',\[\]!\./\\\(\)]*$`)
 
+//drf:frozen
 var spaceSepTokens = re(`^([\s\p{L}\p{N}_-]+)$`)
 
 // flexiblewidth allows non-valid align values to reduce diffs
 // with the old pkgsite sanitization code.
+//
+//drf:frozen
 var flexiblewidth = re(`^[0-9]+[%]?(px)?$`)
 
+//drf:frozen
 var numOrPercent = re(`^[0-9]+[%]?$`)
 
+//drf:frozen
 var integer = re(`^[0-9]+$`)
 
+//drf:frozen
 var iso8601 = re(`^[0-9]{4}(-[0-9]{2}(-[0-9]{2}([ T][0-9]{2}(:[0-9]{2}){1,2}(.[0-9]{1,6})` +
 	`?Z?([\+-][0-9]{2}:[0-9]{2})?)?)?)?$`)
 
+//drf:frozen
 var mediaQuery = re(`^[\(\)\s\w\-:./]+$`)
 
+//drf:frozen @ret
 func re(rx string) func(string) bool {
 	return regexp.MustCompile(rx).MatchString
 }

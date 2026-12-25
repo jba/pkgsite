@@ -21,7 +21,8 @@ import "sync"
 // A Guarded must not be copied after first use.
 type Guarded[T any] struct {
 	mu sync.Mutex
-	v  T
+	//drf:guard mu
+	v T
 }
 
 // NewGuarded returns a new Guarded that holds x.

@@ -9,6 +9,7 @@ import "embed"
 // Until https://golang.org/issue/43854 is implemented, all directories
 // containing files beginning with an underscore must be specified explicitly.
 
+//drf:frozen
 //go:embed doc/* frontend/* shared/* worker/*
 //go:embed frontend/unit/* frontend/unit/main/*
 var FS embed.FS

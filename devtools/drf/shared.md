@@ -29,7 +29,8 @@ One directive can also name several things that have the same modes. Then a colo
 separates the modes from the names: `//drf:readonly : columns values`.
 
 If a function doesn't change an argument at all, mark it `readonly` instead of
-`shared`. Readonly also rules out changing protected data and locking a mutex.
+`shared`. Readonly also rules out changing protected data and locking a mutex. It
+implies `local`, so a function that keeps the argument needs `global readonly`.
 
 ## Meaning
 

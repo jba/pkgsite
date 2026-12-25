@@ -13,10 +13,14 @@ type Span interface {
 	End()
 }
 
+// TODO: startSpan breaks the drf rules, because nothing guards it and SetTraceFunction
+// is called while main runs. That is safe only if no other goroutine uses it yet.
 var startSpan func(context.Context, string) (context.Context, Span)
 
 // SetTraceFunction sets StartSpan to call the given function to start
 // a trace span.
+//
+//drf:frozen f
 func SetTraceFunction(f func(context.Context, string) (context.Context, Span)) {
 	startSpan = f
 }

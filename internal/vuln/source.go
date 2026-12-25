@@ -27,7 +27,8 @@ type source interface {
 	// It errors if the endpoint cannot be reached or does not exist
 	// in the expected form.
 	//
-	//drf:shared : @recv @ret0
+	//drf:shared @recv
+	//drf:readonly @ret0
 	get(ctx context.Context, endpoint string) ([]byte, error)
 }
 
@@ -103,7 +104,7 @@ type localSource struct {
 	dir string
 }
 
-//drf:shared db
+//drf:readonly db
 func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(db.dir, endpoint+".json"))
 }
@@ -111,7 +112,7 @@ func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error)
 // Create a new in-memory source for testing.
 // Adapted from x/vulndb/internal/database.go.
 //
-//drf:shared entries
+//drf:readonly entries
 //drf:frozen @ret0
 func newInMemorySource(entries []*osv.Entry) (*inMemorySource, error) {
 	data := make(map[string][]byte)
@@ -203,7 +204,7 @@ type inMemorySource struct {
 	data map[string][]byte
 }
 
-//drf:shared : db @ret0
+//drf:readonly : db @ret0
 func (db *inMemorySource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	b, ok := db.data[endpoint]
 	if !ok {

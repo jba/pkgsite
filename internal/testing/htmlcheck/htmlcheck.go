@@ -16,10 +16,14 @@ import (
 )
 
 // A Checker is a function from an HTML node to an error describing a failure.
+//
+//drf:readonly @arg
 type Checker func(*html.Node) error
 
 // Run is a convenience function to run the checker against HTML read from
 // reader.
+//
+//drf:local : reader checker
 func Run(reader io.Reader, checker Checker) error {
 	node, err := html.Parse(reader)
 	if err != nil {
@@ -36,7 +40,10 @@ func Run(reader io.Reader, checker Checker) error {
 // a node matching the selector. (For the negation, see NotIn.)
 //
 // A nil Checker is valid and always succeeds.
+//
+//drf:frozen : checkers @ret
 func In(selector string, checkers ...Checker) Checker {
+	//drf:frozen sel
 	sel := mustParseSelector(selector)
 	return func(n *html.Node) error {
 		m := query(n, sel)
@@ -54,7 +61,10 @@ func In(selector string, checkers ...Checker) Checker {
 }
 
 // NotIn returns a checker that succeeds only if no nodes match selector.
+//
+//drf:frozen @ret
 func NotIn(selector string) Checker {
+	//drf:frozen sel
 	sel := mustParseSelector(selector)
 	return func(n *html.Node) error {
 		if query(n, sel) != nil {
@@ -65,6 +75,9 @@ func NotIn(selector string) Checker {
 }
 
 // check calls all the Checkers on n, returning the error of the first one to fail.
+//
+//drf:readonly n
+//drf:local shared Checkers
 func check(n *html.Node, Checkers []Checker) error {
 	for _, m := range Checkers {
 		if m == nil {
@@ -79,6 +92,8 @@ func check(n *html.Node, Checkers []Checker) error {
 
 // mustParseSelector parses the given CSS selector. An empty string
 // is treated as matching everything.
+//
+//drf:unique @ret
 func mustParseSelector(s string) *selector {
 	sel, err := parse(s)
 	if err != nil {
@@ -90,7 +105,10 @@ func mustParseSelector(s string) *selector {
 // HasText returns a Checker that checks whether the given regexp matches the node's text.
 // The text of a node n is the concatenated contents of all text nodes in n's subtree.
 // HasText panics if the argument doesn't compile.
+//
+//drf:frozen @ret
 func HasText(wantRegexp string) Checker {
+	//drf:frozen re
 	re := regexp.MustCompile(wantRegexp)
 	return func(n *html.Node) error {
 		var b strings.Builder
@@ -108,6 +126,8 @@ func HasText(wantRegexp string) Checker {
 
 // HasExactText returns a checker that checks whether the given string matches
 // the node's text exactly.
+//
+//drf:frozen @ret
 func HasExactText(want string) Checker {
 	return HasText("^" + regexp.QuoteMeta(want) + "$")
 }
@@ -115,6 +135,8 @@ func HasExactText(want string) Checker {
 // HasExactTextCollapsed returns a checker that checks whether the given string
 // matches the node's text with its leading, trailing, and redundant whitespace
 // trimmed.
+//
+//drf:frozen @ret
 func HasExactTextCollapsed(want string) Checker {
 	re := strings.Join(strings.Fields(strings.TrimSpace(regexp.QuoteMeta(want))), `\s*`)
 	return HasText(`^\s*` + re + `\s*$`)
@@ -122,6 +144,9 @@ func HasExactTextCollapsed(want string) Checker {
 
 // nodeText appends the text of n's subtree to b. This is the concatenated
 // contents of all text nodes, visited depth-first.
+//
+//drf:readonly n
+//drf:local b
 func nodeText(n *html.Node, b *strings.Builder) {
 	if n == nil {
 		return
@@ -139,7 +164,10 @@ func nodeText(n *html.Node, b *strings.Builder) {
 // HasAttr returns a Checker that checks for an attribute with the given name whose
 // value matches the given regular expression.
 // HasAttr panics if wantValRegexp does not compile.
+//
+//drf:frozen @ret
 func HasAttr(name, wantValRegexp string) Checker {
+	//drf:frozen re
 	re := regexp.MustCompile(wantValRegexp)
 	return func(n *html.Node) error {
 		for _, a := range n.Attr {
@@ -156,6 +184,8 @@ func HasAttr(name, wantValRegexp string) Checker {
 
 // HasHref returns a Checker that checks whether the node has an "href"
 // attribute with exactly val.
+//
+//drf:frozen @ret
 func HasHref(val string) Checker {
 	return HasAttr("href", "^"+regexp.QuoteMeta(val)+"$")
 }
@@ -163,6 +193,8 @@ func HasHref(val string) Checker {
 // Dump returns a Checker that always returns nil, and as a side-effect writes a
 // human-readable description of n's subtree to standard output. It is useful
 // for debugging.
+//
+//drf:frozen @ret
 func Dump() Checker {
 	return func(n *html.Node) error {
 		dump(n, 0)
@@ -170,6 +202,7 @@ func Dump() Checker {
 	}
 }
 
+//drf:readonly n
 func dump(n *html.Node, depth int) {
 	for range depth {
 		fmt.Print("  ")

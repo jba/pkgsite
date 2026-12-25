@@ -23,6 +23,8 @@ type Encoder struct {
 }
 
 // NewEncoder returns an Encoder.
+//
+//drf:unique @ret
 func NewEncoder() *Encoder {
 	return &Encoder{
 		typeNums: map[reflect.Type]int{},
@@ -31,12 +33,15 @@ func NewEncoder() *Encoder {
 }
 
 // Encode encodes x.
+//
+//drf:local e
 func (e *Encoder) Encode(x any) (err error) {
 	defer handlePanic(&err)
 	e.EncodeAny(x)
 	return nil
 }
 
+//drf:local errp
 func handlePanic(errp *error) {
 	r := recover()
 	if r == nil {
@@ -79,8 +84,9 @@ func (e *Encoder) Bytes() []byte {
 // - Pass NewDecoder the return value of Encoder.Bytes.
 // - Call the Decode method once for each call to Encoder.Encode.
 type Decoder struct {
-	buf       []byte
-	i         int
+	buf []byte
+	i   int
+	//drf:frozen @elem
 	typeInfos []*typeInfo
 	refs      []any // list of struct pointers, in the order seen
 }
@@ -105,10 +111,12 @@ func badcode(c byte) {
 
 //////////////// Reading From and Writing To the Buffer
 
+//drf:local e
 func (e *Encoder) writeByte(b byte) {
 	e.buf = append(e.buf, b)
 }
 
+//drf:local d
 func (d *Decoder) readByte() byte {
 	b := d.curByte()
 	d.i++
@@ -117,10 +125,14 @@ func (d *Decoder) readByte() byte {
 
 // curByte returns the next byte to be read
 // without actually consuming it.
+//
+//drf:local d
 func (d *Decoder) curByte() byte {
 	return d.buf[d.i]
 }
 
+//drf:local e
+//drf:readonly b
 func (e *Encoder) writeBytes(b []byte) {
 	e.buf = append(e.buf, b...)
 }
@@ -132,6 +144,7 @@ func (d *Decoder) readBytes(n int) []byte {
 	return d.buf[d.i-n : d.i]
 }
 
+//drf:local e
 func (e *Encoder) writeString(s string) {
 	e.buf = append(e.buf, s...)
 }
@@ -140,6 +153,7 @@ func (d *Decoder) readString(len int) string {
 	return string(d.readBytes(len))
 }
 
+//drf:local e
 func (e *Encoder) writeUint32(u uint32) {
 	var buf [4]byte
 	binary.LittleEndian.PutUint32(buf[:], u)
@@ -150,6 +164,7 @@ func (d *Decoder) readUint32() uint32 {
 	return binary.LittleEndian.Uint32(d.readBytes(4))
 }
 
+//drf:local e
 func (e *Encoder) writeUint64(u uint64) {
 	var buf [8]byte
 	binary.LittleEndian.PutUint64(buf[:], u)
@@ -183,6 +198,8 @@ const (
 )
 
 // EncodeUint encodes a uint64.
+//
+//drf:local e
 func (e *Encoder) EncodeUint(u uint64) {
 	switch {
 	case u < endCode:
@@ -225,6 +242,8 @@ func (d *Decoder) DecodeUint() uint64 {
 }
 
 // EncodeInt encodes a signed integer.
+//
+//drf:local e
 func (e *Encoder) EncodeInt(i int64) {
 	// Encode small negative as well as small positive integers efficiently.
 	// Algorithm from gob; see "Encoding Details" at https://pkg.go.dev/encoding/gob.
@@ -247,6 +266,8 @@ func (d *Decoder) DecodeInt() int64 {
 }
 
 // encodeLen encodes the length of a byte sequence.
+//
+//drf:local e
 func (e *Encoder) encodeLen(n int) {
 	e.writeByte(nBytesCode)
 	e.EncodeUint(uint64(n))
@@ -261,6 +282,9 @@ func (d *Decoder) decodeLen() int {
 }
 
 // EncodeBytes encodes a byte slice.
+//
+//drf:local e
+//drf:readonly b
 func (e *Encoder) EncodeBytes(b []byte) {
 	e.encodeLen(len(b))
 	e.writeBytes(b)
@@ -273,6 +297,8 @@ func (d *Decoder) DecodeBytes() []byte {
 }
 
 // EncodeString encodes a string.
+//
+//drf:local e
 func (e *Encoder) EncodeString(s string) {
 	e.encodeLen(len(s))
 	e.writeString(s)
@@ -284,6 +310,8 @@ func (d *Decoder) DecodeString() string {
 }
 
 // EncodeBool encodes a bool.
+//
+//drf:local e
 func (e *Encoder) EncodeBool(b bool) {
 	if b {
 		e.writeByte(1)
@@ -307,6 +335,8 @@ func (d *Decoder) DecodeBool() bool {
 }
 
 // EncodeFloat encodes a float64.
+//
+//drf:local e
 func (e *Encoder) EncodeFloat(f float64) {
 	e.EncodeUint(math.Float64bits(f))
 }
@@ -316,12 +346,15 @@ func (d *Decoder) DecodeFloat() float64 {
 	return math.Float64frombits(d.DecodeUint())
 }
 
+//drf:local e
 func (e *Encoder) EncodeNil() {
 	e.writeByte(nilCode)
 }
 
 // StartList should be called before encoding any sequence of variable-length
 // values.
+//
+//drf:local e
 func (e *Encoder) StartList(len int) {
 	e.writeByte(nValuesCode)
 	e.EncodeUint(uint64(len))
@@ -347,6 +380,8 @@ func (d *Decoder) StartList() int {
 // StartStruct should be called before encoding a struct pointer. The isNil
 // argument says whether the pointer is nil. The p argument is the struct
 // pointer. If StartStruct returns false, encoding should not proceed.
+//
+//drf:local e
 func (e *Encoder) StartStruct(isNil bool, p any) bool {
 	if isNil {
 		e.EncodeNil()
@@ -388,11 +423,15 @@ func (d *Decoder) StartStruct() (bool, any) {
 
 // StoreRef should be called by a struct decoder immediately after it allocates
 // a struct pointer.
+//
+//drf:local d
 func (d *Decoder) StoreRef(p any) {
 	d.refs = append(d.refs, p)
 }
 
 // EndStruct should be called after encoding a struct.
+//
+//drf:local e
 func (e *Encoder) EndStruct() {
 	e.writeByte(endCode)
 }
@@ -452,6 +491,8 @@ func (d *Decoder) skip() {
 
 // EncodeAny encodes a Go type. The type must have
 // been registered with Register.
+//
+//drf:local e
 func (e *Encoder) EncodeAny(x any) {
 	// Encode a nil interface value with a zero.
 	if x == nil {
@@ -498,6 +539,8 @@ func (d *Decoder) DecodeAny() any {
 
 // encodeInitial encodes metadata that appears at the start of the
 // encoded byte slice.
+//
+//drf:local e
 func (e *Encoder) encodeInitial() {
 	// Encode the list of type names we saw, in the order we
 	// assigned numbers to them.
@@ -541,16 +584,22 @@ type typeInfo struct {
 }
 
 type (
+	//drf:local @arg0
 	encodeFunc func(*Encoder, any)
 	decodeFunc func(*Decoder) any
 )
 
 var (
+	//drf:frozen
 	typeInfosByName = map[string]*typeInfo{}
+	//drf:frozen
 	typeInfosByType = map[reflect.Type]*typeInfo{}
 )
 
 // Register records the type of x for use by Encoders and Decoders.
+//
+//drf:readonly x
+//drf:frozen : enc dec
 func Register(x any, enc encodeFunc, dec decodeFunc) {
 	t := reflect.TypeOf(x)
 	tn := typeName(t)
@@ -574,6 +623,7 @@ func typeName(t reflect.Type) string {
 	return t.PkgPath() + "." + t.Name()
 }
 
+//drf:frozen
 var builtinTypes []reflect.Type
 
 func init() {

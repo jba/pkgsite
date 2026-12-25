@@ -21,8 +21,10 @@ import (
 // FS is an [fs.ReadDirFS] backed by a GCS bucket.
 // It implements only what is needed for reading download data.
 type FS struct {
-	ctx    context.Context
+	ctx context.Context
+	//drf:global frozen
 	client *storage.Client
+	//drf:global frozen
 	bucket *storage.BucketHandle
 }
 
@@ -31,6 +33,8 @@ var _ fs.ReadDirFS = (*FS)(nil)
 // New creates a new FS for the given GCS bucket name.
 // The provided ctx governs the lifetime of all subsequent Open and ReadDir calls
 // (and readers returned by Open); callers should not cancel it while the FS is in use.
+//
+//drf:unique @ret0
 func New(ctx context.Context, bucketName string) (*FS, error) {
 	if bucketName == "" {
 		return nil, errors.New("gcsfs.New: empty bucket name")
@@ -54,6 +58,8 @@ func (f *FS) Close() error {
 // Open opens the named file for reading.
 // It supports only files, not directories, so fs.Stat on directories,
 // fs.WalkDir, and fstest.TestFS are not supported.
+//
+//drf:local shared f
 func (f *FS) Open(name string) (fs.File, error) {
 	if !fs.ValidPath(name) || name == "." {
 		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
@@ -70,6 +76,9 @@ func (f *FS) Open(name string) (fs.File, error) {
 
 // ReadDir reads the named directory and returns a list of directory entries
 // sorted by filename.
+//
+//drf:local shared f
+//drf:unique @ret0
 func (f *FS) ReadDir(name string) ([]fs.DirEntry, error) {
 	if !fs.ValidPath(name) {
 		return nil, &fs.PathError{Op: "readdir", Path: name, Err: fs.ErrInvalid}
@@ -134,6 +143,8 @@ type file struct {
 	*storage.Reader
 }
 
+//drf:local shared f
+//drf:unique @ret0
 func (f *file) Stat() (fs.FileInfo, error) {
 	return &fileInfo{
 		name:    f.name,
@@ -143,20 +154,33 @@ func (f *file) Stat() (fs.FileInfo, error) {
 }
 
 type fileInfo struct {
-	name    string
-	size    int64
+	name string
+	size int64
+	//drf:global frozen
 	modTime time.Time
 	isDir   bool
 }
 
+//drf:readonly fi
 func (fi *fileInfo) Name() string { return fi.name }
-func (fi *fileInfo) Size() int64  { return fi.size }
+
+//drf:readonly fi
+func (fi *fileInfo) Size() int64 { return fi.size }
+
+//drf:readonly fi
 func (fi *fileInfo) Mode() fs.FileMode {
 	if fi.isDir {
 		return fs.ModeDir | 0555
 	}
 	return 0444
 }
+
+//drf:local shared fi
+//drf:frozen @ret
 func (fi *fileInfo) ModTime() time.Time { return fi.modTime }
-func (fi *fileInfo) IsDir() bool        { return fi.isDir }
-func (fi *fileInfo) Sys() any           { return nil }
+
+//drf:readonly fi
+func (fi *fileInfo) IsDir() bool { return fi.isDir }
+
+//drf:readonly fi
+func (fi *fileInfo) Sys() any { return nil }

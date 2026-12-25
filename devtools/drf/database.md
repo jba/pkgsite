@@ -41,7 +41,8 @@ Parameters and results that aren't modified are marked `readonly`. These stay
   They don't change the `DB`'s own fields, but they use the `*sql.DB`, `*sql.Tx` or
   `*sql.Conn` in it, which changes protected data such as the connection pool.
   `MaxRetries` only reads, but it locks a mutex. `InTransaction`, `IsRetryable` and
-  `logTransaction` do neither, so their receivers are readonly.
+  `logTransaction` do neither, so their receivers are readonly. Readonly implies
+  local, so they need no other mark.
 - **The receiver of `wrapOCDriver.Open`.** Opening a connection can lock a mutex in
   the underlying driver. The one from pgx does.
 - **The options of `ocsql.WrapConn`**, in `assumptions.txtar`. They are functions, and
@@ -103,8 +104,9 @@ methods or pass it on.
 
 **A result whose mode depends on an argument.** `pq.Array(a)` returns a value that
 refers to `a`. `BulkUpdate` passes it a readonly slice and only reads the result.
-`StructScanner` passes it a pointer, and the result is then written. One directive
-can't be right for both.
+`StructScanner` passes it a pointer, and the result is then written. `StructScanner`
+also returns the result, although readonly makes it local. One directive can't be
+right for both.
 
 **A result that is part of a local argument.** `stdlib.Conn.Conn` returns part of
 its receiver. So the connection that `sql.Conn.Raw` gives its callback can't be
@@ -112,6 +114,15 @@ marked local, although it should be. That leaves a gap: `Raw` is assumed not to 
 its receiver, but nothing stops a callback from keeping the driver connection, which
 is part of it. For the same reason, the `*sql.DB` that
 `ConnectAndExecute` gives its callback isn't marked local.
+
+**Arguments kept in a result.** A readonly parameter is also local, so the function
+can't keep it. But pgx keeps the arguments of a query in the `Rows` until the `Rows` is
+closed. So the readonly mark on `args` of `QueryContext` and `QueryRowContext` in
+`assumptions.txtar` promises slightly too much. It can't cause a race here, because
+nothing reads the arguments again. Marking `args` as `global readonly` would be
+accurate, but then every function here that passes its own `args` to a query would
+need that mark too, and could no longer accept local values. Marking the `Rows` as a
+local result, which borrows `args`, would be closer.
 
 **Giving a value away on a channel.** `chanCopySource.Next` receives a `RowItem` and
 keeps it. The sender never uses it again, but the rules call it contended, so
@@ -146,8 +157,8 @@ if it panics, and L11 requires that.
 
 Marking two types removed 55 of the 147 directives: 25 for `error` and 30 for
 `context.Context`. Of the 92 that are left, 32 are `local shared db` or
-`local readonly db`. That is also a fact about a type, but a mark on `DB` can't
-replace them, because `local` isn't one of the modes that a type can have.
+`readonly db`. That is also a fact about a type, but a mark on `DB` can't
+replace the first kind, because `local` isn't one of the modes that a type can have.
 
 ## Problems in the code
 

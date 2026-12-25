@@ -12,12 +12,24 @@ never be written: they are frozen, and so are the results of `ByPackage`, `ByID`
 `Entries` and `ByPackagePrefix`. A `Client` is frozen too, except for the fields that
 its mutex protects.
 
+Two directives on `Client.cache` say this. `//drf:guard mu` covers the map, and
+`//drf:frozen @value` covers the values in it. `get` stores only a new value that
+nothing else refers to, so it can become frozen, and what `get` takes out of the map
+is frozen already.
+
+The functions that return a slice of entries or modules build a new slice. So they mark
+only its elements, with `//drf:frozen @ret0.@elem`, and the caller may change the slice.
+`modulesFilter` and `byIDsFilter` broke the rules before elements could be marked.
+
+`Client.modified` is guarded and `frozen`. As for any field, `frozen` is about what the
+field refers to, which is the time's `Location`. So `get` can still assign to it.
+
 ## Bugs
 
 All three were confirmed with tests, which aren't in this commit. Nothing is fixed.
 
 - **`osv.AffectsSemver` writes to cached values.** It calls `containsSemver`, which
-  sorts the events of a range in place. The parameter has to be shared, because
+  sorts the events of a range in place. The parameter has to be readonly, because
   `isAffected` and `FixedVersion` pass it part of a cached entry, and the call to
   `sort.SliceStable` breaks that mark. With unsorted events, the race detector
   reports a race between two calls to `ByPackage`. Sorting a sorted slice writes
@@ -38,23 +50,15 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## What the rules reject although it is safe
 
-- **Building a slice of frozen values.** `modulesFilter` and `byIDsFilter` append frozen
-  pointers to a new slice. After the first `append`, the slice holds a frozen value,
-  so C12 makes the slice itself shared, and the next `append` may not write to it.
-  `newInMemorySource` has the same problem with a map. This is a very common way to
-  write Go. Marking slice and map elements would solve it, but F5 says that there
-  is nowhere to put the directive.
+- **Copying part of a readonly value into a new object.** `newInMemorySource` stores the
+  `Modified` time and the `Aliases` of its readonly entries in new structs. See
+  [Readonly and shared](#readonly-and-shared).
 - **Goroutines that write different elements of a slice.** `byIDs` does this, using an
-  `errgroup`. It needs two `//drf:assume` directives: one for the writes, and one to
-  freeze the slice after `Wait`. The doc has both problems on its to-do list.
+  `errgroup`. It needs an `//drf:assume` directive for the writes. The doc has this
+  problem on its to-do list.
 
 ## What the rules leave open
 
-- **A frozen map with protected entries.** `Client.cache` is marked `frozen`, which is
-  meant to say that the values in the map are frozen, while the mutex protects the
-  map's own entries. That follows if protection (C2) wins over the field's mark (F1),
-  but the doc doesn't say so. It is the only way to state the most important fact
-  in this package.
 - **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
@@ -74,7 +78,7 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 58 directives. No error or context needs one, because the types `error` and
+- There are 65 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
@@ -83,6 +87,24 @@ it holds `mu` each time. It was checked by hand.
 - **Goroutines make `frozen` spread.** `byIDs` uses the client in goroutines, so its
   receiver must be frozen, not just shared. So must the receiver of every method
   that calls it.
+
+## Readonly and shared
+
+Arguments that a function doesn't change are readonly, which also makes them local.
+No function here keeps one. Only receivers are still shared, because calling these
+methods changes protected data:
+
+- **The `Client` receivers** of `modulesFilter`, `ByID`, `ByAlias`, `IDs` and `vulns`, and
+  the client that `get` takes. `get` locks `mu` and changes the cache.
+- **The receiver of `httpSource.get`**, which uses an `http.Client`. That changes its
+  connection pool. So the receiver of `source.get` is shared in the interface too.
+  `localSource` and `inMemorySource` promise more: theirs are readonly.
+
+Readonly doesn't fit `newInMemorySource` well. It never changes `entries`, but it
+copies `Modified` and `Aliases` from them into new structs, and a readonly value can't
+be stored in an unmarked field (V6). `Aliases` was already a problem when `entries`
+was shared. `Modified` wasn't, because that field is marked `frozen`, but readonly is
+a separate axis, and a field can't be marked readonly.
 
 ## Assumed
 

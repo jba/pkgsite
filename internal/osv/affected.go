@@ -7,6 +7,9 @@ package osv
 // AffectedModulesAndPackages returns a list of module paths affected
 // by a vuln. If the vuln is in the standard library or toolchain,
 // it lists package names instead of modules.
+//
+//drf:readonly e
+//drf:unique @ret
 func (e Entry) AffectedModulesAndPackages() []string {
 	var affected []string
 	for _, a := range e.Affected {
@@ -24,6 +27,7 @@ func (e Entry) AffectedModulesAndPackages() []string {
 	return affected
 }
 
+//drf:readonly e
 func (e *Entry) AffectsStandardLibrary() bool {
 	for _, a := range e.Affected {
 		m := a.Module.Path
@@ -34,10 +38,12 @@ func (e *Entry) AffectsStandardLibrary() bool {
 	return false
 }
 
+//drf:readonly e
 func (e *Entry) IsUnreviewed() bool {
 	return e.DatabaseSpecific.ReviewStatus == ReviewStatusUnreviewed
 }
 
+//drf:readonly e
 func (e *Entry) HasCustomVersions() bool {
 	for _, a := range e.Affected {
 		if len(a.EcosystemSpecific.CustomRanges) != 0 {

@@ -82,9 +82,12 @@ func main() {
 	}
 }
 
+//drf:frozen
 var hashRegexp = regexp.MustCompile(`'sha256-([^']+)'`)
 
 // extractHashes scans the given file for CSP-style hashes and returns them.
+//
+//drf:unique @ret0
 func extractHashes(filename string) ([]string, error) {
 	contents, err := os.ReadFile(filename)
 	if err != nil {
@@ -98,6 +101,7 @@ func extractHashes(filename string) ([]string, error) {
 	return hashes, nil
 }
 
+//drf:readonly b
 func cspHash(b []byte) string {
 	h := sha256.Sum256(b)
 	return base64.StdEncoding.EncodeToString(h[:])
@@ -121,8 +125,12 @@ func scripts(filename string) ([]*script, error) {
 var (
 	// Assume none of the attribute values contain a '>'.
 	// Regexp flag `i` means case-insensitive.
+	//
+	//drf:frozen
 	scriptStartRegexp = regexp.MustCompile(`(?i:<script>|<script\s[^>]*>)`)
 	// Assume all scripts end with a full close tag.
+	//
+	//drf:frozen
 	scriptEndRegexp = regexp.MustCompile(`(?i:</script>)`)
 )
 

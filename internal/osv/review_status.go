@@ -17,6 +17,7 @@ const (
 	ReviewStatusReviewed
 )
 
+//drf:frozen
 var statusStrs = []string{
 	ReviewStatusUnknown:    "",
 	ReviewStatusUnreviewed: "UNREVIEWED",
@@ -30,6 +31,7 @@ func (r ReviewStatus) String() string {
 	return statusStrs[r]
 }
 
+//drf:frozen @ret
 func ReviewStatusValues() []string {
 	return statusStrs[1:]
 }
@@ -47,6 +49,7 @@ func ToReviewStatus(s string) (ReviewStatus, bool) {
 	return 0, false
 }
 
+//drf:unique @ret0
 func (r ReviewStatus) MarshalJSON() ([]byte, error) {
 	if !r.IsValid() {
 		return nil, fmt.Errorf("MarshalJSON: unrecognized review status: %d", r)
@@ -54,6 +57,8 @@ func (r ReviewStatus) MarshalJSON() ([]byte, error) {
 	return json.Marshal(r.String())
 }
 
+//drf:local r
+//drf:readonly b
 func (r *ReviewStatus) UnmarshalJSON(b []byte) error {
 	var s string
 	if err := json.Unmarshal(b, &s); err != nil {

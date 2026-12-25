@@ -46,6 +46,8 @@ type License struct {
 
 // RemoveNonRedistributableData methods removes the license contents
 // if the license is non-redistributable.
+//
+//drf:local l
 func (l *License) RemoveNonRedistributableData() {
 	if !Redistributable(l.Types) {
 		l.Contents = nil
@@ -53,6 +55,7 @@ func (l *License) RemoveNonRedistributableData() {
 }
 
 var (
+	//drf:frozen
 	FileNames = []string{
 		"COPYING",
 		"COPYING.md",
@@ -103,6 +106,8 @@ var (
 	// standardRedistributableLicenseTypes is the list of license types, as reported by
 	// licensecheck, that allow redistribution, and also have a name that is an OSI or SPDX
 	// identifier.
+	//
+	//drf:frozen
 	standardRedistributableLicenseTypes = []string{
 		// Licenses acceptable by OSI.
 		"AFL-3.0",
@@ -169,6 +174,8 @@ var (
 	// licenseURLOverrides provides a mapping from a license identifier to its
 	// correct URL. This is used for licenses where the URL has changed or does
 	// not follow the standard pattern.
+	//
+	//drf:frozen
 	licenseURLOverrides = map[string]string{
 		// HPND is a retired license, and the URL has changed.
 		"HPND": "https://opensource.org/license/historical-php",
@@ -176,6 +183,8 @@ var (
 
 	// These aren't technically licenses, but they are recognized by
 	// licensecheck and safe to ignore.
+	//
+	//drf:frozen
 	ignorableLicenseTypes = map[string]bool{
 		"CC-Notice":          true,
 		"GooglePatentClause": true,
@@ -187,6 +196,8 @@ var (
 	// redistributableLicenseTypes is the set of license types, as reported by
 	// licensecheck, that allow redistribution. It consists of the standard
 	// types along with some exception types.
+	//
+	//drf:frozen
 	redistributableLicenseTypes = map[string]bool{}
 )
 
@@ -200,6 +211,8 @@ func init() {
 }
 
 // nonOSILicenses lists licenses that are not approved by OSI.
+//
+//drf:frozen
 var nonOSILicenses = map[string]bool{
 	"AGPL-3.0-only":                 true,
 	"AGPL-3.0-or-later":             true,
@@ -237,6 +250,8 @@ type AcceptedLicenseInfo struct {
 
 // AcceptedLicenses returns a sorted slice of license types that are accepted as
 // redistributable. Its result is intended to be displayed to users.
+//
+//drf:unique @ret
 func AcceptedLicenses() []AcceptedLicenseInfo {
 	var lics []AcceptedLicenseInfo
 	for _, identifier := range standardRedistributableLicenseTypes {
@@ -258,6 +273,8 @@ func AcceptedLicenses() []AcceptedLicenseInfo {
 // module or package is redistributable.
 // All the licenses we see that are relevant must be redistributable, and
 // we must see at least one such license.
+//
+//drf:readonly licenseTypes
 func Redistributable(licenseTypes []string) bool {
 	sawRedist := false
 	for _, t := range licenseTypes {
