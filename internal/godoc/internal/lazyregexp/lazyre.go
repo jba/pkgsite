@@ -31,7 +31,7 @@ func (r *Regexp) re() *regexp.Regexp {
 	return r.rx
 }
 
-// build must be called only by once.Do. No directive can say that yet.
+// build must be used only as the argument of once.Do, because it writes guarded fields.
 //
 //drf:local contended r
 func (r *Regexp) build() {
