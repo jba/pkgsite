@@ -24,6 +24,16 @@ func TestGuardedZeroValue(t *testing.T) {
 	})
 }
 
+func TestNewGuarded(t *testing.T) {
+	g := NewGuarded(map[string]int{"k": 1})
+	g.With(func(p *map[string]int) { (*p)["k"]++ })
+	g.With(func(p *map[string]int) {
+		if got := (*p)["k"]; got != 2 {
+			t.Errorf("got %d, want 2", got)
+		}
+	})
+}
+
 // Run with -race to check that With synchronizes access to the value.
 func TestGuardedConcurrent(t *testing.T) {
 	const (

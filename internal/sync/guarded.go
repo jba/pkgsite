@@ -17,10 +17,25 @@ import "sync"
 // functions passed to [Guarded.With] follow the rules described there.
 //
 // The zero Guarded holds the zero value of T and is ready to use.
+// Use [NewGuarded] to start with another value.
 // A Guarded must not be copied after first use.
 type Guarded[T any] struct {
 	mu sync.Mutex
 	v  T
+}
+
+// NewGuarded returns a new Guarded that holds x.
+//
+// The caller must hold the only reference to x and to any mutable memory
+// reachable from it, and must not use either after the call. Otherwise that
+// memory could be accessed without the lock. The compiler does not check this
+// rule.
+//
+// The directive drf:unique x on this function records the rule.
+//
+//drf:unique x
+func NewGuarded[T any](x T) *Guarded[T] {
+	return &Guarded[T]{v: x}
 }
 
 // With calls f with a pointer to the guarded value while holding the lock.
