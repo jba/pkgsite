@@ -646,16 +646,19 @@ func (c *Client) Report(e Entry)
 -- cloud.google.com/go/logging --
 package logging
 
+// The other fields are omitted.
+type Entry struct {
+	// Log keeps the map, and another goroutine reads it later.
+	//
+	//drf:global frozen
+	Labels map[string]string
+}
+
 // Log converts e.Payload before it returns, so the payload is shared as usual.
 //
-// Two parts of an Entry don't follow the rule, because Log keeps them and another
-// goroutine reads them later: the Labels map, and a payload of type
-// *structpb.Struct or *anypb.Any. They must be frozen. That holds in this repo:
-// stackdriverlogger never modifies a labels map once it is in use, and nothing
-// logs those payload types.
-//
-// TODO: readonly implies local, and that isn't true of the Labels map, because Log
-// keeps it. Marking the field Entry.Labels global frozen would say so.
+// The exception is a payload of type *structpb.Struct or *anypb.Any. Log keeps it, and
+// another goroutine reads it later, so it must be global and frozen. Nothing in this
+// repo logs those types.
 //
 //drf:readonly e
 func (l *Logger) Log(e Entry)
