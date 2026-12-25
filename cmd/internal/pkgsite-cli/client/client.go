@@ -29,10 +29,14 @@ type Client struct {
 	// If true, print every URL fetched to Output.
 	PrintURLs bool
 	// Where to write URLs and other debug information.
+	//
+	//drf:aliased
 	Output io.Writer
 }
 
 // New creates a new Client.
+//
+//drf:unique @ret0
 func New(server string) (*Client, error) {
 	u, err := url.Parse(server)
 	if err != nil {
@@ -90,6 +94,8 @@ func Is429(err error) bool {
 }
 
 // AllItems fetches all pages (or up to limit) and returns the aggregated items, total, next page token (if interrupted), and error.
+//
+//drf:local fetch
 func AllItems[T any](startToken string, limit int, fetch func(token string, limit int) (*PaginatedResponse[T], error)) (_ []T, total int, token string, _ error) {
 	token = startToken
 	var allItems []T
@@ -148,6 +154,7 @@ func AllItems[T any](startToken string, limit int, fetch func(token string, limi
 	return allItems, total, "", nil
 }
 
+//drf:local readonly e
 func (e *Error) Error() string {
 	if len(e.Candidates) > 0 {
 		var b strings.Builder
@@ -175,6 +182,9 @@ func (e *Error) Error() string {
 }
 
 // get fetches url and decodes the JSON response into dst.
+//
+//drf:local c
+//drf:local dst
 func (c *Client) get(ctx context.Context, url string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -225,6 +235,9 @@ type PackageOptions struct {
 }
 
 // GetPackage fetches package information for the given path and version.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetPackage(ctx context.Context, path, version string, opts PackageOptions) (*Package, error) {
 	q := make(url.Values)
 	if version != "" {
@@ -282,6 +295,9 @@ type SymbolsOptions struct {
 }
 
 // GetSymbols fetches symbols for the given package path and version.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetSymbols(ctx context.Context, path, version string, opts SymbolsOptions) (*PaginatedResponse[Symbol], error) {
 	q := make(url.Values)
 	if version != "" {
@@ -318,6 +334,9 @@ type ImportedByOptions struct {
 }
 
 // GetImportedBy fetches packages that import the given package path and version.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetImportedBy(ctx context.Context, path, version string, opts ImportedByOptions) (*PackageImportedBy, error) {
 	q := make(url.Values)
 	if version != "" {
@@ -348,6 +367,9 @@ type ModuleOptions struct {
 }
 
 // GetModule fetches module information for the given path and version.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetModule(ctx context.Context, path, version string, opts ModuleOptions) (*Module, error) {
 	q := make(url.Values)
 	if version != "" {
@@ -374,6 +396,9 @@ type VersionResponse struct {
 }
 
 // GetVersions fetches a list of versions for the given module path.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetVersions(ctx context.Context, path string, opts PaginationOptions) (*PaginatedResponse[VersionResponse], error) {
 	q := make(url.Values)
 	if opts.Limit > 0 {
@@ -392,6 +417,9 @@ func (c *Client) GetVersions(ctx context.Context, path string, opts PaginationOp
 }
 
 // GetVulns fetches a list of vulnerabilities for the given module path and version.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetVulns(ctx context.Context, path, version string, opts PaginationOptions) (*PaginatedResponse[Vulnerability], error) {
 	q := make(url.Values)
 	if version != "" {
@@ -419,6 +447,9 @@ type ModulePackageResponse struct {
 }
 
 // GetPackages fetches a list of packages for the given module path and version.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) GetPackages(ctx context.Context, modulePath, version string, opts PaginationOptions) (*PaginatedResponse[ModulePackageResponse], error) {
 	q := make(url.Values)
 	if version != "" {
@@ -457,6 +488,9 @@ type SearchOptions struct {
 }
 
 // Search queries the pkg.go.dev API for packages matching the given query.
+//
+//drf:local c
+//drf:unique @ret0
 func (c *Client) Search(ctx context.Context, query string, opts SearchOptions) (*PaginatedResponse[SearchResult], error) {
 	q := make(url.Values)
 	q.Set("q", query)
