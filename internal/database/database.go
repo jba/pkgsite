@@ -31,8 +31,7 @@ import (
 // A DB may represent a transaction. If so, its execution and query methods
 // operate within the transaction.
 //
-// The directives on the fields are a proposed extension; see
-// devtools/drf/database.md. They say that the pointer in the field may be used by
+// The directives on the fields say that the pointer in the field may be used by
 // any goroutine and may be kept, whatever the mode of the DB that holds it.
 type DB struct {
 	//drf:global contended

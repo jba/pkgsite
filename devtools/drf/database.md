@@ -7,7 +7,9 @@ checked by hand only.
 
 ## Marks that extend the notation
 
-Three kinds of directive in this package aren't in the doc. They are proposals.
+Three kinds of directive in this package weren't in the doc when it was annotated.
+The doc now covers modes on fields (F1 to F7) and variables of function type, as
+used here. A result of function type is still only a proposal.
 
 **Modes on fields.** The three pointers in `DB` are marked `global` and
 `contended`. A field's mode replaces the one that would come from the struct,
@@ -48,6 +50,15 @@ keeps it. The sender never uses it again, but the rules call it contended, so
 row source in a goroutine, and waits for it. The row source can be `unique`,
 which makes the callback of `WithPGXConn` once. The connection is only borrowed,
 so its `local` mark in `assumptions.txtar` breaks the rules.
+
+The doc now has rules for goroutines that finish before their function returns, but
+they don't settle this. Two goroutines use the connection at once, which U8 allows
+only if both just read it. U8 would let the row source be lent (`local unique`)
+rather than given up. But `CopyFrom` doesn't wait in a `defer`, so it might not wait
+if it panics, and L11 requires that.
+
+**Building a slice of shared values.** `BulkUpdate` appends shared slices to `args`.
+[vuln.md](vuln.md) explains why the rules reject that.
 
 ## What the rules leave open
 
