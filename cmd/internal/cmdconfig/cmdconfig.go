@@ -82,8 +82,7 @@ type reporter struct {
 	c *errorreporting.Client
 }
 
-//drf:readonly err
-//drf:readonly stack
+//drf:readonly : err stack
 func (r *reporter) Report(err error, req *http.Request, stack []byte) {
 	r.c.Report(errorreporting.Entry{Error: err, Req: req, Stack: stack})
 }

@@ -63,7 +63,8 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## Noise
 
-- There are 106 directives. 17 are `contended ctx`, and 24 say that an error is shared.
+- There are 81 directives. 17 are `contended ctx`. Errors are marked shared 24 times,
+  most of them in a directive with other names.
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
   every `time.Time` field that is copied this way is marked `global frozen`: three in

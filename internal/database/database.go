@@ -135,8 +135,7 @@ func (db *DB) Close() error {
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly args
-//drf:readonly err
+//drf:readonly : args err
 func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	res, err := db.execResult(ctx, query, args...)
@@ -154,8 +153,7 @@ func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly args
-//drf:readonly err
+//drf:readonly : args err
 func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sql.Result, err error) {
 	if db.tx != nil {
 		return db.tx.ExecContext(ctx, query, args...)
@@ -167,8 +165,7 @@ func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sq
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly args
-//drf:readonly err
+//drf:readonly : args err
 func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	if db.tx != nil {
@@ -217,11 +214,8 @@ func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err er
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:local f
-//drf:local f.@arg
-//drf:readonly f.@ret
-//drf:readonly params
-//drf:readonly @ret
+//drf:local : f f.@arg
+//drf:readonly : f.@ret params @ret
 func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) error, params ...any) error {
 	rows, err := db.Query(ctx, query, params...)
 	if err != nil {
@@ -234,10 +228,8 @@ func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) erro
 // processRows calls f on each row of rows, then closes rows.
 // The rows passed to f are valid only during the call to f.
 //
-//drf:local f
-//drf:local f.@arg
-//drf:readonly f.@ret
-//drf:readonly @ret1
+//drf:local : f f.@arg
+//drf:readonly : f.@ret @ret1
 func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 	defer rows.Close()
 	n := 0
@@ -259,11 +251,8 @@ func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:local f
-//drf:local f.@arg
-//drf:readonly f.@ret
-//drf:readonly params
-//drf:readonly err
+//drf:local : f f.@arg
+//drf:readonly : f.@ret params err
 func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(*sql.Rows) error, params ...any) (err error) {
 	// Run in a transaction, because cursors require one.
 	return db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
@@ -304,10 +293,8 @@ func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:local txFunc
-//drf:local txFunc.@arg
-//drf:readonly txFunc.@ret
-//drf:readonly err
+//drf:local : txFunc txFunc.@arg
+//drf:readonly : txFunc.@ret err
 func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "Transact(%s)", iso)
 	// For the levels which require retry, see
@@ -330,11 +317,8 @@ const serializationFailureCode = "40001"
 
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly opts
-//drf:local txFunc
-//drf:local txFunc.@arg
-//drf:readonly txFunc.@ret
-//drf:readonly err
+//drf:readonly : opts txFunc.@ret err
+//drf:local : txFunc txFunc.@arg
 func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "transactWithRetry(%v)", opts)
 	// Retry on serialization failure, up to some max.
@@ -404,11 +388,8 @@ func hasErrorCode(err error, code string) bool {
 
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly opts
-//drf:local txFunc
-//drf:local txFunc.@arg
-//drf:readonly txFunc.@ret
-//drf:readonly err
+//drf:readonly : opts txFunc.@ret err
+//drf:local : txFunc txFunc.@arg
 func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	if db.InTransaction() {
 		return errors.New("a DB Transact function was called on a DB already in a transaction")
@@ -472,9 +453,7 @@ const OnConflictDoNothing = "ON CONFLICT DO NOTHING"
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly columns
-//drf:readonly values
-//drf:readonly err
+//drf:readonly : columns values err
 func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, values []any, conflictAction string) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsert(ctx, %q, %v, [%d values], %q)",
 		table, columns, len(values), conflictAction)
@@ -490,13 +469,8 @@ func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, va
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly columns
-//drf:readonly values
-//drf:readonly returningColumns
-//drf:local scanFunc
-//drf:local scanFunc.@arg
-//drf:readonly scanFunc.@ret
-//drf:readonly err
+//drf:readonly : columns values returningColumns scanFunc.@ret err
+//drf:local : scanFunc scanFunc.@arg
 func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(*sql.Rows) error) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsertReturning(ctx, %q, %v, [%d values], %q, %v, scanFunc)",
 		table, columns, len(values), conflictAction, returningColumns)
@@ -514,10 +488,7 @@ func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []s
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly columns
-//drf:readonly values
-//drf:readonly conflictColumns
-//drf:readonly @ret
+//drf:readonly : columns values conflictColumns @ret
 func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, values []any, conflictColumns []string) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsert(ctx, table, columns, values, conflictAction)
@@ -527,14 +498,8 @@ func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, va
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly columns
-//drf:readonly values
-//drf:readonly conflictColumns
-//drf:readonly returningColumns
-//drf:local scanFunc
-//drf:local scanFunc.@arg
-//drf:readonly scanFunc.@ret
-//drf:readonly @ret
+//drf:readonly : columns values conflictColumns returningColumns scanFunc.@ret @ret
+//drf:local : scanFunc scanFunc.@arg
 func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(*sql.Rows) error) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsertReturning(ctx, table, columns, values, conflictAction, returningColumns, scanFunc)
@@ -542,13 +507,8 @@ func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []s
 
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly columns
-//drf:readonly returningColumns
-//drf:readonly values
-//drf:local scanFunc
-//drf:local scanFunc.@arg
-//drf:readonly scanFunc.@ret
-//drf:readonly err
+//drf:readonly : columns returningColumns values scanFunc.@ret err
+//drf:local : scanFunc scanFunc.@arg
 func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(*sql.Rows) error) (err error) {
 	if remainder := len(values) % len(columns); remainder != 0 {
 		return fmt.Errorf("modulus of len(values) and len(columns) must be 0: got %d", remainder)
@@ -621,8 +581,7 @@ func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningCo
 //
 // When calling buildInsertQuery, it must be true that nvalues % len(columns) == 0.
 //
-//drf:readonly columns
-//drf:readonly returningColumns
+//drf:readonly : columns returningColumns
 func buildInsertQuery(table string, columns, returningColumns []string, nvalues int, conflictAction string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "INSERT INTO %s", table)
@@ -657,8 +616,7 @@ func buildInsertQuery(table string, columns, returningColumns []string, nvalues 
 	return b.String()
 }
 
-//drf:readonly columns
-//drf:readonly conflictColumns
+//drf:readonly : columns conflictColumns
 func buildUpsertConflictAction(columns, conflictColumns []string) string {
 	var sets []string
 	for _, c := range columns {
@@ -692,10 +650,7 @@ var maxBulkUpdateArrayLen = 10000
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:readonly columns
-//drf:readonly types
-//drf:readonly values
-//drf:readonly err
+//drf:readonly : columns types values err
 func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []string, values [][]any) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkUpdate(ctx, tx, %q, %v, [%d values])",
 		table, columns, len(values))
@@ -726,8 +681,7 @@ func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []str
 	return nil
 }
 
-//drf:readonly columns
-//drf:readonly types
+//drf:readonly : columns types
 func buildBulkUpdateQuery(table string, columns, types []string) string {
 	var sets, unnests []string
 	// Build "c = data.c" for each non-key column.
@@ -756,8 +710,7 @@ func buildBulkUpdateQuery(table string, columns, types []string) string {
 //
 //drf:contended ctx
 //drf:local shared db
-//drf:readonly args
-//drf:readonly err
+//drf:readonly : args err
 func Collect1[T any](ctx context.Context, db *DB, query string, args ...any) (ts []T, err error) {
 	defer derrors.WrapStack(&err, "Collect1(%q)", query)
 	err = db.RunQuery(ctx, query, func(rows *sql.Rows) error {
@@ -780,8 +733,7 @@ type emptyStringScanner struct {
 	ptr *string
 }
 
-//drf:local e
-//drf:local value
+//drf:local : e value
 //drf:readonly @ret
 func (e emptyStringScanner) Scan(value any) error {
 	var ns sql.NullString

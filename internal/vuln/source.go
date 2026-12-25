@@ -27,10 +27,8 @@ type source interface {
 	// It errors if the endpoint cannot be reached or does not exist
 	// in the expected form.
 	//
-	//drf:shared @recv
+	//drf:shared : @recv @ret0 @ret1
 	//drf:contended ctx
-	//drf:shared @ret0
-	//drf:shared @ret1
 	get(ctx context.Context, endpoint string) ([]byte, error)
 }
 
@@ -73,9 +71,8 @@ type httpSource struct {
 	c   *http.Client
 }
 
-//drf:shared hs
+//drf:shared : hs err
 //drf:contended ctx
-//drf:shared err
 func (hs *httpSource) get(ctx context.Context, endpoint string) (_ []byte, err error) {
 	defer derrors.Wrap(&err, "vuln.httpSource.get(%q)", endpoint)
 
@@ -109,9 +106,8 @@ type localSource struct {
 	dir string
 }
 
-//drf:shared db
+//drf:shared : db @ret1
 //drf:contended ctx
-//drf:shared @ret1
 func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(db.dir, endpoint+".json"))
 }
@@ -119,9 +115,8 @@ func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error)
 // Create a new in-memory source for testing.
 // Adapted from x/vulndb/internal/database.go.
 //
-//drf:shared entries
+//drf:shared : entries @ret1
 //drf:frozen @ret0
-//drf:shared @ret1
 func newInMemorySource(entries []*osv.Entry) (*inMemorySource, error) {
 	data := make(map[string][]byte)
 	db := DBMeta{}
@@ -212,10 +207,8 @@ type inMemorySource struct {
 	data map[string][]byte
 }
 
-//drf:shared db
+//drf:shared : db @ret0 @ret1
 //drf:contended ctx
-//drf:shared @ret0
-//drf:shared @ret1
 func (db *inMemorySource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	b, ok := db.data[endpoint]
 	if !ok {

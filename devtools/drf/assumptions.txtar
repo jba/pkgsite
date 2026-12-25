@@ -82,15 +82,13 @@ type Context interface {
 //drf:frozen
 var Canceled error
 
-//drf:contended parent
-//drf:contended @ret0
+//drf:contended : parent @ret0
 func WithTimeout(parent Context, timeout time.Duration) (Context, CancelFunc)
 
 // Any goroutine that has the context can get val from it.
 //
-//drf:contended parent
+//drf:contended : parent @ret
 //drf:frozen val
-//drf:contended @ret
 func WithValue(parent Context, key, val any) Context
 
 -- compress/gzip --
@@ -102,8 +100,7 @@ func NewReader(r io.Reader) (*Reader, error)
 -- encoding/json --
 package json
 
-//drf:shared v
-//drf:shared @ret1
+//drf:shared : v @ret1
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
@@ -139,8 +136,7 @@ func NewRequestWithContext(ctx context.Context, method, url string, body io.Read
 
 // The documentation says that a Client is safe for concurrent use.
 //
-//drf:shared c
-//drf:shared @ret1
+//drf:shared : c @ret1
 func (c *Client) Do(req *Request) (*Response, error)
 
 -- net/url --
@@ -185,12 +181,10 @@ package sort
 
 // Slice and SliceStable write x.
 
-//drf:local x
-//drf:local less
+//drf:local : x less
 func Slice(x any, less func(i, j int) bool)
 
-//drf:local x
-//drf:local less
+//drf:local : x less
 func SliceStable(x any, less func(i, j int) bool)
 
 -- strings --
@@ -218,12 +212,10 @@ func Since(t Time) Duration
 
 // Equal also reads only the numbers.
 //
-//drf:contended t
-//drf:contended u
+//drf:contended : t u
 func (t Time) Equal(u Time) bool
 
-//drf:contended t
-//drf:contended u
+//drf:contended : t u
 func (t Time) After(u Time) bool
 
 -- errors --
@@ -231,15 +223,13 @@ package errors
 
 // Is compares err, and the errors it wraps, with target.
 //
-//drf:readonly err
-//drf:readonly target
+//drf:readonly : err target
 func Is(err, target error) bool
 
 // As sets *target to err or to an error that err wraps, so *target must be
 // treated as shared afterward.
 //
-//drf:readonly err
-//drf:readonly *target
+//drf:readonly : err *target
 func As(err error, target any) bool
 
 -- fmt --
@@ -270,47 +260,35 @@ package sql
 // closed, but reads them again only for a batch tracer, which this repo doesn't
 // configure. So the Rows is not marked shared.
 
-//drf:contended db
-//drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:contended : db ctx
+//drf:readonly : args @ret1
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//drf:contended db
-//drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:contended : db ctx
+//drf:readonly : args @ret1
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-//drf:contended db
-//drf:contended ctx
+//drf:contended : db ctx
 //drf:readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//drf:contended db
-//drf:contended ctx
+//drf:contended : db ctx
 //drf:readonly @ret1
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
-//drf:contended tx
-//drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:contended : tx ctx
+//drf:readonly : args @ret1
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//drf:contended tx
-//drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:contended : tx ctx
+//drf:readonly : args @ret1
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-//drf:contended tx
-//drf:contended ctx
+//drf:contended : tx ctx
 //drf:readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//drf:contended tx
-//drf:contended ctx
+//drf:contended : tx ctx
 //drf:readonly @ret1
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
@@ -318,8 +296,7 @@ func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 //drf:readonly @ret
 func (db *DB) Ping() error
 
-//drf:contended db
-//drf:contended ctx
+//drf:contended : db ctx
 //drf:readonly @ret
 func (db *DB) PingContext(ctx context.Context) error
 
@@ -327,8 +304,7 @@ func (db *DB) PingContext(ctx context.Context) error
 //drf:readonly @ret
 func (db *DB) Close() error
 
-//drf:contended db
-//drf:contended ctx
+//drf:contended : db ctx
 //drf:readonly @ret1
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
@@ -362,10 +338,8 @@ func (tx *Tx) Rollback() error
 //drf:readonly @ret
 func (c *Conn) Close() error
 
-//drf:contended c
-//drf:contended ctx
-//drf:readonly opts
-//drf:readonly @ret1
+//drf:contended : c ctx
+//drf:readonly : opts @ret1
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
 // Raw calls f once, before it returns and in the same goroutine, and doesn't keep
@@ -382,20 +356,15 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 //
 //drf:local contended c
 //drf:local once f
-//drf:readonly f.@ret
-//drf:readonly err
+//drf:readonly : f.@ret err
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
-//drf:contended s
-//drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:contended : s ctx
+//drf:readonly : args @ret1
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 
-//drf:contended s
-//drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:contended : s ctx
+//drf:readonly : args @ret1
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
 //drf:contended s
@@ -406,24 +375,21 @@ func (s *Stmt) Close() error
 // is a dest of type *RawBytes, which gets memory that belongs to rs. This repo
 // doesn't use RawBytes.
 //
-//drf:local rs
-//drf:local dest
+//drf:local : rs dest
 //drf:readonly @ret
 func (rs *Rows) Scan(dest ...any) error
 
 //drf:readonly @ret
 func (rs *Rows) Err() error
 
-//drf:local ns
-//drf:local value
+//drf:local : ns value
 //drf:readonly @ret
 func (ns *NullString) Scan(value any) error
 
 type Scanner interface {
 	// The documentation says that Scan must copy a []byte in order to keep it.
 	//
-	//drf:local @recv
-	//drf:local src
+	//drf:local : @recv src
 	//drf:readonly @ret
 	Scan(src any) error
 }
@@ -451,9 +417,7 @@ type Driver interface {
 }
 
 type Valuer interface {
-	//drf:readonly @recv
-	//drf:readonly @ret0
-	//drf:readonly @ret1
+	//drf:readonly : @recv @ret0 @ret1
 	Value() (Value, error)
 }
 
@@ -465,15 +429,13 @@ type Pinger interface {
 
 type ExecerContext interface {
 	//drf:contended ctx
-	//drf:readonly args
-	//drf:readonly @ret1
+	//drf:readonly : args @ret1
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
 	//drf:contended ctx
-	//drf:readonly args
-	//drf:readonly @ret1
+	//drf:readonly : args @ret1
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
 }
 
@@ -517,8 +479,7 @@ package pgx
 
 //drf:local c
 //drf:contended ctx
-//drf:readonly arguments
-//drf:readonly @ret1
+//drf:readonly : arguments @ret1
 func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 
 // CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
@@ -528,17 +489,14 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 //
 //drf:local c
 //drf:contended ctx
-//drf:readonly tableName
-//drf:readonly columnNames
+//drf:readonly : tableName columnNames @ret1
 //drf:unique rowSrc
-//drf:readonly @ret1
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 
 -- golang.org/x/sync/errgroup --
 package errgroup
 
-//drf:contended ctx
-//drf:contended @ret1
+//drf:contended : ctx @ret1
 func WithContext(ctx context.Context) (*Group, context.Context)
 
 // Go calls f in another goroutine.
@@ -556,8 +514,7 @@ package pq
 // that. These are right for BulkUpdate, which only reads the result. They are
 // wrong for StructScanner, which passes the result to Scan to be written.
 //
-//drf:readonly a
-//drf:readonly @ret
+//drf:readonly : a @ret
 func Array(a any) interface {
 	driver.Valuer
 	sql.Scanner

@@ -65,8 +65,7 @@ func (m MultiErr) Error() string {
 // It returns an error that Is derrors.NotFound if no connection could be made.
 //
 //drf:local once dbFunc
-//drf:readonly dbFunc.@ret
-//drf:readonly outerErr
+//drf:readonly : dbFunc.@ret outerErr
 func ConnectAndExecute(uri string, dbFunc func(*sql.DB) error) (outerErr error) {
 	pg, err := sql.Open("postgres", uri)
 	if err == nil {

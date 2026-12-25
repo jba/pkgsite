@@ -100,8 +100,7 @@ type nullPtr struct {
 	ptr reflect.Value
 }
 
-//drf:local n
-//drf:local value
+//drf:local : n value
 func (n nullPtr) Scan(value any) error {
 	// n.ptr is like a variable v of type **T
 	ntype := n.ptr.Elem().Type() // T
@@ -115,8 +114,7 @@ func (n nullPtr) Scan(value any) error {
 	return nil
 }
 
-//drf:readonly n
-//drf:readonly @ret0
+//drf:readonly : n @ret0
 func (n nullPtr) Value() (driver.Value, error) {
 	if n.ptr.Elem().IsNil() {
 		return nil, nil
@@ -133,8 +131,7 @@ func (n nullPtr) Value() (driver.Value, error) {
 //
 //drf:contended ctx
 //drf:local shared db
-//drf:readonly args
-//drf:readonly @ret1
+//drf:readonly : args @ret1
 func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...any) ([]T, error) {
 	scanner := structScannerForType[T]()
 	var ts []T
@@ -154,8 +151,7 @@ func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...an
 
 //drf:contended ctx
 //drf:local shared db
-//drf:readonly args
-//drf:readonly @ret1
+//drf:readonly : args @ret1
 func CollectStructPtrs[T any](ctx context.Context, db *DB, query string, args ...any) ([]*T, error) {
 	scanner := structScannerForType[T]()
 	var ts []*T

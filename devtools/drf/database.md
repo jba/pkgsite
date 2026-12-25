@@ -99,8 +99,9 @@ if it panics, and L11 requires that.
 
 ## Noise
 
-Of the 207 directives, 30 are `contended ctx`, 32 are `local shared db` or
-`local readonly db`, and 58 say that an error is readonly. Those three facts are about types: contexts, DBs
+Of the 147 directives, 30 are `contended ctx` and 32 are `local shared db` or
+`local readonly db`. Errors are marked readonly 58 times, though most share a
+directive with other names. Those three facts are about types: contexts, DBs
 and errors. They have to be repeated on every function because modes can't be
 attached to a type.
 

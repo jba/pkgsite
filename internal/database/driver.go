@@ -84,15 +84,13 @@ func (c *wrapConn) Close() error { return c.oc.Close() }
 func (c *wrapConn) Begin() (driver.Tx, error) { return nil, errors.New("unimplmented") }
 
 //drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:readonly : args @ret1
 func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Result, error) {
 	return c.oc.ExecContext(ctx, q, args)
 }
 
 //drf:contended ctx
-//drf:readonly args
-//drf:readonly @ret1
+//drf:readonly : args @ret1
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }

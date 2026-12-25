@@ -38,8 +38,7 @@ type queryEndLogEntry struct {
 }
 
 //drf:contended ctx
-//drf:readonly args
-//drf:readonly *@ret.@arg
+//drf:readonly : args *@ret.@arg
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}
