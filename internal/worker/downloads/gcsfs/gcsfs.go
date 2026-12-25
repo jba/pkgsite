@@ -22,7 +22,7 @@ import (
 // It implements only what is needed for reading download data.
 type FS struct {
 	ctx context.Context
-	//drf:aliased
+	//drf:global frozen
 	client *storage.Client
 	//drf:global frozen
 	bucket *storage.BucketHandle
