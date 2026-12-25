@@ -18,12 +18,15 @@ in [database.md](database.md).
 | `//drf:shared *p` | the value that the pointer `p` points to |
 
 With `*p`, the function may replace the value, but may not modify what the old
-value refers to. For example, `derrors.Wrap` is marked `//drf:shared *errp`: it
+value refers to. For example, `derrors.Wrap` is marked `//drf:readonly *errp`: it
 sets `*errp` to a new error and leaves the old one as it was.
 
 A directive can list several modes before the name, at most one from each axis:
 `//drf:local shared db`. A directive on a struct field or package-level variable
 has no name, so every word is a mode: `//drf:global contended`.
+
+If a function doesn't change an argument at all, mark it `readonly` instead of
+`shared`. Readonly also rules out changing protected data and locking a mutex.
 
 ## Meaning
 

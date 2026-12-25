@@ -38,8 +38,8 @@ type queryEndLogEntry struct {
 }
 
 //drf:contended ctx
-//drf:shared args
-//drf:shared *@ret.@arg
+//drf:readonly args
+//drf:readonly *@ret.@arg
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}
@@ -133,9 +133,9 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 	}
 }
 
-//drf:local shared db
+//drf:local readonly db
 //drf:contended ctx
-//drf:shared *@ret.@arg
+//drf:readonly *@ret.@arg
 func (db *DB) logTransaction(ctx context.Context) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}

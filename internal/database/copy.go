@@ -30,9 +30,9 @@ import (
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:shared columns
+//drf:readonly columns
 //drf:unique src
-//drf:shared err
+//drf:readonly err
 func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyInsert(%q)", table)
 	return db.copy(ctx, table, columns, src, dropColumn, "")
@@ -53,10 +53,10 @@ func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, sr
 //
 //drf:local shared db
 //drf:contended ctx
-//drf:shared columns
+//drf:readonly columns
 //drf:unique src
-//drf:shared conflictColumns
-//drf:shared err
+//drf:readonly conflictColumns
+//drf:readonly err
 func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, conflictColumns []string, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyUpsert(%q)", table)
 	return db.copy(ctx, table, columns, src, dropColumn, buildUpsertConflictAction(columns, conflictColumns))
@@ -64,9 +64,9 @@ func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, sr
 
 //drf:local shared db
 //drf:contended ctx
-//drf:shared columns
+//drf:readonly columns
 //drf:unique src
-//drf:shared err
+//drf:readonly err
 func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn, conflictAction string) (err error) {
 	if !db.InTransaction() {
 		return errors.New("not in a transaction")
@@ -114,8 +114,8 @@ func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.
 //drf:local shared db
 //drf:local once f
 //drf:local f.conn
-//drf:shared f.@ret
-//drf:shared @ret
+//drf:readonly f.@ret
+//drf:readonly @ret
 func (db *DB) WithPGXConn(f func(conn *pgx.Conn) error) error {
 	if !db.InTransaction() {
 		return errors.New("not in a transaction")

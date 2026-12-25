@@ -24,16 +24,39 @@ because modes are deep. Without these marks, almost every method of `DB` breaks 
 
 OxCaml has the same feature, called modalities.
 
-**Results of function type.** `//drf:shared *@ret.@arg` on `logQuery` describes the
+**Results of function type.** `//drf:readonly *@ret.@arg` on `logQuery` describes the
 parameter of the function that `logQuery` returns.
 
 **Variables of function type.** `//drf:contended logf.@arg0` and
-`//drf:shared prepare.@ret1` do the same for local variables.
+`//drf:readonly prepare.@ret1` do the same for local variables.
+
+## Readonly and shared
+
+Parameters and results that aren't modified are marked `readonly`. These stay
+`shared`:
+
+- **The receivers of 29 of the 32 `*DB` methods and functions that take a `*DB`.**
+  They don't change the `DB`'s own fields, but they use the `*sql.DB`, `*sql.Tx` or
+  `*sql.Conn` in it, which changes protected data such as the connection pool.
+  `MaxRetries` only reads, but it locks a mutex. `InTransaction`, `IsRetryable` and
+  `logTransaction` do neither, so their receivers are readonly.
+- **The receiver of `wrapOCDriver.Open`.** Opening a connection can change data in the
+  underlying driver. The one from pgx locks a mutex and reads a map.
+- **The options of `ocsql.WrapConn`**, in `assumptions.txtar`. They are functions, and
+  `WrapConn` calls them. The rules should say whether a readonly function may be
+  called, since the call could change variables that the function captured.
+
+`fmt.Errorf` needs its built-in rule extended: its result is readonly if a `%w`
+argument is.
+
+The errors that this package returns are readonly, but its callers still call them
+shared or don't mark them. `internal/vuln` has the same problem with the errors that
+`derrors.Wrap` produces.
 
 ## What the rules can't express
 
 **A result whose mode depends on an argument.** `pq.Array(a)` returns a value that
-refers to `a`. `BulkUpdate` passes it a shared slice and only reads the result.
+refers to `a`. `BulkUpdate` passes it a readonly slice and only reads the result.
 `StructScanner` passes it a pointer, and the result is then written. One directive
 can't be right for both. `fmt.Errorf` and `derrors.Wrap` have the same problem.
 
@@ -57,7 +80,7 @@ only if both just read it. U8 would let the row source be lent (`local unique`)
 rather than given up. But `CopyFrom` doesn't wait in a `defer`, so it might not wait
 if it panics, and L11 requires that.
 
-**Building a slice of shared values.** `BulkUpdate` appends shared slices to `args`.
+**Building a slice of readonly values.** `BulkUpdate` appends readonly slices to `args`.
 [vuln.md](vuln.md) explains why the rules reject that.
 
 ## What the rules leave open
@@ -73,8 +96,8 @@ if it panics, and L11 requires that.
 
 ## Noise
 
-Of the 207 directives, 30 are `contended ctx`, 32 are `local shared db`, and
-58 say that an error is shared. Those three facts are about types: contexts, DBs
+Of the 207 directives, 30 are `contended ctx`, 32 are `local shared db` or
+`local readonly db`, and 58 say that an error is readonly. Those three facts are about types: contexts, DBs
 and errors. They have to be repeated on every function because modes can't be
 attached to a type.
 

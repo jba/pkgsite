@@ -24,8 +24,13 @@ another goroutine.
 use p: whatever it reads through p is protected by a mutex or an atomic, or was
 written before p was handed out.
 
+//drf:readonly p means that the function doesn't change anything reached through
+p, not even atomics or data that a mutex protects. It doesn't lock a mutex reached
+through p either.
+
 An error that comes from outside this repo may be a package-level variable, or
-wrap one, so error results are marked shared.
+wrap one, so it must not be changed. Error results are marked readonly in the
+packages that internal/database uses. The others still say shared.
 
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
@@ -48,7 +53,7 @@ package builtin
 
 // Calling Error doesn't change an error.
 type error interface {
-	//drf:shared @recv
+	//drf:readonly @recv
 	Error() string
 }
 
@@ -156,13 +161,13 @@ func Stat(name string) (FileInfo, error)
 -- regexp --
 package regexp
 
-//drf:shared re
+//drf:readonly re
 func (re *Regexp) FindStringSubmatch(s string) []string
 
-//drf:shared re
+//drf:readonly re
 func (re *Regexp) MatchString(s string) bool
 
-//drf:shared re
+//drf:readonly re
 func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
 
 -- slices --
@@ -191,7 +196,7 @@ func SliceStable(x any, less func(i, j int) bool)
 -- strings --
 package strings
 
-//drf:shared elems
+//drf:readonly elems
 func Join(elems []string, sep string) string
 
 -- sync --
@@ -226,15 +231,15 @@ package errors
 
 // Is compares err, and the errors it wraps, with target.
 //
-//drf:shared err
-//drf:shared target
+//drf:readonly err
+//drf:readonly target
 func Is(err, target error) bool
 
 // As sets *target to err or to an error that err wraps, so *target must be
 // treated as shared afterward.
 //
-//drf:shared err
-//drf:shared *target
+//drf:readonly err
+//drf:readonly *target
 func As(err error, target any) bool
 
 -- fmt --
@@ -242,16 +247,16 @@ package fmt
 
 // Errorf is not listed because it has a built-in rule. See shared.md.
 
-//drf:shared a
+//drf:readonly a
 func Sprint(a ...any) string
 
-//drf:shared a
+//drf:readonly a
 func Sprintf(format string, a ...any) string
 
 -- log --
 package log
 
-//drf:shared v
+//drf:readonly v
 func Printf(format string, v ...any)
 
 -- database/sql --
@@ -267,64 +272,64 @@ package sql
 
 //drf:contended db
 //drf:contended ctx
-//drf:shared args
-//drf:shared @ret1
+//drf:readonly args
+//drf:readonly @ret1
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //drf:contended db
 //drf:contended ctx
-//drf:shared args
-//drf:shared @ret1
+//drf:readonly args
+//drf:readonly @ret1
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
 //drf:contended db
 //drf:contended ctx
-//drf:shared args
+//drf:readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
 //drf:contended db
 //drf:contended ctx
-//drf:shared @ret1
+//drf:readonly @ret1
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //drf:contended tx
 //drf:contended ctx
-//drf:shared args
-//drf:shared @ret1
+//drf:readonly args
+//drf:readonly @ret1
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //drf:contended tx
 //drf:contended ctx
-//drf:shared args
-//drf:shared @ret1
+//drf:readonly args
+//drf:readonly @ret1
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
 //drf:contended tx
 //drf:contended ctx
-//drf:shared args
+//drf:readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
 //drf:contended tx
 //drf:contended ctx
-//drf:shared @ret1
+//drf:readonly @ret1
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //drf:contended db
-//drf:shared @ret
+//drf:readonly @ret
 func (db *DB) Ping() error
 
 //drf:contended db
 //drf:contended ctx
-//drf:shared @ret
+//drf:readonly @ret
 func (db *DB) PingContext(ctx context.Context) error
 
 //drf:contended db
-//drf:shared @ret
+//drf:readonly @ret
 func (db *DB) Close() error
 
 //drf:contended db
 //drf:contended ctx
-//drf:shared @ret1
+//drf:readonly @ret1
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
 //drf:contended db
@@ -346,21 +351,21 @@ func (db *DB) SetConnMaxIdleTime(d time.Duration)
 func (db *DB) Driver() driver.Driver
 
 //drf:contended tx
-//drf:shared @ret
+//drf:readonly @ret
 func (tx *Tx) Commit() error
 
 //drf:contended tx
-//drf:shared @ret
+//drf:readonly @ret
 func (tx *Tx) Rollback() error
 
 //drf:contended c
-//drf:shared @ret
+//drf:readonly @ret
 func (c *Conn) Close() error
 
 //drf:contended c
 //drf:contended ctx
-//drf:shared opts
-//drf:shared @ret1
+//drf:readonly opts
+//drf:readonly @ret1
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
 // Raw calls f once, before it returns and in the same goroutine, and doesn't keep
@@ -370,24 +375,24 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 //
 //drf:contended c
 //drf:local once f
-//drf:shared f.@ret
-//drf:shared err
+//drf:readonly f.@ret
+//drf:readonly err
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
 //drf:contended s
 //drf:contended ctx
-//drf:shared args
-//drf:shared @ret1
+//drf:readonly args
+//drf:readonly @ret1
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 
 //drf:contended s
 //drf:contended ctx
-//drf:shared args
-//drf:shared @ret1
+//drf:readonly args
+//drf:readonly @ret1
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
 //drf:contended s
-//drf:shared @ret
+//drf:readonly @ret
 func (s *Stmt) Close() error
 
 // Scan writes what dest points to, and copies what it stores there. The exception
@@ -396,15 +401,15 @@ func (s *Stmt) Close() error
 //
 //drf:local rs
 //drf:local dest
-//drf:shared @ret
+//drf:readonly @ret
 func (rs *Rows) Scan(dest ...any) error
 
-//drf:shared @ret
+//drf:readonly @ret
 func (rs *Rows) Err() error
 
 //drf:local ns
 //drf:local value
-//drf:shared @ret
+//drf:readonly @ret
 func (ns *NullString) Scan(value any) error
 
 type Scanner interface {
@@ -412,7 +417,7 @@ type Scanner interface {
 	//
 	//drf:local @recv
 	//drf:local src
-	//drf:shared @ret
+	//drf:readonly @ret
 	Scan(src any) error
 }
 
@@ -421,7 +426,7 @@ type Scanner interface {
 //drf:frozen driver
 func Register(name string, driver driver.Driver)
 
-//drf:shared @ret1
+//drf:readonly @ret1
 func Open(driverName, dataSourceName string) (*DB, error)
 
 -- database/sql/driver --
@@ -430,58 +435,61 @@ package driver
 // The package sql uses a connection from one goroutine at a time.
 
 type Driver interface {
+	// Opening a connection may change data that the driver protects with a mutex.
+	// pgx's driver does that.
+	//
 	//drf:shared @recv
-	//drf:shared @ret1
+	//drf:readonly @ret1
 	Open(name string) (Conn, error)
 }
 
 type Valuer interface {
-	//drf:shared @recv
-	//drf:shared @ret0
-	//drf:shared @ret1
+	//drf:readonly @recv
+	//drf:readonly @ret0
+	//drf:readonly @ret1
 	Value() (Value, error)
 }
 
 type Pinger interface {
 	//drf:contended ctx
-	//drf:shared @ret
+	//drf:readonly @ret
 	Ping(ctx context.Context) error
 }
 
 type ExecerContext interface {
 	//drf:contended ctx
-	//drf:shared args
-	//drf:shared @ret1
+	//drf:readonly args
+	//drf:readonly @ret1
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
 	//drf:contended ctx
-	//drf:shared args
-	//drf:shared @ret1
+	//drf:readonly args
+	//drf:readonly @ret1
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
 }
 
 type Conn interface {
-	//drf:shared @ret1
+	//drf:readonly @ret1
 	Prepare(query string) (Stmt, error)
 
-	//drf:shared @ret
+	//drf:readonly @ret
 	Close() error
 
-	//drf:shared @ret1
+	//drf:readonly @ret1
 	Begin() (Tx, error)
 }
 
 type ConnPrepareContext interface {
 	//drf:contended ctx
-	//drf:shared @ret1
+	//drf:readonly @ret1
 	PrepareContext(ctx context.Context, query string) (Stmt, error)
 }
 
 type ConnBeginTx interface {
 	//drf:contended ctx
-	//drf:shared @ret1
+	//drf:readonly @ret1
 	BeginTx(ctx context.Context, opts TxOptions) (Tx, error)
 }
 
@@ -502,8 +510,8 @@ package pgx
 
 //drf:local c
 //drf:contended ctx
-//drf:shared arguments
-//drf:shared @ret1
+//drf:readonly arguments
+//drf:readonly @ret1
 func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 
 // CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
@@ -513,10 +521,10 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 //
 //drf:local c
 //drf:contended ctx
-//drf:shared tableName
-//drf:shared columnNames
+//drf:readonly tableName
+//drf:readonly columnNames
 //drf:unique rowSrc
-//drf:shared @ret1
+//drf:readonly @ret1
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 
 -- golang.org/x/sync/errgroup --
@@ -541,8 +549,8 @@ package pq
 // that. These are right for BulkUpdate, which only reads the result. They are
 // wrong for StructScanner, which passes the result to Scan to be written.
 //
-//drf:shared a
-//drf:shared @ret
+//drf:readonly a
+//drf:readonly @ret
 func Array(a any) interface {
 	driver.Valuer
 	sql.Scanner
@@ -553,7 +561,7 @@ package errorreporting
 
 // Report copies what it needs from e into a request before it returns.
 //
-//drf:shared e
+//drf:readonly e
 func (c *Client) Report(e Entry)
 
 -- cloud.google.com/go/logging --
@@ -567,7 +575,7 @@ package logging
 // stackdriverlogger never modifies a labels map once it is in use, and nothing
 // logs those payload types.
 //
-//drf:shared e
+//drf:readonly e
 func (l *Logger) Log(e Entry)
 
 -- github.com/google/safehtml/template --
