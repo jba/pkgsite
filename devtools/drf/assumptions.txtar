@@ -284,6 +284,19 @@ func (m *Map) Load(key any) (value any, ok bool)
 //drf:frozen : key value actual
 func (m *Map) LoadOrStore(key, value any) (actual any, loaded bool)
 
+-- sync/atomic --
+package atomic
+
+// Every pointer that this repo stores in a Pointer is frozen.
+
+//drf:local contended x
+//drf:frozen @ret
+func (x *Pointer[T]) Load() *T
+
+//drf:local contended x
+//drf:frozen val
+func (x *Pointer[T]) Store(val *T)
+
 -- time --
 package time
 
