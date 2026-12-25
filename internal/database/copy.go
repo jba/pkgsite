@@ -27,6 +27,13 @@ import (
 // CopyInsert works by first creating a temporary table, populating it with
 // CopyFrom, and then running an INSERT...SELECT... to insert its rows into the
 // original table.
+//
+//drf:local db
+//drf:shared db
+//drf:contended ctx
+//drf:shared columns
+//drf:unique src
+//drf:shared err
 func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyInsert(%q)", table)
 	return db.copy(ctx, table, columns, src, dropColumn, "")
@@ -44,11 +51,25 @@ func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, sr
 // CopyUpsert works by first creating a temporary table, populating it with
 // CopyFrom, and then running an INSERT...SELECT...ON CONFLICT to upsert its
 // rows into the original table.
+//
+//drf:local db
+//drf:shared db
+//drf:contended ctx
+//drf:shared columns
+//drf:unique src
+//drf:shared conflictColumns
+//drf:shared err
 func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, conflictColumns []string, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyUpsert(%q)", table)
 	return db.copy(ctx, table, columns, src, dropColumn, buildUpsertConflictAction(columns, conflictColumns))
 }
 
+//drf:local db
+//drf:shared db
+//drf:contended ctx
+//drf:shared columns
+//drf:unique src
+//drf:shared err
 func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn, conflictAction string) (err error) {
 	if !db.InTransaction() {
 		return errors.New("not in a transaction")
@@ -93,8 +114,13 @@ func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.
 // WithPGXConn calls f with the pgx connection underlying db, which must be in a
 // transaction. The connection is valid only during the call to f.
 //
+//drf:local db
+//drf:shared db
 //drf:local f
+//drf:once f
 //drf:local f.conn
+//drf:shared f.@ret
+//drf:shared @ret
 func (db *DB) WithPGXConn(f func(conn *pgx.Conn) error) error {
 	if !db.InTransaction() {
 		return errors.New("not in a transaction")
@@ -118,6 +144,8 @@ type RowItem struct {
 }
 
 // CopyFromChan returns a CopyFromSource that gets its rows from a channel.
+//
+//drf:unique @ret
 func CopyFromChan(c <-chan RowItem) pgx.CopyFromSource {
 	return &chanCopySource{c: c}
 }

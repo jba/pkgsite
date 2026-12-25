@@ -19,6 +19,8 @@ import (
 
 // QueryLoggingDisabled stops logging of queries when true.
 // For use in tests only: not concurrency-safe.
+//
+//drf:frozen
 var QueryLoggingDisabled bool
 
 var queryCounter atomic.Int64 // atomic: per-process counter for unique query IDs
@@ -31,6 +33,7 @@ type queryEndLogEntry struct {
 	Error           string `json:",omitempty"`
 }
 
+//drf:contended ctx
 //drf:shared args
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
@@ -123,6 +126,9 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 	}
 }
 
+//drf:local db
+//drf:shared db
+//drf:contended ctx
 func (db *DB) logTransaction(ctx context.Context) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}

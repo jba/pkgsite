@@ -15,6 +15,9 @@ import (
 
 // RegisterOCWrapper registers a driver that wraps the OpenCensus driver, which in
 // turn wraps the driver named as the first argument.
+//
+//drf:frozen opts
+//drf:shared @ret1
 func RegisterOCWrapper(driverName string, opts ...ocsql.TraceOption) (string, error) {
 	// Get the driver to wrap.
 	db, err := sql.Open(driverName, "")
@@ -36,6 +39,9 @@ type wrapOCDriver struct {
 }
 
 // Open implements database/sql/driver.Driver.
+//
+//drf:shared d
+//drf:shared @ret1
 func (d *wrapOCDriver) Open(name string) (driver.Conn, error) {
 	conn, err := d.underlying.Open(name)
 	if err != nil {
@@ -64,24 +70,41 @@ type wrapConn struct {
 
 // Ping and all the following methods implement driver.Conn and related interfaces,
 // listed in the iconn interface above.
+//
+//drf:contended ctx
+//drf:shared @ret
 func (c *wrapConn) Ping(ctx context.Context) error { return c.oc.Ping(ctx) }
 
+//drf:shared @ret1
 func (c *wrapConn) Prepare(query string) (driver.Stmt, error) { return c.oc.Prepare(query) }
-func (c *wrapConn) Close() error                              { return c.oc.Close() }
-func (c *wrapConn) Begin() (driver.Tx, error)                 { return nil, errors.New("unimplmented") }
 
+//drf:shared @ret
+func (c *wrapConn) Close() error { return c.oc.Close() }
+
+func (c *wrapConn) Begin() (driver.Tx, error) { return nil, errors.New("unimplmented") }
+
+//drf:contended ctx
+//drf:shared args
+//drf:shared @ret1
 func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Result, error) {
 	return c.oc.ExecContext(ctx, q, args)
 }
 
+//drf:contended ctx
+//drf:shared args
+//drf:shared @ret1
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }
 
+//drf:contended ctx
+//drf:shared @ret1
 func (c *wrapConn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
 	return c.oc.PrepareContext(ctx, query)
 }
 
+//drf:contended ctx
+//drf:shared @ret1
 func (c *wrapConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
 	return c.oc.BeginTx(ctx, opts)
 }
