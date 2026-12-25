@@ -5,6 +5,7 @@
 package database
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"database/sql/driver"
@@ -108,6 +109,10 @@ func (n nullPtr) Scan(value any) error {
 	if value == nil {
 		n.ptr.Elem().Set(reflect.Zero(ntype)) // *v = nil
 	} else {
+		if b, ok := value.([]byte); ok {
+			// The driver owns b's memory and may reuse it after Scan returns.
+			value = bytes.Clone(b)
+		}
 		p := reflect.New(ntype.Elem())       // p := new(T)
 		p.Elem().Set(reflect.ValueOf(value)) // *p = value
 		n.ptr.Elem().Set(p)                  // *v = p

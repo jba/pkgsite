@@ -69,12 +69,13 @@ attached to a type.
 
 ## Problems in the code
 
-- **`nullPtr.Scan` keeps memory that belongs to the driver.** `sql.Scanner` says that
-  `Scan` must copy a `[]byte` to keep it. `nullPtr.Scan` stores the slice itself, so
-  a `*[]byte` field could change when the next row is read. Nothing in pkgsite has
-  such a field, and pgx returned fresh slices when tried, so this can't happen
-  today. The method is marked `//drf:local value`, as the interface requires, and
-  its body breaks that mark.
+- **`nullPtr.Scan` kept memory that belongs to the driver** (now fixed).
+  `sql.Scanner` says that `Scan` must copy a `[]byte` to keep it. `nullPtr.Scan`
+  stored the slice itself, so a `*[]byte` field could change when the next row was
+  read. That does happen with `lib/pq` and a `json` column. Nothing in pkgsite has
+  such a field, and pgx, which the servers use, returned fresh slices when tried.
+  The method is marked `//drf:local value`, as the interface requires, and its body
+  broke that mark.
 - **Tests write frozen globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
   are frozen as far as the servers are concerned, but tests assign them.
 
