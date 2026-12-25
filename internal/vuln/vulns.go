@@ -41,7 +41,8 @@ func VulnsForPackage(ctx context.Context, modulePath, version, packagePath strin
 // EntriesForPackage returns the entries affecting the given package at
 // version, or all entries for the module if packagePath is empty.
 //
-//drf:frozen : vc @ret0
+//drf:frozen vc
+//drf:frozen @ret0.@elem
 func EntriesForPackage(ctx context.Context, modulePath, version, packagePath string, vc *Client) ([]*osv.Entry, error) {
 	req := packageRequest(modulePath, version, packagePath)
 	if vc == nil || req == nil {

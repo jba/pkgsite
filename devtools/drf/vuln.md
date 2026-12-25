@@ -17,6 +17,13 @@ Two directives on `Client.cache` say this. `//drf:guard mu` covers the map, and
 nothing else refers to, so it can become frozen, and what `get` takes out of the map
 is frozen already.
 
+The functions that return a slice of entries or modules build a new slice. So they mark
+only its elements, with `//drf:frozen @ret0.@elem`, and the caller may change the slice.
+`modulesFilter` and `byIDsFilter` broke the rules before elements could be marked.
+
+`Client.modified` is guarded and `frozen`. As for any field, `frozen` is about what the
+field refers to, which is the time's `Location`. So `get` can still assign to it.
+
 ## Bugs
 
 All three were confirmed with tests, which aren't in this commit. Nothing is fixed.
@@ -43,24 +50,18 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## What the rules reject although it is safe
 
-- **Building a slice of frozen values.** `modulesFilter` and `byIDsFilter` append frozen
-  pointers to a new slice. After the first `append`, the slice holds a frozen value,
-  so C12 makes the slice itself shared, and the next `append` may not write to it.
-  `newInMemorySource` has the same problem with a map. This is a very common way to
-  write Go. Marking slice and map elements would solve it, but F5 says that there
-  is nowhere to put the directive.
+- **Copying part of a readonly value into a new object.** `newInMemorySource` stores the
+  `Modified` time and the `Aliases` of its readonly entries in new structs. See
+  [Readonly and shared](#readonly-and-shared).
 - **Goroutines that write different elements of a slice.** `byIDs` does this, using an
-  `errgroup`. It needs two `//drf:assume` directives: one for the writes, and one to
-  freeze the slice after `Wait`. The doc has both problems on its to-do list.
+  `errgroup`. It needs an `//drf:assume` directive for the writes. The doc has this
+  problem on its to-do list.
 
 ## What the rules leave open
 
 - **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
-- **A guarded time.** `get` copies `m.Modified` to `c.modified`. The first is marked
-  `frozen` and the second has only a guard, so the rules reject the copy, although it
-  is safe. `frozen` can't go on `c.modified`, because `get` assigns to it.
 
 ## Guards
 
@@ -77,7 +78,7 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 59 directives. No error or context needs one, because the types `error` and
+- There are 65 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
