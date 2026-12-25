@@ -16,7 +16,10 @@ type Cache[K comparable, V any] struct {
 	mu sync.Mutex
 	//drf:guard mu
 	size int
-	//drf:guard mu
+	// mu also protects the entries that the map refers to, so no other code may
+	// have a pointer to one.
+	//
+	//drf:guard mu @value
 	entries map[K]*entry[V]
 	//drf:guard mu
 	tick uint // increases every time an entry is used
@@ -24,7 +27,7 @@ type Cache[K comparable, V any] struct {
 
 type entry[V any] struct {
 	lastUsed uint // the tick of the last operation
-	//drf:frozen
+	//drf:global frozen
 	v V
 }
 
