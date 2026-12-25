@@ -29,14 +29,10 @@ type Client struct {
 	// If true, print every URL fetched to Output.
 	PrintURLs bool
 	// Where to write URLs and other debug information.
-	//
-	//drf:aliased
 	Output io.Writer
 }
 
 // New creates a new Client.
-//
-//drf:unique @ret0
 func New(server string) (*Client, error) {
 	u, err := url.Parse(server)
 	if err != nil {
