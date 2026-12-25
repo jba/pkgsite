@@ -18,8 +18,8 @@ in [database.md](database.md).
 | `//drf:shared *p` | the value that the pointer `p` points to |
 
 With `*p`, the function may replace the value, but may not modify what the old
-value refers to. For example, `derrors.Wrap` is marked `//drf:readonly *errp`: it
-sets `*errp` to a new error and leaves the old one as it was.
+value refers to. For example, `errors.As` is marked
+`//drf:frozen *target`: it sets `*target` to part of a frozen error.
 
 A directive can list several modes before the name, at most one from each axis:
 `//drf:local shared db`. A directive on a struct field or package-level variable
@@ -47,7 +47,7 @@ If `x` is shared:
 1. **No writes.** The function may not write to plain memory reached through `x`.
 2. **It spreads.** Anything obtained from `x` is shared too: a field, element,
    slice or pointer, or the result of a type assertion. A new object that holds
-   `x`, such as an error that wraps it, is also shared.
+   `x` is also shared. Errors are the exception, because they are always frozen.
 3. **It can go only to:**
    - a local variable, which becomes shared
    - a parameter marked `shared`
@@ -66,13 +66,9 @@ Two details:
 
 ## Built-in rules
 
-Directives can't describe these two functions exactly, so a checker must know
-about them.
-
-**`fmt.Errorf`** only reads its arguments, but the error it returns holds the ones
-formatted with `%w`. The error is shared if any of those is shared or frozen.
-Otherwise it is an ordinary writable value. If the format is not a constant, assume
-that every argument is formatted with `%w`.
+Directives can't describe `append` exactly, so a checker must know about it.
+`fmt.Errorf` only reads its arguments and keeps only the ones formatted with `%w`.
+Those are errors, so they are frozen, and so is the error it returns.
 
 **`append(s, vs...)`** can write to `s`, return `s`, and hold what it is given:
 

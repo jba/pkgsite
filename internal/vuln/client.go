@@ -39,7 +39,6 @@ type Client struct {
 // database in src, a URL representing either an http or file source.
 //
 //drf:frozen @ret0
-//drf:shared @ret1
 func NewClient(src string) (*Client, error) {
 	s, err := NewSource(src)
 	if err != nil {
@@ -51,7 +50,7 @@ func NewClient(src string) (*Client, error) {
 // NewInMemoryClient creates an in-memory vulnerability client for use
 // in tests.
 //
-//drf:shared : entries @ret1
+//drf:shared entries
 //drf:frozen @ret0
 func NewInMemoryClient(entries []*osv.Entry) (*Client, error) {
 	inMemory, err := newInMemorySource(entries)
@@ -87,7 +86,7 @@ type PackageRequest struct {
 //
 //drf:frozen : c @ret0
 //drf:contended ctx
-//drf:shared : req err
+//drf:shared req
 func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackage(%v)", req)
 
@@ -123,7 +122,7 @@ func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.E
 
 // modulesFilter returns all the modules in the DB for which filter returns true.
 //
-//drf:shared : c @ret1
+//drf:shared c
 //drf:contended ctx
 //drf:local filter
 //drf:local shared filter.@arg
@@ -179,7 +178,7 @@ func isAffected(e *osv.Entry, req *PackageRequest) bool {
 // ByID returns the OSV entry with the given ID or (nil, nil)
 // if there isn't one.
 //
-//drf:shared : c err
+//drf:shared c
 //drf:contended ctx
 //drf:frozen @ret0
 func (c *Client) ByID(ctx context.Context, id string) (_ *osv.Entry, err error) {
@@ -197,7 +196,7 @@ func (c *Client) ByID(ctx context.Context, id string) (_ *osv.Entry, err error) 
 // ByAlias returns the Go ID of the OSV entry that has the given alias,
 // or a NotFound error if there isn't one.
 //
-//drf:shared : c err
+//drf:shared c
 //drf:contended ctx
 func (c *Client) ByAlias(ctx context.Context, alias string) (_ string, err error) {
 	defer derrors.Wrap(&err, "ByAlias(%s)", alias)
@@ -220,7 +219,6 @@ func (c *Client) ByAlias(ctx context.Context, alias string) (_ string, err error
 //
 //drf:frozen : c @ret0
 //drf:contended ctx
-//drf:shared err
 func (c *Client) Entries(ctx context.Context, n int) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "Entries(n=%d)", n)
 
@@ -269,7 +267,6 @@ func sortIDs(ids []string) {
 //
 //drf:frozen : c @ret0
 //drf:contended ctx
-//drf:shared err
 func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackagePrefix(%s)", prefix)
 
@@ -332,7 +329,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 
 //drf:frozen : c @ret0
 //drf:contended ctx
-//drf:shared : ids err
+//drf:shared ids
 //drf:local filter
 //drf:local shared filter.@arg
 func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv.Entry) bool) (_ []*osv.Entry, err error) {
@@ -358,7 +355,7 @@ func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv
 //
 //drf:frozen : c @ret0
 //drf:contended ctx
-//drf:shared : ids err
+//drf:shared ids
 func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err error) {
 	entries := make([]*osv.Entry, len(ids))
 	g, gctx := errgroup.WithContext(ctx)
@@ -384,7 +381,7 @@ func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err e
 
 // IDs returns a list of the IDs of all the entries in the database.
 //
-//drf:shared : c err
+//drf:shared c
 //drf:contended ctx
 func (c *Client) IDs(ctx context.Context) (_ []string, err error) {
 	vs, err := c.vulns(ctx)
@@ -398,7 +395,7 @@ func (c *Client) IDs(ctx context.Context) (_ []string, err error) {
 	return ids, nil
 }
 
-//drf:shared : c @ret1
+//drf:shared c
 //drf:contended ctx
 //drf:frozen @ret0
 func (c *Client) vulns(ctx context.Context) ([]VulnMeta, error) {
@@ -416,7 +413,7 @@ var modifiedStaleDur = 5 * time.Minute
 // It also reports whether it found the value in the cache.
 //
 //drf:contended ctx
-//drf:shared : c err
+//drf:shared c
 //drf:frozen t
 func get[T any](ctx context.Context, c *Client, endpoint string) (t T, cached bool, err error) {
 	c.mu.Lock()

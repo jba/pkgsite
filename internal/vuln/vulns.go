@@ -44,7 +44,6 @@ func VulnsForPackage(ctx context.Context, modulePath, version, packagePath strin
 //
 //drf:contended ctx
 //drf:frozen : vc @ret0
-//drf:shared @ret1
 func EntriesForPackage(ctx context.Context, modulePath, version, packagePath string, vc *Client) ([]*osv.Entry, error) {
 	req := packageRequest(modulePath, version, packagePath)
 	if vc == nil || req == nil {

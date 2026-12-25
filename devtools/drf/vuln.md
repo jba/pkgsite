@@ -63,8 +63,8 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## Noise
 
-- There are 81 directives. 17 are `contended ctx`. Errors are marked shared 24 times,
-  most of them in a directive with other names.
+- There are 72 directives. 17 are `contended ctx`. No error needs one, because the type
+  `error` is [frozen](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
   every `time.Time` field that is copied this way is marked `global frozen`: three in
@@ -86,12 +86,3 @@ two came from reading the code closely in order to mark it. No mode would catch 
 Only the functions of `internal/osv` that this package calls are marked. Callers in
 `internal/frontend` and `internal/api` aren't. A quick look at how they use the
 entries found no writes, apart from the calls to `FixedVersion`.
-
-## After error was marked frozen
-
-`error` is now a frozen type ([database.md](database.md#frozen-errors)), but this
-package still marks its errors shared. An explicit mark wins over the type's, so six
-methods break the rules: each lends an error marked shared to `derrors.Wrap`, which
-now expects a frozen one. They are `ByPackage`, `ByID`, `ByAlias`, `Entries` and
-`ByPackagePrefix` of `Client`, and `get` of `httpSource`. Removing the shared marks on
-errors fixes all of them, and nothing else in the package breaks the new mark.

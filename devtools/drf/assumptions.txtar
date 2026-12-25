@@ -31,8 +31,8 @@ through p either.
 
 A directive above a type, with no name, sets the default for every value of that
 type. The type error is frozen, so every function here is assumed to return frozen
-errors and not to change the errors it is given. The packages that only internal/vuln
-uses still mark their errors shared.
+errors and not to change the errors it is given. A directive can't weaken that, for
+example by marking an error shared.
 
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
@@ -98,16 +98,10 @@ func WithTimeout(parent Context, timeout time.Duration) (Context, CancelFunc)
 //drf:frozen val
 func WithValue(parent Context, key, val any) Context
 
--- compress/gzip --
-package gzip
-
-//drf:shared @ret1
-func NewReader(r io.Reader) (*Reader, error)
-
 -- encoding/json --
 package json
 
-//drf:shared : v @ret1
+//drf:shared v
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
@@ -115,7 +109,6 @@ func Marshal(v any) ([]byte, error)
 //
 //drf:local shared data
 //drf:local unique v
-//drf:shared @ret
 func Unmarshal(data []byte, v any) error
 
 -- io --
@@ -123,9 +116,6 @@ package io
 
 //drf:frozen
 var EOF error
-
-//drf:shared @ret1
-func ReadAll(r Reader) ([]byte, error)
 
 -- net/http --
 package http
@@ -138,28 +128,12 @@ var DefaultClient *Client
 // The request keeps ctx.
 //
 //drf:contended ctx
-//drf:shared @ret1
 func NewRequestWithContext(ctx context.Context, method, url string, body io.Reader) (*Request, error)
 
 // The documentation says that a Client is safe for concurrent use.
 //
-//drf:shared : c @ret1
+//drf:shared c
 func (c *Client) Do(req *Request) (*Response, error)
-
--- net/url --
-package url
-
-//drf:shared @ret1
-func Parse(rawURL string) (*URL, error)
-
--- os --
-package os
-
-//drf:shared @ret1
-func ReadFile(name string) ([]byte, error)
-
-//drf:shared @ret1
-func Stat(name string) (FileInfo, error)
 
 -- regexp --
 package regexp
@@ -237,7 +211,8 @@ func As(err error, target any) bool
 -- fmt --
 package fmt
 
-// Errorf is not listed because it has a built-in rule. See shared.md.
+// Errorf keeps only the arguments formatted with %w. Those are errors, so they are
+// frozen. It only reads the others.
 
 //drf:readonly a
 func Sprint(a ...any) string
@@ -465,14 +440,6 @@ package errgroup
 
 //drf:contended : ctx @ret1
 func WithContext(ctx context.Context) (*Group, context.Context)
-
-// Go calls f in another goroutine.
-//
-//drf:shared f.@ret
-func (g *Group) Go(f func() error)
-
-//drf:shared @ret
-func (g *Group) Wait() error
 
 -- github.com/lib/pq --
 package pq
