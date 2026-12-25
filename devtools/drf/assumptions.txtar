@@ -48,10 +48,13 @@ Versions reviewed:
 	cloud.google.com/go/errorreporting           v0.9.0
 	cloud.google.com/go/logging                  v1.19.0
 	contrib.go.opencensus.io/integrations/ocsql  v0.1.4
+	cloud.google.com/go/storage                  v1.62.3
 	github.com/golang-migrate/migrate/v4         v4.15.1
 	github.com/google/safehtml                   v0.0.3-0.20211026203422-d6f0e11a5516
 	github.com/jackc/pgx/v5                      v5.9.1 (the driver behind database/sql)
 	github.com/lib/pq                            v1.12.0
+	golang.org/x/net                             v0.65.0
+	google.golang.org/api                        (iterator.Done only)
 
 -- builtin --
 package builtin
@@ -102,7 +105,8 @@ package json
 // is one exception: formatting a time.Time in the local zone loads that zone the first
 // time, under a sync.Once.
 //
-//drf:readonly v
+//drf:local readonly v
+//drf:unique @ret0
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
@@ -112,11 +116,34 @@ func Marshal(v any) ([]byte, error)
 //drf:local unique v
 func Unmarshal(data []byte, v any) error
 
+//drf:local enc
+//drf:local readonly v
+func (enc *Encoder) Encode(v any) error
+
+// Marshal copies the result of MarshalJSON.
+type Marshaler interface {
+	//drf:readonly @ret0
+	MarshalJSON() ([]byte, error)
+}
+
+// The documentation says that UnmarshalJSON must copy the data to keep it.
+type Unmarshaler interface {
+	//drf:local readonly @arg
+	UnmarshalJSON([]byte) error
+}
+
 -- io --
 package io
 
 //drf:frozen
 var EOF error
+
+type Writer interface {
+	// The documentation says that Write must not modify p or keep it.
+	//
+	//drf:local readonly p
+	Write(p []byte) (n int, err error)
+}
 
 -- net/http --
 package http
@@ -131,10 +158,25 @@ var DefaultClient *Client
 //drf:shared c
 func (c *Client) Do(req *Request) (*Response, error)
 
+// A server calls a Handler from many goroutines at once. So a Handler can't change
+// itself, except for data that it protects.
+//
+//drf:frozen
+type Handler interface {
+	ServeHTTP(ResponseWriter, *Request)
+}
+
+//drf:local w
+func Error(w ResponseWriter, error string, code int)
+
+//drf:local : w r
+func NotFound(w ResponseWriter, r *Request)
+
 -- regexp --
 package regexp
 
 //drf:readonly re
+//drf:unique @ret
 func (re *Regexp) FindStringSubmatch(s string) []string
 
 //drf:readonly re
@@ -142,6 +184,45 @@ func (re *Regexp) MatchString(s string) bool
 
 //drf:readonly re
 func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
+
+// A Regexp doesn't change once it is compiled. (Longest changes it, but this repo
+// doesn't call that.)
+//
+//drf:unique @ret
+func MustCompile(str string) *Regexp
+
+// The result refers to b, so it can only be read, as b can.
+//
+//drf:readonly : re b @ret
+func (re *Regexp) FindSubmatch(b []byte) [][]byte
+
+//drf:readonly : re b @ret
+func (re *Regexp) FindAllSubmatch(b []byte, n int) [][][]byte
+
+//drf:readonly re
+//drf:local readonly b
+//drf:unique m
+func (re *Regexp) FindIndex(b []byte) (m []int)
+
+//drf:readonly re
+//drf:unique @ret
+func (re *Regexp) FindStringSubmatchIndex(s string) []int
+
+//drf:readonly re
+//drf:unique @ret
+func (re *Regexp) FindAllString(s string, n int) []string
+
+//drf:readonly re
+func (re *Regexp) FindString(s string) string
+
+//drf:readonly re
+func (re *Regexp) ReplaceAllString(src, repl string) string
+
+// The documentation says that the caller must not modify the result.
+//
+//drf:readonly re
+//drf:frozen @ret
+func (re *Regexp) SubexpNames() []string
 
 -- slices --
 package slices
@@ -153,6 +234,11 @@ func Contains[S ~[]E, E comparable](s S, v E) bool
 //drf:local f
 //drf:readonly f.@arg
 func ContainsFunc[S ~[]E, E any](s S, f func(E) bool) bool
+
+//drf:local readonly s
+//drf:local f
+//drf:readonly f.@arg
+func IndexFunc[S ~[]E, E any](s S, f func(E) bool) int
 
 -- sort --
 package sort
@@ -168,8 +254,16 @@ func SliceStable(x any, less func(i, j int) bool)
 -- strings --
 package strings
 
-//drf:readonly elems
+//drf:local readonly elems
 func Join(elems []string, sep string) string
+
+// A Replacer builds its tables on first use, under a sync.Once.
+//
+//drf:local contended r
+func (r *Replacer) Replace(s string) string
+
+//drf:local b
+func (b *Builder) WriteString(s string) (int, error)
 
 -- sync --
 package sync
@@ -179,6 +273,16 @@ func (m *Mutex) Lock()
 
 //drf:local contended m
 func (m *Mutex) Unlock()
+
+// Every key and value that this repo stores in a Map is frozen.
+
+//drf:local contended m
+//drf:frozen value
+func (m *Map) Load(key any) (value any, ok bool)
+
+//drf:local contended m
+//drf:frozen : key value actual
+func (m *Map) LoadOrStore(key, value any) (actual any, loaded bool)
 
 -- time --
 package time
@@ -196,6 +300,9 @@ func (t Time) Equal(u Time) bool
 //drf:readonly contended : t u
 func (t Time) After(u Time) bool
 
+//drf:unique @ret
+func NewTicker(d Duration) *Ticker
+
 -- errors --
 package errors
 
@@ -211,10 +318,10 @@ package fmt
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
 // frozen. It only reads the others.
 
-//drf:readonly a
+//drf:local readonly a
 func Sprint(a ...any) string
 
-//drf:readonly a
+//drf:local readonly a
 func Sprintf(format string, a ...any) string
 
 -- log --
@@ -374,9 +481,6 @@ type Valuer interface {
 	Value() (Value, error)
 }
 
-type Pinger interface {
-}
-
 type ExecerContext interface {
 	//drf:readonly args
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
@@ -387,11 +491,98 @@ type QueryerContext interface {
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
 }
 
-type ConnPrepareContext interface {
+-- net/url --
+package url
+
+//drf:local readonly u
+//drf:unique @ret
+func (u *URL) JoinPath(elem ...string) *URL
+
+-- os/exec --
+package exec
+
+// Only strings are kept.
+//
+//drf:local readonly arg
+//drf:unique @ret
+func Command(name string, arg ...string) *Cmd
+
+// Start starts goroutines only to copy data to or from Stdin, Stdout and Stderr when
+// they aren't files. This repo's browser package leaves them nil.
+//
+//drf:local c
+func (c *Cmd) Start() error
+
+-- reflect --
+package reflect
+
+// A Type never changes, and there is one for each type in the program.
+//
+//drf:global frozen
+type Type interface {
+	Elem() Type
 }
 
-type ConnBeginTx interface {
+// TypeOf looks only at the type of i.
+//
+//drf:local readonly i
+func TypeOf(i any) Type
+
+-- encoding/base64 --
+package base64
+
+//drf:frozen
+var StdEncoding *Encoding
+
+//drf:local readonly : enc src
+func (enc *Encoding) EncodeToString(src []byte) string
+
+-- io/fs --
+package fs
+
+//drf:frozen
+var (
+	ErrInvalid  error
+	ErrNotExist error
+)
+
+type FS interface {
+	// Several goroutines may use an FS at once. The documentation doesn't say so, but
+	// net/http depends on it.
+	//
+	//drf:shared @recv
+	Open(name string) (File, error)
 }
+
+// WalkDir calls fn before it returns, in the same goroutine.
+//
+//drf:local shared fsys
+//drf:local fn
+func WalkDir(fsys FS, root string, fn WalkDirFunc) error
+
+-- testing --
+package testing
+
+// The documentation says that several goroutines may call the methods of TB at once,
+// except for a few, such as SkipNow, which must be called from the goroutine that
+// runs the test. No mode can say that.
+//
+//drf:contended
+type TB interface {
+	Helper()
+
+	//drf:readonly args
+	Skipf(format string, args ...any)
+}
+
+-- text/template --
+package template
+
+// Several goroutines may execute a parsed template at once.
+//
+//drf:local shared : t data
+//drf:local wr
+func (t *Template) Execute(wr io.Writer, data any) error
 
 -- contrib.go.opencensus.io/integrations/ocsql --
 package ocsql
@@ -457,6 +648,55 @@ package logging
 //drf:readonly e
 func (l *Logger) Log(e Entry)
 
+-- cloud.google.com/go/storage --
+package storage
+
+//drf:frozen
+var ErrObjectNotExist error
+
+// The result refers to c.
+//
+//drf:shared c
+func (c *Client) Bucket(name string) *BucketHandle
+
+//drf:shared b
+func (b *BucketHandle) Object(name string) *ObjectHandle
+
+//drf:shared b
+func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
+
+// Close isn't marked, because it sets fields of c, which its buckets read.
+
+type ObjectAttrs struct {
+	//drf:global frozen
+	Updated time.Time
+}
+
+type ReaderObjectAttrs struct {
+	//drf:global frozen
+	LastModified time.Time
+}
+
+-- golang.org/x/net/html --
+package html
+
+//drf:local r
+//drf:unique @ret0
+func Parse(r io.Reader) (*Node, error)
+
+// context is only read.
+//
+//drf:local r
+//drf:local readonly context
+//drf:unique @ret0
+func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
+
+-- google.golang.org/api/iterator --
+package iterator
+
+//drf:frozen
+var Done error
+
 -- github.com/google/safehtml/template --
 package template
 
@@ -465,3 +705,8 @@ package template
 //
 //drf:shared data
 func (t *Template) Execute(wr io.Writer, data interface{}) error
+
+// Funcs stores the functions in funcMap, but not the map.
+//
+//drf:frozen funcMap
+func (t *Template) Funcs(funcMap FuncMap) *Template
