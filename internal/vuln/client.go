@@ -24,8 +24,12 @@ import (
 
 // Client reads Go vulnerability databases.
 type Client struct {
-	src             source
-	mu              sync.Mutex
+	src source
+	mu  sync.Mutex // protects the fields below
+	// Many requests use a cached value at once, after mu is unlocked. So the
+	// values are frozen. The map isn't: mu protects its entries.
+	//
+	//drf:frozen
 	cache           map[string]any
 	modified        time.Time // the modified time of the DB
 	modifiedFetched time.Time // when we last read the modified time from the source
@@ -33,6 +37,9 @@ type Client struct {
 
 // NewClient returns a client that can read from the vulnerability
 // database in src, a URL representing either an http or file source.
+//
+//drf:frozen @ret0
+//drf:shared @ret1
 func NewClient(src string) (*Client, error) {
 	s, err := NewSource(src)
 	if err != nil {
@@ -43,6 +50,10 @@ func NewClient(src string) (*Client, error) {
 
 // NewInMemoryClient creates an in-memory vulnerability client for use
 // in tests.
+//
+//drf:shared entries
+//drf:frozen @ret0
+//drf:shared @ret1
 func NewInMemoryClient(entries []*osv.Entry) (*Client, error) {
 	inMemory, err := newInMemorySource(entries)
 	if err != nil {
@@ -51,6 +62,8 @@ func NewInMemoryClient(entries []*osv.Entry) (*Client, error) {
 	return newClient(inMemory), nil
 }
 
+//drf:frozen src
+//drf:frozen @ret
 func newClient(src source) *Client {
 	return &Client{src: src, cache: map[string]any{}}
 }
@@ -73,6 +86,12 @@ type PackageRequest struct {
 }
 
 // ByPackage returns the OSV entries matching the package request.
+//
+//drf:frozen c
+//drf:contended ctx
+//drf:shared req
+//drf:frozen @ret0
+//drf:shared err
 func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackage(%v)", req)
 
@@ -107,6 +126,13 @@ func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.E
 }
 
 // modulesFilter returns all the modules in the DB for which filter returns true.
+//
+//drf:shared c
+//drf:contended ctx
+//drf:local filter
+//drf:local shared filter.@arg
+//drf:frozen @ret0
+//drf:shared @ret1
 func (c *Client) modulesFilter(ctx context.Context, filter func(*ModuleMeta) bool, n int) ([]*ModuleMeta, error) {
 	if n == 0 {
 		return nil, nil
@@ -125,6 +151,8 @@ func (c *Client) modulesFilter(ctx context.Context, filter func(*ModuleMeta) boo
 	return ms, nil
 }
 
+//drf:local shared e
+//drf:local shared req
 func isAffected(e *osv.Entry, req *PackageRequest) bool {
 	if e.Withdrawn != nil {
 		return false
@@ -156,6 +184,11 @@ func isAffected(e *osv.Entry, req *PackageRequest) bool {
 
 // ByID returns the OSV entry with the given ID or (nil, nil)
 // if there isn't one.
+//
+//drf:shared c
+//drf:contended ctx
+//drf:frozen @ret0
+//drf:shared err
 func (c *Client) ByID(ctx context.Context, id string) (_ *osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByID(%s)", id)
 
@@ -170,6 +203,10 @@ func (c *Client) ByID(ctx context.Context, id string) (_ *osv.Entry, err error) 
 
 // ByAlias returns the Go ID of the OSV entry that has the given alias,
 // or a NotFound error if there isn't one.
+//
+//drf:shared c
+//drf:contended ctx
+//drf:shared err
 func (c *Client) ByAlias(ctx context.Context, alias string) (_ string, err error) {
 	defer derrors.Wrap(&err, "ByAlias(%s)", alias)
 
@@ -188,6 +225,11 @@ func (c *Client) ByAlias(ctx context.Context, alias string) (_ string, err error
 // Entries returns all entries in the database, sorted in descending
 // order by Go ID (most recent to least recent).
 // If n >= 0, only the n most recent entries are returned.
+//
+//drf:frozen c
+//drf:contended ctx
+//drf:frozen @ret0
+//drf:shared err
 func (c *Client) Entries(ctx context.Context, n int) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "Entries(n=%d)", n)
 
@@ -219,6 +261,7 @@ func (c *Client) Entries(ctx context.Context, n int) (_ []*osv.Entry, err error)
 	return entries, nil
 }
 
+//drf:local ids
 func sortIDs(ids []string) {
 	sort.Slice(ids, func(i, j int) bool { return ids[i] > ids[j] })
 }
@@ -232,6 +275,11 @@ func sortIDs(ids []string) {
 //   - Any affected module or package's path begins with the given prefix
 //     interpreted as a full path. (E.g. "example.com/module/package" matches
 //     the prefix "example.com/module" but not "example.com/mod")
+//
+//drf:frozen c
+//drf:contended ctx
+//drf:frozen @ret0
+//drf:shared err
 func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackagePrefix(%s)", prefix)
 
@@ -241,6 +289,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 		return s == prefix || strings.HasPrefix(s, prefixPath)
 	}
 
+	//drf:local shared moduleMatch.@arg
 	moduleMatch := func(m *ModuleMeta) bool {
 		// If the prefix possibly refers to a standard library package,
 		// always look at the stdlib and toolchain modules.
@@ -255,6 +304,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 		return prefixMatch(m.Path) || strings.HasPrefix(prefix, m.Path)
 	}
 
+	//drf:local shared entryMatch.@arg
 	entryMatch := func(e *osv.Entry) bool {
 		for _, aff := range e.Affected {
 			if prefixMatch(aff.Module.Path) {
@@ -290,6 +340,13 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 	return c.byIDsFilter(ctx, ids, entryMatch)
 }
 
+//drf:frozen c
+//drf:contended ctx
+//drf:shared ids
+//drf:local filter
+//drf:local shared filter.@arg
+//drf:frozen @ret0
+//drf:shared err
 func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv.Entry) bool) (_ []*osv.Entry, err error) {
 	entries, err := c.byIDs(ctx, ids)
 	if err != nil {
@@ -310,6 +367,12 @@ func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv
 // byIDs returns OSV entries for given ids.
 // The i-th entry in the returned value corresponds to the i-th ID
 // and can be nil if there is no entry with the given ID.
+//
+//drf:frozen c
+//drf:contended ctx
+//drf:shared ids
+//drf:frozen @ret0
+//drf:shared err
 func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err error) {
 	entries := make([]*osv.Entry, len(ids))
 	g, gctx := errgroup.WithContext(ctx)
@@ -320,6 +383,7 @@ func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err e
 			if err != nil {
 				return err
 			}
+			//drf:assume uncontended entries // each goroutine writes its own element
 			entries[i] = e
 			return nil
 		})
@@ -328,10 +392,15 @@ func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err e
 		return nil, err
 	}
 
+	//drf:assume frozen entries // Wait returned, so nothing will write entries again
 	return entries, nil
 }
 
 // IDs returns a list of the IDs of all the entries in the database.
+//
+//drf:shared c
+//drf:contended ctx
+//drf:shared err
 func (c *Client) IDs(ctx context.Context) (_ []string, err error) {
 	vs, err := c.vulns(ctx)
 	if err != nil {
@@ -344,6 +413,10 @@ func (c *Client) IDs(ctx context.Context) (_ []string, err error) {
 	return ids, nil
 }
 
+//drf:shared c
+//drf:contended ctx
+//drf:frozen @ret0
+//drf:shared @ret1
 func (c *Client) vulns(ctx context.Context) ([]VulnMeta, error) {
 	vms, _, err := get[[]VulnMeta](ctx, c, vulnsEndpoint)
 	return vms, err
@@ -351,10 +424,17 @@ func (c *Client) vulns(ctx context.Context) ([]VulnMeta, error) {
 
 // After this time, consider our value of modified to be stale.
 // var for testing.
+//
+//drf:frozen
 var modifiedStaleDur = 5 * time.Minute
 
 // get returns the contents of endpoint as a T, checking the cache first.
 // It also reports whether it found the value in the cache.
+//
+//drf:contended ctx
+//drf:shared c
+//drf:frozen t
+//drf:shared err
 func get[T any](ctx context.Context, c *Client, endpoint string) (t T, cached bool, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

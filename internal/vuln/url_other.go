@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 )
 
+//drf:shared @ret1
 func convertFileURLPath(host, path string) (string, error) {
 	switch host {
 	case "", "localhost":

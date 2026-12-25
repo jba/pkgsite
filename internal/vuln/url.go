@@ -14,14 +14,19 @@ import (
 	"path/filepath"
 )
 
+//drf:frozen
 var errNotAbsolute = errors.New("path is not absolute")
 
 // URLToFilePath converts a file-scheme url to a file path.
+//
+//drf:local shared u
+//drf:shared @ret1
 func URLToFilePath(u *url.URL) (string, error) {
 	if u.Scheme != "file" {
 		return "", errors.New("non-file URL")
 	}
 
+	//drf:shared checkAbs.@ret1
 	checkAbs := func(path string) (string, error) {
 		if !filepath.IsAbs(path) {
 			return "", errNotAbsolute
