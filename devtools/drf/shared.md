@@ -3,6 +3,12 @@
 This is the exact meaning of the `//drf:shared` directive. No tool enforces it
 yet.
 
+The [Modes in Go](https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT) doc now covers
+all the modes, and it wins where the two differ. In particular, a shared value may
+be sent on a channel or used in a `go` statement, but it is contended on the other
+side. Whether a function literal may capture a shared value is one of the questions
+in [database.md](database.md).
+
 ## Notation
 
 | Directive | Names |
@@ -96,18 +102,3 @@ value never leaves its goroutine, so those writes are not a race.
 
 Functions outside this repo can't be annotated. What we assume about them is in
 [assumptions.txtar](assumptions.txtar).
-
-## Known exceptions
-
-Two places in this repo break rule 4. Neither is a race, but the rule has no way
-to say so.
-
-- **`DB.RunQueryIncrementally`.** Its `params` are shared, and it captures them in
-  a function literal that it passes to `Transact`, whose parameter is marked
-  local, not shared. This is safe because `Transact` calls the function before it
-  returns and doesn't keep it.
-- **`DB.Exec` and `DB.Query`.** They pass their error to the function that
-  `logQuery` returns, which passes it to `derrors.Wrap`. `Wrap` is marked
-  `//drf:shared *errp`, so by the rule the error is shared after every call, even
-  when nothing shared went in. `Exec` and `Query` then return it through an unmarked
-  result.

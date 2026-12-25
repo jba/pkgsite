@@ -30,14 +30,24 @@ import (
 //
 // A DB may represent a transaction. If so, its execution and query methods
 // operate within the transaction.
+//
+// The directives on the fields are a proposed extension; see
+// devtools/drf/database.md. They say that the pointer in the field may be used by
+// any goroutine and may be kept, whatever the mode of the DB that holds it.
 type DB struct {
+	//drf:global
+	//drf:contended
 	db         *sql.DB
 	instanceID string
-	tx         *sql.Tx
+	//drf:global
+	//drf:contended
+	tx *sql.Tx
+	//drf:global
+	//drf:contended
 	conn       *sql.Conn     // the Conn of the Tx, when tx != nil
 	opts       sql.TxOptions // valid when tx != nil
 	mu         sync.Mutex
-	maxRetries int // max times a single transaction was retried
+	maxRetries int // max times a single transaction was retried; protected by mu
 }
 
 // Open creates a new DB  for the given connection string.
@@ -577,6 +587,7 @@ func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningCo
 		return fmt.Errorf("too many columns to insert: %d", len(columns))
 	}
 
+	//drf:shared prepare.@ret1
 	prepare := func(n int) (*sql.Stmt, error) {
 		return db.Prepare(ctx, buildInsertQuery(table, columns, returningColumns, n, conflictAction))
 	}

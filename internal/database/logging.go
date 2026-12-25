@@ -35,6 +35,7 @@ type queryEndLogEntry struct {
 
 //drf:contended ctx
 //drf:shared args
+//drf:shared *@ret.@arg
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}
@@ -107,6 +108,8 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 				// is coming from postgres. github.com/lib/pq currently handles
 				// errors like these in their tests by hardcoding the string:
 				// https://github.com/lib/pq/blob/e53edc9b26000fec4c4e357122d56b0f66ace6ea/go18_test.go#L89
+
+				//drf:contended logf.@arg0
 				logf := log.Error
 				if errors.Is(ctx.Err(), context.Canceled) ||
 					strings.Contains(entry.Error, "pq: canceling statement due to user request") {
@@ -129,6 +132,7 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 //drf:local db
 //drf:shared db
 //drf:contended ctx
+//drf:shared *@ret.@arg
 func (db *DB) logTransaction(ctx context.Context) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}
