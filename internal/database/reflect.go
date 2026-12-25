@@ -131,7 +131,7 @@ func (n nullPtr) Value() (driver.Value, error) {
 //
 //drf:contended ctx
 //drf:local shared db
-//drf:readonly : args @ret1
+//drf:readonly args
 func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...any) ([]T, error) {
 	scanner := structScannerForType[T]()
 	var ts []T
@@ -151,7 +151,7 @@ func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...an
 
 //drf:contended ctx
 //drf:local shared db
-//drf:readonly : args @ret1
+//drf:readonly args
 func CollectStructPtrs[T any](ctx context.Context, db *DB, query string, args ...any) ([]*T, error) {
 	scanner := structScannerForType[T]()
 	var ts []*T

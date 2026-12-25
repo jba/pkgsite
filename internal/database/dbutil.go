@@ -65,7 +65,6 @@ func (m MultiErr) Error() string {
 // It returns an error that Is derrors.NotFound if no connection could be made.
 //
 //drf:local once dbFunc
-//drf:readonly : dbFunc.@ret outerErr
 func ConnectAndExecute(uri string, dbFunc func(*sql.DB) error) (outerErr error) {
 	pg, err := sql.Open("postgres", uri)
 	if err == nil {
@@ -102,8 +101,6 @@ func CreateDB(dbName string) error {
 }
 
 // DropDB drops the database named dbName.
-//
-//drf:readonly @ret
 func DropDB(dbName string) error {
 	return ConnectAndExecute(DBConnURI(""), func(pg *sql.DB) error {
 		if _, err := pg.Exec(fmt.Sprintf("DROP DATABASE %q;", dbName)); err != nil {
@@ -115,8 +112,6 @@ func DropDB(dbName string) error {
 
 // CreateDBIfNotExists checks whether the given dbName is an existing database,
 // and creates one if not.
-//
-//drf:readonly @ret
 func CreateDBIfNotExists(dbName string) error {
 	exists, err := checkIfDBExists(dbName)
 	if err != nil || exists {
@@ -128,8 +123,6 @@ func CreateDBIfNotExists(dbName string) error {
 }
 
 // checkIfDBExists check if dbName exists.
-//
-//drf:readonly @ret1
 func checkIfDBExists(dbName string) (bool, error) {
 	var exists bool
 
@@ -158,8 +151,6 @@ func checkIfDBExists(dbName string) (bool, error) {
 // TryToMigrate attempts to migrate the database named dbName to the latest
 // migration. If this operation fails in the migration step, it returns
 // isMigrationError=true to signal that the database should be recreated.
-//
-//drf:readonly outerErr
 func TryToMigrate(dbName string) (isMigrationError bool, outerErr error) {
 	dbURI := DBConnURI(dbName)
 	source := migrationsSource()

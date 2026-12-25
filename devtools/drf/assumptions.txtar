@@ -7,7 +7,8 @@ the standard library or to other modules, so the ones we rely on are here.
 Nothing checks these: each was confirmed by reading the source of the version
 named below, and must be reviewed again when that dependency is upgraded.
 
-If a function is not listed, nothing is assumed about it.
+If a function is not listed, nothing is assumed about it except what the marks on
+types say (see below).
 
 The file is a txtar archive. Each section is named for an import path and holds
 a Go file with declarations copied from that package, without their bodies.
@@ -28,9 +29,10 @@ written before p was handed out.
 p, not even atomics or data that a mutex protects. It doesn't lock a mutex reached
 through p either.
 
-An error that comes from outside this repo may be a package-level variable, or
-wrap one, so it must not be changed. Error results are marked readonly in the
-packages that internal/database uses. The others still say shared.
+A directive above a type, with no name, sets the default for every value of that
+type. The type error is frozen, so every function here is assumed to return frozen
+errors and not to change the errors it is given. The packages that only internal/vuln
+uses still mark their errors shared.
 
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
@@ -51,8 +53,14 @@ Versions reviewed:
 -- builtin --
 package builtin
 
-// Calling Error doesn't change an error.
+// Nothing writes to an error once it is an error, so every value of type error is
+// frozen. An error may refer to a package-level variable or to another error, and
+// other goroutines may have those too.
+//
+//drf:frozen
 type error interface {
+	// Calling Error doesn't change an error.
+	//
 	//drf:readonly @recv
 	Error() string
 }
@@ -71,7 +79,6 @@ type Context interface {
 	// Err returns Canceled or DeadlineExceeded.
 	//
 	//drf:contended @recv
-	//drf:frozen @ret
 	Err() error
 
 	//drf:contended @recv
@@ -221,15 +228,10 @@ func (t Time) After(u Time) bool
 -- errors --
 package errors
 
-// Is compares err, and the errors it wraps, with target.
+// As sets *target to err or to an error that err wraps, so *target is
+// frozen afterward.
 //
-//drf:readonly : err target
-func Is(err, target error) bool
-
-// As sets *target to err or to an error that err wraps, so *target must be
-// treated as shared afterward.
-//
-//drf:readonly : err *target
+//drf:frozen *target
 func As(err error, target any) bool
 
 -- fmt --
@@ -261,11 +263,11 @@ package sql
 // configure. So the Rows is not marked shared.
 
 //drf:contended : db ctx
-//drf:readonly : args @ret1
+//drf:readonly args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //drf:contended : db ctx
-//drf:readonly : args @ret1
+//drf:readonly args
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
 //drf:contended : db ctx
@@ -273,15 +275,14 @@ func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Row
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
 //drf:contended : db ctx
-//drf:readonly @ret1
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //drf:contended : tx ctx
-//drf:readonly : args @ret1
+//drf:readonly args
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //drf:contended : tx ctx
-//drf:readonly : args @ret1
+//drf:readonly args
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
 //drf:contended : tx ctx
@@ -289,23 +290,18 @@ func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Row
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
 //drf:contended : tx ctx
-//drf:readonly @ret1
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //drf:contended db
-//drf:readonly @ret
 func (db *DB) Ping() error
 
 //drf:contended : db ctx
-//drf:readonly @ret
 func (db *DB) PingContext(ctx context.Context) error
 
 //drf:contended db
-//drf:readonly @ret
 func (db *DB) Close() error
 
 //drf:contended : db ctx
-//drf:readonly @ret1
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
 //drf:contended db
@@ -327,19 +323,16 @@ func (db *DB) SetConnMaxIdleTime(d time.Duration)
 func (db *DB) Driver() driver.Driver
 
 //drf:contended tx
-//drf:readonly @ret
 func (tx *Tx) Commit() error
 
 //drf:contended tx
-//drf:readonly @ret
 func (tx *Tx) Rollback() error
 
 //drf:contended c
-//drf:readonly @ret
 func (c *Conn) Close() error
 
 //drf:contended : c ctx
-//drf:readonly : opts @ret1
+//drf:readonly opts
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
 // Raw calls f once, before it returns and in the same goroutine, and doesn't keep
@@ -356,19 +349,17 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 //
 //drf:local contended c
 //drf:local once f
-//drf:readonly : f.@ret err
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
 //drf:contended : s ctx
-//drf:readonly : args @ret1
+//drf:readonly args
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 
 //drf:contended : s ctx
-//drf:readonly : args @ret1
+//drf:readonly args
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
 //drf:contended s
-//drf:readonly @ret
 func (s *Stmt) Close() error
 
 // Scan writes what dest points to, and copies what it stores there. The exception
@@ -376,21 +367,15 @@ func (s *Stmt) Close() error
 // doesn't use RawBytes.
 //
 //drf:local : rs dest
-//drf:readonly @ret
 func (rs *Rows) Scan(dest ...any) error
 
-//drf:readonly @ret
-func (rs *Rows) Err() error
-
 //drf:local : ns value
-//drf:readonly @ret
 func (ns *NullString) Scan(value any) error
 
 type Scanner interface {
 	// The documentation says that Scan must copy a []byte in order to keep it.
 	//
 	//drf:local : @recv src
-	//drf:readonly @ret
 	Scan(src any) error
 }
 
@@ -398,9 +383,6 @@ type Scanner interface {
 //
 //drf:frozen driver
 func Register(name string, driver driver.Driver)
-
-//drf:readonly @ret1
-func Open(driverName, dataSourceName string) (*DB, error)
 
 -- database/sql/driver --
 package driver
@@ -412,53 +394,38 @@ type Driver interface {
 	// the driver isn't readonly.
 	//
 	//drf:shared @recv
-	//drf:readonly @ret1
 	Open(name string) (Conn, error)
 }
 
 type Valuer interface {
-	//drf:readonly : @recv @ret0 @ret1
+	//drf:readonly : @recv @ret0
 	Value() (Value, error)
 }
 
 type Pinger interface {
 	//drf:contended ctx
-	//drf:readonly @ret
 	Ping(ctx context.Context) error
 }
 
 type ExecerContext interface {
 	//drf:contended ctx
-	//drf:readonly : args @ret1
+	//drf:readonly args
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
 	//drf:contended ctx
-	//drf:readonly : args @ret1
+	//drf:readonly args
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
-}
-
-type Conn interface {
-	//drf:readonly @ret1
-	Prepare(query string) (Stmt, error)
-
-	//drf:readonly @ret
-	Close() error
-
-	//drf:readonly @ret1
-	Begin() (Tx, error)
 }
 
 type ConnPrepareContext interface {
 	//drf:contended ctx
-	//drf:readonly @ret1
 	PrepareContext(ctx context.Context, query string) (Stmt, error)
 }
 
 type ConnBeginTx interface {
 	//drf:contended ctx
-	//drf:readonly @ret1
 	BeginTx(ctx context.Context, opts TxOptions) (Tx, error)
 }
 
@@ -479,7 +446,7 @@ package pgx
 
 //drf:local c
 //drf:contended ctx
-//drf:readonly : arguments @ret1
+//drf:readonly arguments
 func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 
 // CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
@@ -489,7 +456,7 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 //
 //drf:local c
 //drf:contended ctx
-//drf:readonly : tableName columnNames @ret1
+//drf:readonly : tableName columnNames
 //drf:unique rowSrc
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 

@@ -8,8 +8,8 @@ checked by hand only.
 ## Marks that extend the notation
 
 Three kinds of directive in this package weren't in the doc when it was annotated.
-The doc now covers modes on fields (F1 to F7) and variables of function type, as
-used here. A result of function type is still only a proposal.
+The doc now covers all three: modes on fields (F1 to F7), variables of function type,
+and types.
 
 **Modes on fields.** The three pointers in `DB` are marked `contended`, and `db` and
 `tx` are also `global`. A field's mode replaces the one that would come from the
@@ -25,11 +25,11 @@ breaks the rules:
 
 OxCaml has the same feature, called modalities.
 
-**Results of function type.** `//drf:readonly *@ret.@arg` on `logQuery` describes the
-parameter of the function that `logQuery` returns.
+**Variables of function type.** `//drf:contended logf.@arg0` describes the parameter
+of the function in a local variable.
 
-**Variables of function type.** `//drf:contended logf.@arg0` and
-`//drf:readonly prepare.@ret1` do the same for local variables.
+**Modes on types.** `error` is marked `frozen` in `assumptions.txtar`, since it is
+predeclared. See [Frozen errors](#frozen-errors).
 
 ## Readonly and shared
 
@@ -47,19 +47,43 @@ Parameters and results that aren't modified are marked `readonly`. These stay
   `WrapConn` calls them. The rules should say whether a readonly function may be
   called, since the call could change variables that the function captured.
 
-`fmt.Errorf` needs its built-in rule extended: its result is readonly if a `%w`
-argument is.
+## Frozen errors
 
-The errors that this package returns are readonly, but its callers still call them
-shared or don't mark them. `internal/vuln` has the same problem with the errors that
-`derrors.Wrap` produces.
+Every value of type `error` is frozen, whether it is a parameter, a result, a
+variable or a field. So no error in this package has a directive.
+
+A value has to be able to become frozen when it is converted to `error` (C13). That
+holds in all the places where this package does so:
+
+- `ConnectAndExecute` and `TryToMigrate` convert a new `MultiErr`. Nothing else
+  refers to the slice, and the errors in it are frozen already.
+- `derrors.WrapStack` converts the new `StackError` that `NewStackError` returns.
+
+The other errors come from `errors.New`, `fmt.Errorf`, or functions outside the
+repo, which `assumptions.txtar` covers. `hasErrorCode` takes a `*pq.Error` and a
+`*pgconn.PgError` out of an error, and only reads them.
+
+What changed when the mark was added:
+
+- **`fmt.Errorf` no longer needs a built-in rule.** Its result keeps only its `%w`
+  arguments. They are errors, so they are frozen, and so is the result.
+- **The error in a `RowItem` survives the channel.** `chanCopySource.Next` receives
+  the `RowItem` as contended, but its `Err` field is still frozen. `Values` is not.
+- **Frozen promises less than readonly did.** The errors used to be readonly, which
+  also forbids changing protected data, such as a cache behind a mutex. We know of
+  no error here that has any. `MultiErr.Error` and `StackError.Error` still have readonly
+  receivers. The receiver of `StackError.Unwrap` is now shared, because it returns
+  part of itself and the result isn't readonly.
+- **The assumptions are broader.** Every outside function is assumed not to change
+  an error, not just the ones listed. A few libraries do edit an error just before
+  returning it.
 
 ## What the rules can't express
 
 **A result whose mode depends on an argument.** `pq.Array(a)` returns a value that
 refers to `a`. `BulkUpdate` passes it a readonly slice and only reads the result.
 `StructScanner` passes it a pointer, and the result is then written. One directive
-can't be right for both. `fmt.Errorf` and `derrors.Wrap` have the same problem.
+can't be right for both.
 
 **A result that is part of a local argument.** `stdlib.Conn.Conn` returns part of
 its receiver. So the connection that `sql.Conn.Raw` gives its callback can't be
@@ -99,11 +123,11 @@ if it panics, and L11 requires that.
 
 ## Noise
 
-Of the 147 directives, 30 are `contended ctx` and 32 are `local shared db` or
-`local readonly db`. Errors are marked readonly 58 times, though most share a
-directive with other names. Those three facts are about types: contexts, DBs
-and errors. They have to be repeated on every function because modes can't be
-attached to a type.
+Of the 122 directives, 30 are `contended ctx` and 32 are `local shared db` or
+`local readonly db`. Those are also facts about types. Marking `error` as frozen
+removed the 58 marks on errors, and 25 directives with them. A mark on
+`context.Context` could do the same for `ctx`. It might not work for `*DB`, because
+`local` isn't one of the modes that a type can have.
 
 ## Problems in the code
 
@@ -129,5 +153,4 @@ No data race was found in this package.
 
 - `reflect`. The bodies of `nullPtr` and `structScannerForType` depend on it, and it
   has no entries in `assumptions.txtar`.
-- Callers in other packages. For example, errors from `Exec` and `Query` are now
-  shared, so functions in `internal/postgres` that return them need marks too.
+- Callers in other packages.

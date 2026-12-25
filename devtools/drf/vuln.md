@@ -86,3 +86,12 @@ two came from reading the code closely in order to mark it. No mode would catch 
 Only the functions of `internal/osv` that this package calls are marked. Callers in
 `internal/frontend` and `internal/api` aren't. A quick look at how they use the
 entries found no writes, apart from the calls to `FixedVersion`.
+
+## After error was marked frozen
+
+`error` is now a frozen type ([database.md](database.md#frozen-errors)), but this
+package still marks its errors shared. An explicit mark wins over the type's, so six
+methods break the rules: each lends an error marked shared to `derrors.Wrap`, which
+now expects a frozen one. They are `ByPackage`, `ByID`, `ByAlias`, `Entries` and
+`ByPackagePrefix` of `Client`, and `get` of `httpSource`. Removing the shared marks on
+errors fixes all of them, and nothing else in the package breaks the new mark.

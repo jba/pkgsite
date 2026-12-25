@@ -248,7 +248,7 @@ func Add(errp *error, format string, args ...any) {
 // Wrap replaces *errp, but it does not modify the error that was there. The new
 // error refers to the old one, so it must not be modified either.
 //
-//drf:readonly : *errp args
+//drf:readonly args
 func Wrap(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %w", fmt.Sprintf(format, args...), *errp)
@@ -257,7 +257,7 @@ func Wrap(errp *error, format string, args ...any) {
 
 // WrapStack is like Wrap, but adds a stack trace if there isn't one already.
 //
-//drf:readonly : *errp args
+//drf:readonly args
 func WrapStack(errp *error, format string, args ...any) {
 	if *errp != nil {
 		if se := (*StackError)(nil); !errors.As(*errp, &se) {
@@ -275,7 +275,7 @@ type StackError struct {
 
 // NewStackError returns a StackError, capturing a stack trace.
 //
-//drf:readonly : err @ret
+//drf:frozen @ret
 func NewStackError(err error) *StackError {
 	// Limit the stack trace to 16K. Same value used in the errorreporting client,
 	// cloud.google.com/go@v0.66.0/errorreporting/errors.go.
@@ -292,14 +292,14 @@ func (e *StackError) Error() string {
 	return e.err.Error() // ignore the stack
 }
 
-//drf:readonly : e @ret
+//drf:shared e
 func (e *StackError) Unwrap() error {
 	return e.err
 }
 
 // WrapAndReport calls Wrap followed by Report.
 //
-//drf:readonly : *errp args
+//drf:readonly args
 func WrapAndReport(errp *error, format string, args ...any) {
 	Wrap(errp, format, args...)
 	if *errp != nil {
@@ -318,13 +318,11 @@ func SetReporter(r Reporter) {
 type Reporter interface {
 	// Report reports err. It does not modify err or stack.
 	//
-	//drf:readonly : err stack
+	//drf:readonly stack
 	Report(err error, req *http.Request, stack []byte)
 }
 
 // Report uses the Reporter to report an error.
-//
-//drf:readonly err
 func Report(err error) {
 	if reporter != nil {
 		reporter.Report(err, nil, nil)
