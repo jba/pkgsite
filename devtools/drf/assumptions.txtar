@@ -20,17 +20,109 @@ is also marked shared.
 //drf:local p means that the function doesn't keep p, return it, or use it in
 another goroutine.
 
+//drf:contended p means that the function may be called while other goroutines
+use p: whatever it reads through p is protected by a mutex or an atomic, or was
+written before p was handed out.
+
+An error that comes from outside this repo may be a package-level variable, or
+wrap one, so error results are marked shared.
+
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
 those methods don't modify their receivers or arguments. That is true of the
 error types in this repo.
 
 Versions reviewed:
-	Go standard library                 go1.27.5
-	cloud.google.com/go/errorreporting  v0.9.0
-	cloud.google.com/go/logging         v1.19.0
-	github.com/google/safehtml          v0.0.3-0.20211026203422-d6f0e11a5516
-	github.com/jackc/pgx/v5             v5.9.1 (the driver behind database/sql)
+	Go standard library                          go1.27.5
+	cloud.google.com/go/errorreporting           v0.9.0
+	cloud.google.com/go/logging                  v1.19.0
+	contrib.go.opencensus.io/integrations/ocsql  v0.1.4
+	github.com/golang-migrate/migrate/v4         v4.15.1
+	github.com/google/safehtml                   v0.0.3-0.20211026203422-d6f0e11a5516
+	github.com/jackc/pgx/v5                      v5.9.1 (the driver behind database/sql)
+	github.com/lib/pq                            v1.12.0
+
+-- builtin --
+package builtin
+
+// Calling Error doesn't change an error.
+type error interface {
+	//drf:shared @recv
+	Error() string
+}
+
+-- context --
+package context
+
+// A context may be used by any goroutine.
+type Context interface {
+	//drf:contended @recv
+	Deadline() (deadline time.Time, ok bool)
+
+	//drf:contended @recv
+	Done() <-chan struct{}
+
+	// Err returns Canceled or DeadlineExceeded.
+	//
+	//drf:contended @recv
+	//drf:frozen @ret
+	Err() error
+
+	//drf:contended @recv
+	//drf:frozen @ret
+	Value(key any) any
+}
+
+//drf:frozen
+var Canceled error
+
+//drf:contended parent
+//drf:contended @ret0
+func WithTimeout(parent Context, timeout time.Duration) (Context, CancelFunc)
+
+// Any goroutine that has the context can get val from it.
+//
+//drf:contended parent
+//drf:frozen val
+//drf:contended @ret
+func WithValue(parent Context, key, val any) Context
+
+-- io --
+package io
+
+//drf:frozen
+var EOF error
+
+-- regexp --
+package regexp
+
+//drf:shared re
+func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
+
+-- strings --
+package strings
+
+//drf:shared elems
+func Join(elems []string, sep string) string
+
+-- sync --
+package sync
+
+//drf:local m
+//drf:contended m
+func (m *Mutex) Lock()
+
+//drf:local m
+//drf:contended m
+func (m *Mutex) Unlock()
+
+-- time --
+package time
+
+// Since reads only the numbers in t, not the Location it refers to.
+//
+//drf:contended t
+func Since(t Time) Duration
 
 -- errors --
 package errors
@@ -76,22 +168,274 @@ package sql
 // closed, but reads them again only for a batch tracer, which this repo doesn't
 // configure. So the Rows is not marked shared.
 
+//drf:contended db
+//drf:contended ctx
 //drf:shared args
+//drf:shared @ret1
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
+//drf:contended db
+//drf:contended ctx
 //drf:shared args
+//drf:shared @ret1
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
+//drf:contended db
+//drf:contended ctx
 //drf:shared args
+func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
+
+//drf:contended db
+//drf:contended ctx
+//drf:shared @ret1
+func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
+
+//drf:contended tx
+//drf:contended ctx
+//drf:shared args
+//drf:shared @ret1
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
+//drf:contended tx
+//drf:contended ctx
 //drf:shared args
+//drf:shared @ret1
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-// Raw calls f before it returns, in the same goroutine, and doesn't keep it.
+//drf:contended tx
+//drf:contended ctx
+//drf:shared args
+func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
+
+//drf:contended tx
+//drf:contended ctx
+//drf:shared @ret1
+func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
+
+//drf:contended db
+//drf:shared @ret
+func (db *DB) Ping() error
+
+//drf:contended db
+//drf:contended ctx
+//drf:shared @ret
+func (db *DB) PingContext(ctx context.Context) error
+
+//drf:contended db
+//drf:shared @ret
+func (db *DB) Close() error
+
+//drf:contended db
+//drf:contended ctx
+//drf:shared @ret1
+func (db *DB) Conn(ctx context.Context) (*Conn, error)
+
+//drf:contended db
+func (db *DB) SetMaxOpenConns(n int)
+
+//drf:contended db
+func (db *DB) SetMaxIdleConns(n int)
+
+//drf:contended db
+func (db *DB) SetConnMaxLifetime(d time.Duration)
+
+//drf:contended db
+func (db *DB) SetConnMaxIdleTime(d time.Duration)
+
+// The driver is the one given to Register.
 //
+//drf:contended db
+//drf:frozen @ret
+func (db *DB) Driver() driver.Driver
+
+//drf:contended tx
+//drf:shared @ret
+func (tx *Tx) Commit() error
+
+//drf:contended tx
+//drf:shared @ret
+func (tx *Tx) Rollback() error
+
+//drf:contended c
+//drf:shared @ret
+func (c *Conn) Close() error
+
+//drf:contended c
+//drf:contended ctx
+//drf:shared opts
+//drf:shared @ret1
+func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
+
+// Raw calls f once, before it returns and in the same goroutine, and doesn't keep
+// it. The documentation says that f must not keep driverConn. f.driverConn isn't
+// marked local, though, because then pgx's stdlib.Conn.Conn couldn't return a part
+// of it.
+//
+//drf:contended c
 //drf:local f
+//drf:once f
+//drf:shared f.@ret
+//drf:shared err
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
+
+//drf:contended s
+//drf:contended ctx
+//drf:shared args
+//drf:shared @ret1
+func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
+
+//drf:contended s
+//drf:contended ctx
+//drf:shared args
+//drf:shared @ret1
+func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
+
+//drf:contended s
+//drf:shared @ret
+func (s *Stmt) Close() error
+
+// Scan writes what dest points to, and copies what it stores there. The exception
+// is a dest of type *RawBytes, which gets memory that belongs to rs. This repo
+// doesn't use RawBytes.
+//
+//drf:local rs
+//drf:local dest
+//drf:shared @ret
+func (rs *Rows) Scan(dest ...any) error
+
+//drf:shared @ret
+func (rs *Rows) Err() error
+
+//drf:local ns
+//drf:local value
+//drf:shared @ret
+func (ns *NullString) Scan(value any) error
+
+type Scanner interface {
+	// The documentation says that Scan must copy a []byte in order to keep it.
+	//
+	//drf:local @recv
+	//drf:local src
+	//drf:shared @ret
+	Scan(src any) error
+}
+
+// Any goroutine may open a connection with the driver.
+//
+//drf:frozen driver
+func Register(name string, driver driver.Driver)
+
+//drf:shared @ret1
+func Open(driverName, dataSourceName string) (*DB, error)
+
+-- database/sql/driver --
+package driver
+
+// The package sql uses a connection from one goroutine at a time.
+
+type Driver interface {
+	//drf:shared @recv
+	//drf:shared @ret1
+	Open(name string) (Conn, error)
+}
+
+type Valuer interface {
+	//drf:shared @recv
+	//drf:shared @ret0
+	//drf:shared @ret1
+	Value() (Value, error)
+}
+
+type Pinger interface {
+	//drf:contended ctx
+	//drf:shared @ret
+	Ping(ctx context.Context) error
+}
+
+type ExecerContext interface {
+	//drf:contended ctx
+	//drf:shared args
+	//drf:shared @ret1
+	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
+}
+
+type QueryerContext interface {
+	//drf:contended ctx
+	//drf:shared args
+	//drf:shared @ret1
+	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
+}
+
+type Conn interface {
+	//drf:shared @ret1
+	Prepare(query string) (Stmt, error)
+
+	//drf:shared @ret
+	Close() error
+
+	//drf:shared @ret1
+	Begin() (Tx, error)
+}
+
+type ConnPrepareContext interface {
+	//drf:contended ctx
+	//drf:shared @ret1
+	PrepareContext(ctx context.Context, query string) (Stmt, error)
+}
+
+type ConnBeginTx interface {
+	//drf:contended ctx
+	//drf:shared @ret1
+	BeginTx(ctx context.Context, opts TxOptions) (Tx, error)
+}
+
+-- contrib.go.opencensus.io/integrations/ocsql --
+package ocsql
+
+//drf:shared options
+func WrapConn(c driver.Conn, options ...TraceOption) driver.Conn
+
+-- github.com/golang-migrate/migrate/v4 --
+package migrate
+
+//drf:frozen
+var ErrNoChange error
+
+-- github.com/jackc/pgx/v5 --
+package pgx
+
+//drf:local c
+//drf:contended ctx
+//drf:shared arguments
+//drf:shared @ret1
+func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+
+// CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
+// goroutine also uses c. The rules don't allow that for a local parameter, but
+// it is safe: CopyFrom waits for the goroutine before it returns, and the two
+// goroutines use different parts of c.
+//
+//drf:local c
+//drf:contended ctx
+//drf:shared tableName
+//drf:shared columnNames
+//drf:unique rowSrc
+//drf:shared @ret1
+func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
+
+-- github.com/lib/pq --
+package pq
+
+// The result refers to a, so it is shared only if a is. No directive can say
+// that. These are right for BulkUpdate, which only reads the result. They are
+// wrong for StructScanner, which passes the result to Scan to be written.
+//
+//drf:shared a
+//drf:shared @ret
+func Array(a any) interface {
+	driver.Valuer
+	sql.Scanner
+}
 
 -- cloud.google.com/go/errorreporting --
 package errorreporting
