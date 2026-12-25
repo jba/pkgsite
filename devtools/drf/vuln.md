@@ -12,6 +12,11 @@ never be written: they are frozen, and so are the results of `ByPackage`, `ByID`
 `Entries` and `ByPackagePrefix`. A `Client` is frozen too, except for the fields that
 its mutex protects.
 
+Two directives on `Client.cache` say this. `//drf:guard mu` covers the map, and
+`//drf:frozen @value` covers the values in it. `get` stores only a new value that
+nothing else refers to, so it can become frozen, and what `get` takes out of the map
+is frozen already.
+
 ## Bugs
 
 All three were confirmed with tests, which aren't in this commit. Nothing is fixed.
@@ -50,13 +55,6 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## What the rules leave open
 
-- **A guarded map with frozen values.** `mu` guards `Client.cache`, but the values in it
-  must be frozen, because requests use them after `mu` is unlocked. No directive says
-  so. `frozen` on the field would cover the map too, and `get` writes to the map. So
-  `get` breaks the rules where it stores a value in the cache, and where it returns
-  one as frozen. Every other frozen value from the database rests on that: the
-  results of `vulns`, `modulesFilter`, `ByID`, `byIDs`, `byIDsFilter`, `ByPackage`,
-  `Entries`, `ByPackagePrefix` and `EntriesForPackage`. A `TODO` marks the field.
 - **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
@@ -76,7 +74,7 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 58 directives. No error or context needs one, because the types `error` and
+- There are 59 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So

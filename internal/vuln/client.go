@@ -26,11 +26,11 @@ import (
 type Client struct {
 	src source
 	mu  sync.Mutex
-	// TODO: say that the values in the map are frozen. Many requests use a cached
-	// value at once, after mu is unlocked, so nothing may change it. No directive
-	// says that yet. A guard covers only the map itself.
+	// mu protects only the map itself. Many requests use a cached value at once,
+	// after mu is unlocked, so the values are frozen.
 	//
 	//drf:guard mu
+	//drf:frozen @value
 	cache map[string]any
 	//drf:guard mu
 	modified time.Time // the modified time of the DB
