@@ -47,6 +47,19 @@ func TestNullPtr(t *testing.T) {
 	}
 }
 
+// Scan must copy a []byte, because the driver can reuse its memory for the next row.
+func TestNullPtrCopiesBytes(t *testing.T) {
+	var bp *[]byte
+	buf := []byte("aaa")
+	if err := NullPtr(&bp).Scan(buf); err != nil {
+		t.Fatal(err)
+	}
+	copy(buf, "bbb") // Simulate the driver reading another row into buf.
+	if got, want := string(*bp), "aaa"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestStructScanner(t *testing.T) {
 	f := StructScanner[testStruct]()
 	var s testStruct
