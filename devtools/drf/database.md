@@ -40,8 +40,8 @@ Parameters and results that aren't modified are marked `readonly`. These stay
   `*sql.Conn` in it, which changes protected data such as the connection pool.
   `MaxRetries` only reads, but it locks a mutex. `InTransaction`, `IsRetryable` and
   `logTransaction` do neither, so their receivers are readonly.
-- **The receiver of `wrapOCDriver.Open`.** Opening a connection can change data in the
-  underlying driver. The one from pgx locks a mutex and reads a map.
+- **The receiver of `wrapOCDriver.Open`.** Opening a connection can lock a mutex in
+  the underlying driver. The one from pgx does.
 - **The options of `ocsql.WrapConn`**, in `assumptions.txtar`. They are functions, and
   `WrapConn` calls them. The rules should say whether a readonly function may be
   called, since the call could change variables that the function captured.

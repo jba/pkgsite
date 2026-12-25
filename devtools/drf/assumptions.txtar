@@ -435,8 +435,8 @@ package driver
 // The package sql uses a connection from one goroutine at a time.
 
 type Driver interface {
-	// Opening a connection may change data that the driver protects with a mutex.
-	// pgx's driver does that.
+	// Opening a connection may lock a mutex in the driver, as pgx's driver does. So
+	// the driver isn't readonly.
 	//
 	//drf:shared @recv
 	//drf:readonly @ret1
