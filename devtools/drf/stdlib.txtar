@@ -44,7 +44,7 @@ type error interface {
 	// Calling Error doesn't change an error. Shared means that an error that isn't frozen
 	// has the method too.
 	//
-	//readonly shared @recv
+	//local readonly shared @recv
 	Error() string
 }
 
@@ -3166,13 +3166,13 @@ func (dec *Decoder) Decode(v any) error
 
 // Written by drfinfer from the code.
 
-//local dst
+//local : dst src
 func Compact(dst *bytes.Buffer, src []byte) error
 
 //local : dst src
 func HTMLEscape(dst *bytes.Buffer, src []byte)
 
-//local dst
+//local : dst src
 func Indent(dst *bytes.Buffer, src []byte, prefix, indent string) error
 
 //local v
@@ -3255,7 +3255,7 @@ func wrapSyntacticError(state interface {
 //local @ret <-> dst
 func AppendFloat(dst []byte, src float64, bits int) []byte
 
-//local opts
+//local : src opts
 //local @ret0 <-> dst
 func AppendFormat[Bytes ~[]byte | ~string](dst []byte, src Bytes, opts ...Options) ([]byte, error)
 
@@ -5445,16 +5445,16 @@ func WriteComparable[T comparable](h *Hash, x T)
 //assume local p
 func runtime_memhash(p unsafe.Pointer, seed, s uintptr) uintptr
 
-//local : @recv x y
+//local : x y
 func (ComparableHasher[T]) Equal(x, y T) bool
 
-//local : @recv h v
+//local : h v
 func (ComparableHasher[T]) Hash(h *Hash, v T)
 
 //local h
 func (h *Hash) BlockSize() int
 
-//local @ret0 <-> h
+//local h
 func (h *Hash) Clone() (hash.Cloner, error)
 
 //local h
