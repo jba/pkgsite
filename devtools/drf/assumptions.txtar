@@ -12,28 +12,32 @@ types say (see below).
 
 The file is a txtar archive. Each section is named for an import path and holds
 a Go file with declarations copied from that package, without their bodies.
-The directives mean the same as they do elsewhere. shared.md, in this directory,
-gives the rule for //drf:shared. For a function listed here, it means that the
-function doesn't write to memory reached through the argument, and that nothing
-reads the argument after the function returns, except through a result or *p that
-is also marked shared.
 
-//drf:local p means that the function doesn't keep p, return it, or use it in
+The directives mean the same as they do in Go code, but here they are written
+without the drf: prefix: //local p in this file is //drf:local p in Go code.
+An ordinary comment has a space after the slashes.
+
+shared.md, in this directory, gives the rule for //shared. For a function listed
+here, it means that the function doesn't write to memory reached through the
+argument, and that nothing reads the argument after the function returns, except
+through a result or *p that is also marked shared.
+
+//local p means that the function doesn't keep p, return it, or use it in
 another goroutine.
 
-//drf:contended p means that the function may be called while other goroutines
+//contended p means that the function may be called while other goroutines
 use p: whatever it reads through p is protected by a mutex or an atomic, or was
 written before p was handed out.
 
-//drf:readonly p means that the function doesn't change anything reached through
+//readonly p means that the function doesn't change anything reached through
 p, not even atomics or data that a mutex protects. It doesn't lock a mutex reached
 through p either. Readonly implies local, unless the directive also says global.
 
-//drf:assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
+//assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
-//drf:local @ret <-> p says that only about locality: the result is local if and only
+//local @ret <-> p says that only about locality: the result is local if and only
 if p is. It fits a result that holds p but has state of its own. It is short for
-//drf:assert locality(p) == locality(@ret).
+//assert locality(p) == locality(@ret).
 
 A directive above a type, with no name, sets the default for every value of that
 type. The type error is frozen, so every function here is assumed to return frozen
@@ -69,11 +73,11 @@ package builtin
 // frozen. An error may refer to a package-level variable or to another error, and
 // other goroutines may have those too.
 //
-//drf:frozen
+//frozen
 type error interface {
 	// Calling Error doesn't change an error.
 	//
-	//drf:readonly @recv
+	//readonly @recv
 	Error() string
 }
 
@@ -83,7 +87,7 @@ package context
 // The documentation says that several goroutines may call the methods of a Context at
 // once. So a type that implements Context must allow that too.
 //
-//drf:contended
+//contended
 type Context interface {
 	Deadline() (deadline time.Time, ok bool)
 
@@ -92,16 +96,16 @@ type Context interface {
 	// Err returns Canceled or DeadlineExceeded.
 	Err() error
 
-	//drf:frozen @ret
+	//frozen @ret
 	Value(key any) any
 }
 
-//drf:frozen
+//frozen
 var Canceled error
 
 // Any goroutine that has the context can get val from it.
 //
-//drf:frozen val
+//frozen val
 func WithValue(parent Context, key, val any) Context
 
 -- encoding/json --
@@ -111,60 +115,60 @@ package json
 // is one exception: formatting a time.Time in the local zone loads that zone the first
 // time, under a sync.Once.
 //
-//drf:readonly v
-//drf:unique @ret0
+//readonly v
+//unique @ret0
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
 // UnmarshalJSON method that it calls must copy too, as its documentation says.
 //
-//drf:readonly data
-//drf:local unique v
+//readonly data
+//local unique v
 func Unmarshal(data []byte, v any) error
 
 // The result refers to w. It has its own state, so it is writable.
 //
-//drf:local @ret <-> w
+//local @ret <-> w
 func NewEncoder(w io.Writer) *Encoder
 
-//drf:local enc
+//local enc
 func (enc *Encoder) SetIndent(prefix, indent string)
 
-//drf:local enc
-//drf:readonly v
+//local enc
+//readonly v
 func (enc *Encoder) Encode(v any) error
 
-//drf:local @ret <-> r
+//local @ret <-> r
 func NewDecoder(r io.Reader) *Decoder
 
 // Decode stores only new data in v, like Unmarshal.
 //
-//drf:local dec
-//drf:local unique v
+//local dec
+//local unique v
 func (dec *Decoder) Decode(v any) error
 
 // Marshal copies the result of MarshalJSON.
 type Marshaler interface {
-	//drf:readonly @ret0
+	//readonly @ret0
 	MarshalJSON() ([]byte, error)
 }
 
 // The documentation says that UnmarshalJSON must copy the data to keep it.
 type Unmarshaler interface {
-	//drf:readonly @arg
+	//readonly @arg
 	UnmarshalJSON([]byte) error
 }
 
 -- encoding/xml --
 package xml
 
-//drf:local @ret <-> r
+//local @ret <-> r
 func NewDecoder(r io.Reader) *Decoder
 
 // The bytes in a token can belong to d, which reuses them.
 //
-//drf:local d
-//drf:readonly @ret0
+//local d
+//readonly @ret0
 func (d *Decoder) Token() (Token, error)
 
 -- bytes --
@@ -173,8 +177,8 @@ package bytes
 // The result refers to b, but its methods only read b. The result itself can change,
 // because it has a position. So only its locality comes from b.
 //
-//drf:readonly b
-//drf:local @ret <-> b
+//readonly b
+//local @ret <-> b
 func NewReader(b []byte) *Reader
 
 -- io --
@@ -183,13 +187,13 @@ package io
 // Functions here that mark a Reader or Writer as local call its Read or Write method.
 // They assume that the method doesn't keep its receiver.
 
-//drf:frozen
+//frozen
 var EOF error
 
 type Writer interface {
 	// The documentation says that Write must not modify p or keep it.
 	//
-	//drf:readonly p
+	//readonly p
 	Write(p []byte) (n int, err error)
 }
 
@@ -198,93 +202,93 @@ package http
 
 // Nothing in this repo assigns to DefaultClient or its fields.
 //
-//drf:frozen
+//frozen
 var DefaultClient *Client
 
 // The documentation says that a Client is safe for concurrent use.
 //
-//drf:shared c
+//shared c
 func (c *Client) Do(req *Request) (*Response, error)
 
 // A server calls a Handler from many goroutines at once. So a Handler can't change
 // itself, except for data that it protects.
 //
-//drf:frozen
+//frozen
 type Handler interface {
 	ServeHTTP(ResponseWriter, *Request)
 }
 
-//drf:local w
+//local w
 func Error(w ResponseWriter, error string, code int)
 
-//drf:local : w r
+//local : w r
 func NotFound(w ResponseWriter, r *Request)
 
 -- regexp --
 package regexp
 
-//drf:readonly re
-//drf:unique @ret
+//readonly re
+//unique @ret
 func (re *Regexp) FindStringSubmatch(s string) []string
 
-//drf:readonly re
+//readonly re
 func (re *Regexp) MatchString(s string) bool
 
-//drf:readonly re
+//readonly re
 func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
 
 // A Regexp doesn't change once it is compiled. (Longest changes it, but this repo
 // doesn't call that.)
 //
-//drf:unique @ret
+//unique @ret
 func MustCompile(str string) *Regexp
 
 // The result refers to b.
 //
-//drf:readonly : re b
-//drf:assert mode(b) == mode(@ret)
+//readonly : re b
+//assert mode(b) == mode(@ret)
 func (re *Regexp) FindSubmatch(b []byte) [][]byte
 
-//drf:readonly : re b
-//drf:assert mode(b) == mode(@ret)
+//readonly : re b
+//assert mode(b) == mode(@ret)
 func (re *Regexp) FindAllSubmatch(b []byte, n int) [][][]byte
 
-//drf:readonly : re b
-//drf:unique m
+//readonly : re b
+//unique m
 func (re *Regexp) FindIndex(b []byte) (m []int)
 
-//drf:readonly re
-//drf:unique @ret
+//readonly re
+//unique @ret
 func (re *Regexp) FindStringSubmatchIndex(s string) []int
 
-//drf:readonly re
-//drf:unique @ret
+//readonly re
+//unique @ret
 func (re *Regexp) FindAllString(s string, n int) []string
 
-//drf:readonly re
+//readonly re
 func (re *Regexp) FindString(s string) string
 
-//drf:readonly re
+//readonly re
 func (re *Regexp) ReplaceAllString(src, repl string) string
 
 // The documentation says that the caller must not modify the result.
 //
-//drf:readonly re
-//drf:frozen @ret
+//readonly re
+//frozen @ret
 func (re *Regexp) SubexpNames() []string
 
 -- slices --
 package slices
 
-//drf:readonly s
+//readonly s
 func Contains[S ~[]E, E comparable](s S, v E) bool
 
-//drf:readonly : s f.@arg
-//drf:local f
+//readonly : s f.@arg
+//local f
 func ContainsFunc[S ~[]E, E any](s S, f func(E) bool) bool
 
-//drf:readonly : s f.@arg
-//drf:local f
+//readonly : s f.@arg
+//local f
 func IndexFunc[S ~[]E, E any](s S, f func(E) bool) int
 
 -- sort --
@@ -292,50 +296,50 @@ package sort
 
 // Slice and SliceStable write x.
 
-//drf:local : x less
+//local : x less
 func Slice(x any, less func(i, j int) bool)
 
-//drf:local : x less
+//local : x less
 func SliceStable(x any, less func(i, j int) bool)
 
 -- strings --
 package strings
 
-//drf:readonly elems
+//readonly elems
 func Join(elems []string, sep string) string
 
 // A Replacer builds its tables on first use, under a sync.Once.
 //
-//drf:local contended r
+//local contended r
 func (r *Replacer) Replace(s string) string
 
-//drf:local b
+//local b
 func (b *Builder) WriteString(s string) (int, error)
 
 -- sync --
 package sync
 
-//drf:local contended m
+//local contended m
 func (m *Mutex) Lock()
 
-//drf:local contended m
+//local contended m
 func (m *Mutex) Unlock()
 
 // Do calls f at most once, before it returns and in the same goroutine. If another
 // goroutine is already running f, Do waits for it.
 //
-//drf:local contended o
-//drf:local once f
+//local contended o
+//local once f
 func (o *Once) Do(f func())
 
 // Every key and value that this repo stores in a Map is frozen.
 
-//drf:local contended m
-//drf:frozen value
+//local contended m
+//frozen value
 func (m *Map) Load(key any) (value any, ok bool)
 
-//drf:local contended m
-//drf:frozen : key value actual
+//local contended m
+//frozen : key value actual
 func (m *Map) LoadOrStore(key, value any) (actual any, loaded bool)
 
 -- time --
@@ -343,18 +347,18 @@ package time
 
 // Since reads only the numbers in t, not the Location it refers to.
 //
-//drf:readonly contended t
+//readonly contended t
 func Since(t Time) Duration
 
 // Equal also reads only the numbers.
 //
-//drf:readonly contended : t u
+//readonly contended : t u
 func (t Time) Equal(u Time) bool
 
-//drf:readonly contended : t u
+//readonly contended : t u
 func (t Time) After(u Time) bool
 
-//drf:unique @ret
+//unique @ret
 func NewTicker(d Duration) *Ticker
 
 -- errors --
@@ -363,29 +367,29 @@ package errors
 // As sets *target to err or to an error that err wraps, so *target is
 // frozen afterward.
 //
-//drf:frozen *target
+//frozen *target
 func As(err error, target any) bool
 
 -- fmt --
 package fmt
 
-//drf:local w
-//drf:readonly a
+//local w
+//readonly a
 func Fprint(w io.Writer, a ...any) (n int, err error)
 
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
 // frozen. It only reads the others.
 
-//drf:readonly a
+//readonly a
 func Sprint(a ...any) string
 
-//drf:readonly a
+//readonly a
 func Sprintf(format string, a ...any) string
 
 -- log --
 package log
 
-//drf:readonly v
+//readonly v
 func Printf(format string, v ...any)
 
 -- database/sql --
@@ -403,119 +407,119 @@ package sql
 // and QueryRowContext, here and in the driver package, because the Rows keeps them.
 // It can't cause a race, since nothing reads them again.
 
-//drf:contended db
-//drf:readonly args
+//contended db
+//readonly args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//drf:contended db
-//drf:readonly args
+//contended db
+//readonly args
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-//drf:contended db
-//drf:readonly args
+//contended db
+//readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//drf:contended db
+//contended db
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
-//drf:contended tx
-//drf:readonly args
+//contended tx
+//readonly args
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//drf:contended tx
-//drf:readonly args
+//contended tx
+//readonly args
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
-//drf:contended tx
-//drf:readonly args
+//contended tx
+//readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//drf:contended tx
+//contended tx
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
-//drf:contended db
+//contended db
 func (db *DB) Ping() error
 
-//drf:contended db
+//contended db
 func (db *DB) PingContext(ctx context.Context) error
 
-//drf:contended db
+//contended db
 func (db *DB) Close() error
 
-//drf:contended db
+//contended db
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
-//drf:contended db
+//contended db
 func (db *DB) SetMaxOpenConns(n int)
 
-//drf:contended db
+//contended db
 func (db *DB) SetMaxIdleConns(n int)
 
-//drf:contended db
+//contended db
 func (db *DB) SetConnMaxLifetime(d time.Duration)
 
-//drf:contended db
+//contended db
 func (db *DB) SetConnMaxIdleTime(d time.Duration)
 
 // The driver is the one given to Register.
 //
-//drf:contended db
-//drf:frozen @ret
+//contended db
+//frozen @ret
 func (db *DB) Driver() driver.Driver
 
-//drf:contended tx
+//contended tx
 func (tx *Tx) Commit() error
 
-//drf:contended tx
+//contended tx
 func (tx *Tx) Rollback() error
 
-//drf:contended c
+//contended c
 func (c *Conn) Close() error
 
-//drf:contended c
-//drf:readonly opts
+//contended c
+//readonly opts
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
 // Raw calls f once, before it returns and in the same goroutine, and doesn't keep
 // it. The documentation says that f must not keep driverConn. Raw doesn't keep c either,
 // and driverConn is part of c.
 //
-//drf:local contended c
-//drf:local once f
-//drf:local f.driverConn
+//local contended c
+//local once f
+//local f.driverConn
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
-//drf:contended s
-//drf:readonly args
+//contended s
+//readonly args
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 
-//drf:contended s
-//drf:readonly args
+//contended s
+//readonly args
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
-//drf:contended s
+//contended s
 func (s *Stmt) Close() error
 
 // Scan writes what dest points to, and copies what it stores there. The exception
 // is a dest of type *RawBytes, which gets memory that belongs to rs. This repo
 // doesn't use RawBytes.
 //
-//drf:local : rs dest
+//local : rs dest
 func (rs *Rows) Scan(dest ...any) error
 
-//drf:local : ns value
+//local : ns value
 func (ns *NullString) Scan(value any) error
 
 type Scanner interface {
 	// The documentation says that Scan must copy a []byte in order to keep it.
 	//
-	//drf:local : @recv src
+	//local : @recv src
 	Scan(src any) error
 }
 
 // Any goroutine may open a connection with the driver.
 //
-//drf:frozen driver
+//frozen driver
 func Register(name string, driver driver.Driver)
 
 -- database/sql/driver --
@@ -527,30 +531,30 @@ type Driver interface {
 	// Opening a connection may lock a mutex in the driver, as pgx's driver does. So
 	// the driver isn't readonly.
 	//
-	//drf:shared @recv
+	//shared @recv
 	Open(name string) (Conn, error)
 }
 
 type Valuer interface {
-	//drf:readonly : @recv @ret0
+	//readonly : @recv @ret0
 	Value() (Value, error)
 }
 
 type ExecerContext interface {
-	//drf:readonly args
+	//readonly args
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
-	//drf:readonly args
+	//readonly args
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
 }
 
 -- net/url --
 package url
 
-//drf:readonly u
-//drf:unique @ret
+//readonly u
+//unique @ret
 func (u *URL) JoinPath(elem ...string) *URL
 
 -- os/exec --
@@ -558,14 +562,14 @@ package exec
 
 // Only strings are kept.
 //
-//drf:readonly arg
-//drf:unique @ret
+//readonly arg
+//unique @ret
 func Command(name string, arg ...string) *Cmd
 
 // Start starts goroutines only to copy data to or from Stdin, Stdout and Stderr when
 // they aren't files. This repo's browser package leaves them nil.
 //
-//drf:local c
+//local c
 func (c *Cmd) Start() error
 
 -- reflect --
@@ -573,66 +577,66 @@ package reflect
 
 // A Type never changes, and there is one for each type in the program.
 //
-//drf:global frozen
+//global frozen
 type Type interface {
 	Elem() Type
 }
 
 // TypeOf looks only at the type of i.
 //
-//drf:readonly i
+//readonly i
 func TypeOf(i any) Type
 
 // A Value refers to what it was made from, and so do the Values and interfaces that
 // its methods return. Methods that follow a pointer read it. Kind doesn't.
 
-//drf:assert mode(i) == mode(@ret)
+//assert mode(i) == mode(@ret)
 func ValueOf(i any) Value
 
-//drf:readonly v
-//drf:assert mode(v) == mode(@ret)
+//readonly v
+//assert mode(v) == mode(@ret)
 func (v Value) Elem() Value
 
-//drf:readonly v
-//drf:assert mode(v) == mode(@ret)
+//readonly v
+//assert mode(v) == mode(@ret)
 func (v Value) Field(i int) Value
 
-//drf:readonly v
-//drf:assert mode(v) == mode(@ret)
+//readonly v
+//assert mode(v) == mode(@ret)
 func (v Value) Addr() Value
 
-//drf:readonly v
-//drf:assert mode(v) == mode(i)
+//readonly v
+//assert mode(v) == mode(i)
 func (v Value) Interface() (i any)
 
-//drf:readonly v
+//readonly v
 func (v Value) IsNil() bool
 
-//drf:readonly v
+//readonly v
 func (v Value) Kind() Kind
 
 -- encoding/binary --
 package binary
 
-//drf:readonly b
+//readonly b
 func (littleEndian) Uint32(b []byte) uint32
 
-//drf:readonly b
+//readonly b
 func (littleEndian) Uint64(b []byte) uint64
 
 -- encoding/base64 --
 package base64
 
-//drf:frozen
+//frozen
 var StdEncoding *Encoding
 
-//drf:readonly : enc src
+//readonly : enc src
 func (enc *Encoding) EncodeToString(src []byte) string
 
 -- io/fs --
 package fs
 
-//drf:frozen
+//frozen
 var (
 	ErrInvalid  error
 	ErrNotExist error
@@ -642,14 +646,14 @@ type FS interface {
 	// Several goroutines may use an FS at once. The documentation doesn't say so, but
 	// net/http depends on it.
 	//
-	//drf:shared @recv
+	//shared @recv
 	Open(name string) (File, error)
 }
 
 // WalkDir calls fn before it returns, in the same goroutine.
 //
-//drf:local shared fsys
-//drf:local fn
+//local shared fsys
+//local fn
 func WalkDir(fsys FS, root string, fn WalkDirFunc) error
 
 -- testing --
@@ -659,11 +663,11 @@ package testing
 // except for a few, such as SkipNow, which must be called from the goroutine that
 // runs the test. No mode can say that.
 //
-//drf:contended
+//contended
 type TB interface {
 	Helper()
 
-	//drf:readonly args
+	//readonly args
 	Skipf(format string, args ...any)
 }
 
@@ -672,27 +676,27 @@ package template
 
 // Several goroutines may execute a parsed template at once.
 //
-//drf:local shared : t data
-//drf:local wr
+//local shared : t data
+//local wr
 func (t *Template) Execute(wr io.Writer, data any) error
 
 -- contrib.go.opencensus.io/integrations/ocsql --
 package ocsql
 
-//drf:shared options
+//shared options
 func WrapConn(c driver.Conn, options ...TraceOption) driver.Conn
 
 -- github.com/golang-migrate/migrate/v4 --
 package migrate
 
-//drf:frozen
+//frozen
 var ErrNoChange error
 
 -- github.com/jackc/pgx/v5 --
 package pgx
 
-//drf:local c
-//drf:readonly arguments
+//local c
+//readonly arguments
 func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 
 // CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
@@ -700,9 +704,9 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 // it is safe: CopyFrom waits for the goroutine before it returns, and the two
 // goroutines use different parts of c.
 //
-//drf:local c
-//drf:readonly : tableName columnNames
-//drf:unique rowSrc
+//local c
+//readonly : tableName columnNames
+//unique rowSrc
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 
 -- github.com/jackc/pgx/v5/stdlib --
@@ -710,8 +714,8 @@ package stdlib
 
 // The result is part of c.
 //
-//drf:readonly c
-//drf:assert mode(c) == mode(@ret)
+//readonly c
+//assert mode(c) == mode(@ret)
 func (c *Conn) Conn() *pgx.Conn
 
 -- github.com/lib/pq --
@@ -720,7 +724,7 @@ package pq
 // The result refers to a. BulkUpdate only reads it, but StructScanner's callers write
 // to it.
 //
-//drf:assert mode(a) == mode(@ret)
+//assert mode(a) == mode(@ret)
 func Array(a any) interface {
 	driver.Valuer
 	sql.Scanner
@@ -731,7 +735,7 @@ package errorreporting
 
 // Report copies what it needs from e into a request before it returns.
 //
-//drf:readonly e
+//readonly e
 func (c *Client) Report(e Entry)
 
 -- cloud.google.com/go/logging --
@@ -741,7 +745,7 @@ package logging
 type Entry struct {
 	// Log keeps the map, and another goroutine reads it later.
 	//
-	//drf:global frozen
+	//global frozen
 	Labels map[string]string
 }
 
@@ -751,60 +755,60 @@ type Entry struct {
 // another goroutine reads it later, so it must be global and frozen. Nothing in this
 // repo logs those types.
 //
-//drf:readonly e
+//readonly e
 func (l *Logger) Log(e Entry)
 
 -- cloud.google.com/go/storage --
 package storage
 
-//drf:frozen
+//frozen
 var ErrObjectNotExist error
 
 // The results of Bucket, Object and Objects refer to the Client. They have their own
 // state, which can change, so only their locality comes from the receiver.
 //
-//drf:shared c
-//drf:local @ret <-> c
+//shared c
+//local @ret <-> c
 func (c *Client) Bucket(name string) *BucketHandle
 
-//drf:shared b
-//drf:local @ret <-> b
+//shared b
+//local @ret <-> b
 func (b *BucketHandle) Object(name string) *ObjectHandle
 
-//drf:shared b
-//drf:local @ret <-> b
+//shared b
+//local @ret <-> b
 func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 
 // Close isn't marked, because it sets fields of c, which its buckets read.
 
 type ObjectAttrs struct {
-	//drf:global frozen
+	//global frozen
 	Updated time.Time
 }
 
 type ReaderObjectAttrs struct {
-	//drf:global frozen
+	//global frozen
 	LastModified time.Time
 }
 
 -- golang.org/x/net/html --
 package html
 
-//drf:local r
-//drf:unique @ret0
+//local r
+//unique @ret0
 func Parse(r io.Reader) (*Node, error)
 
 // context is only read.
 //
-//drf:local r
-//drf:readonly context
-//drf:unique @ret0
+//local r
+//readonly context
+//unique @ret0
 func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
 
 -- google.golang.org/api/iterator --
 package iterator
 
-//drf:frozen
+//frozen
 var Done error
 
 -- github.com/google/safehtml/template --
@@ -813,10 +817,10 @@ package template
 // Execute reads data. A template can also call methods of data, and those must
 // not modify it. The error templates in this repo call none.
 //
-//drf:shared data
+//shared data
 func (t *Template) Execute(wr io.Writer, data interface{}) error
 
 // Funcs stores the functions in funcMap, but not the map.
 //
-//drf:frozen funcMap
+//frozen funcMap
 func (t *Template) Funcs(funcMap FuncMap) *Template
