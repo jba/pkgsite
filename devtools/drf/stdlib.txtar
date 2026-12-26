@@ -36,9 +36,10 @@ package builtin
 
 // Nothing writes to an error once it is an error, so a value of type error is frozen by
 // default. An error may refer to a package-level variable or to another error, and
-// other goroutines may have those too.
+// other goroutines may have those too. It is also global by default, because errors
+// usually outlive the function that makes them. So an error can't hold a local value.
 //
-//default frozen
+//default global frozen
 type error interface {
 	// Calling Error doesn't change an error. Shared means that an error that isn't frozen
 	// has the method too.
@@ -68,21 +69,22 @@ type FileInfoNames interface {
 //local @ret <-> h
 func (h *Header) FileInfo() fs.FileInfo
 
-//local @ret1 <-> tr
+//local tr
 func (tr *Reader) Next() (*Header, error)
 
-//local b
-//local @ret1 <-> tr
+//local : tr b
 func (tr *Reader) Read(b []byte) (int, error)
 
-//local @ret <-> tw
+//local fsys
+func (tw *Writer) AddFS(fsys fs.FS) error
+
+//local tw
 func (tw *Writer) Close() error
 
-//local @ret <-> tw
+//local tw
 func (tw *Writer) Flush() error
 
-//local b
-//local @ret1 <-> tw
+//local : tw b
 func (tw *Writer) Write(b []byte) (int, error)
 
 -- archive/zip --
@@ -101,11 +103,10 @@ func FileInfoHeader(fi fs.FileInfo) (*FileHeader, error)
 //local @ret <-> w
 func NewWriter(w io.Writer) *Writer
 
-//local @ret1 <-> f
+//local f
 func (f *File) DataOffset() (offset int64, err error)
 
 //local @ret0 <-> f
-//local @ret1 <-> f
 func (f *File) OpenRaw() (io.Reader, error)
 
 //local @ret <-> h
@@ -129,7 +130,10 @@ func (rc *ReadCloser) Close() error
 //local r
 func (r *Reader) RegisterDecompressor(method uint16, dcomp Decompressor)
 
-//local @ret <-> w
+//local fsys
+func (w *Writer) AddFS(fsys fs.FS) error
+
+//local w
 func (w *Writer) Flush() error
 
 //local w
@@ -180,35 +184,31 @@ func ScanWords(data []byte, atEOF bool) (advance int, token []byte, err error)
 //local b
 func (b *Reader) Buffered() int
 
-//local @ret1 <-> b
+//local b
 func (b *Reader) Discard(n int) (discarded int, err error)
 
 //local @ret0 <-> b
-//local @ret1 <-> b
 func (b *Reader) Peek(n int) ([]byte, error)
 
-//local p
-//local @ret1 <-> b
+//local : b p
 func (b *Reader) Read(p []byte) (n int, err error)
 
-//local @ret1 <-> b
+//local b
 func (b *Reader) ReadByte() (byte, error)
 
-//local @ret1 <-> b
+//local b
 func (b *Reader) ReadBytes(delim byte) ([]byte, error)
 
 //local @ret0 <-> b
-//local @ret2 <-> b
 func (b *Reader) ReadLine() (line []byte, isPrefix bool, err error)
 
-//local @ret2 <-> b
+//local b
 func (b *Reader) ReadRune() (r rune, size int, err error)
 
 //local @ret0 <-> b
-//local @ret1 <-> b
 func (b *Reader) ReadSlice(delim byte) (line []byte, err error)
 
-//local @ret1 <-> b
+//local b
 func (b *Reader) ReadString(delim byte) (string, error)
 
 //local b
@@ -223,8 +223,7 @@ func (b *Reader) UnreadByte() error
 //local b
 func (b *Reader) UnreadRune() error
 
-//local @ret1 <-> b
-//local @ret1 <-> w
+//local : b w
 func (b *Reader) WriteTo(w io.Writer) (n int64, err error)
 
 //local s
@@ -233,7 +232,7 @@ func (s *Scanner) Buffer(buf []byte, max int)
 //local @ret <-> s
 func (s *Scanner) Bytes() []byte
 
-//local @ret <-> s
+//local s
 func (s *Scanner) Err() error
 
 //local s
@@ -251,10 +250,10 @@ func (b *Writer) AvailableBuffer() []byte
 //local b
 func (b *Writer) Buffered() int
 
-//local @ret <-> b
+//local b
 func (b *Writer) Flush() error
 
-//local @ret1 <-> b
+//local : b r
 func (b *Writer) ReadFrom(r io.Reader) (n int64, err error)
 
 //local b
@@ -263,17 +262,16 @@ func (b *Writer) Reset(w io.Writer)
 //local b
 func (b *Writer) Size() int
 
-//local p
-//local @ret1 <-> b
+//local : b p
 func (b *Writer) Write(p []byte) (nn int, err error)
 
-//local @ret <-> b
+//local b
 func (b *Writer) WriteByte(c byte) error
 
-//local @ret1 <-> b
+//local b
 func (b *Writer) WriteRune(r rune) (size int, err error)
 
-//local @ret1 <-> b
+//local b
 func (b *Writer) WriteString(s string) (int, error)
 
 -- bytes --
@@ -508,8 +506,7 @@ func (b *Buffer) ReadByte() (byte, error)
 //local b
 func (b *Buffer) ReadBytes(delim byte) (line []byte, err error)
 
-//local b
-//local @ret1 <-> r
+//local : b r
 func (b *Buffer) ReadFrom(r io.Reader) (n int64, err error)
 
 //local b
@@ -545,8 +542,7 @@ func (b *Buffer) WriteRune(r rune) (n int, err error)
 //local b
 func (b *Buffer) WriteString(s string) (n int, err error)
 
-//local b
-//local @ret1 <-> w
+//local : b w
 func (b *Buffer) WriteTo(w io.Writer) (n int64, err error)
 
 //local r
@@ -579,8 +575,7 @@ func (r *Reader) UnreadByte() error
 //local r
 func (r *Reader) UnreadRune() error
 
-//local r
-//local @ret1 <-> w
+//local : r w
 func (r *Reader) WriteTo(w io.Writer) (n int64, err error)
 
 -- cmp --
@@ -678,23 +673,22 @@ func (z *Reader) Read(p []byte) (n int, err error)
 
 // Written by drfinfer from the code.
 
-//local @ret <-> z
+//local z
 func (z *Reader) Close() error
 
 //local z
 func (z *Reader) Multistream(ok bool)
 
-//local @ret <-> z
+//local z
 func (z *Reader) Reset(r io.Reader) error
 
-//local @ret <-> z
+//local z
 func (z *Writer) Close() error
 
 //local z
 func (z *Writer) Reset(w io.Writer)
 
-//local p
-//local @ret1 <-> z
+//local : z p
 func (z *Writer) Write(p []byte) (int, error)
 
 -- compress/lzw --
@@ -717,8 +711,7 @@ func NewReader(r io.Reader, order Order, litWidth int) io.ReadCloser
 //local r
 func (r *Reader) Close() error
 
-//local b
-//local @ret1 <-> r
+//local : r b
 func (r *Reader) Read(b []byte) (int, error)
 
 //local r
@@ -880,7 +873,7 @@ func WithValue(parent Context, key, val any) Context
 
 // Written by drfinfer from the code.
 
-//local @ret <-> c
+//local c
 func Cause(c Context) error
 
 //local @ret <-> parent
@@ -891,8 +884,7 @@ package crypto
 
 // Written by drfinfer from the code.
 
-//local : signer msg opts
-//local @ret1 <-> rand
+//local : signer rand msg opts
 func SignMessage(signer Signer, rand io.Reader, msg []byte, opts SignerOpts) (signature []byte, err error)
 
 type Decapsulator interface {
@@ -905,8 +897,7 @@ type Decapsulator interface {
 type Decrypter interface {
 	//local @ret <-> @recv
 	Public() PublicKey
-	//local : @recv msg opts
-	//local @ret1 <-> rand
+	//local : @recv rand msg opts
 	Decrypt(rand io.Reader, msg []byte, opts DecrypterOpts) (plaintext []byte, err error)
 }
 
@@ -925,8 +916,7 @@ type MessageSigner interface {
 type Signer interface {
 	//local @ret <-> @recv
 	Public() PublicKey
-	//local : @recv digest opts
-	//local @ret1 <-> rand
+	//local : @recv rand digest opts
 	Sign(rand io.Reader, digest []byte, opts SignerOpts) (signature []byte, err error)
 }
 
@@ -1018,15 +1008,13 @@ type Stream interface {
 	XORKeyStream(dst, src []byte)
 }
 
-//local dst
-//local @ret1 <-> r
+//local : r dst
 func (r StreamReader) Read(dst []byte) (n int, err error)
 
-//local @ret <-> w
+//local w
 func (w StreamWriter) Close() error
 
-//local src
-//local @ret1 <-> w
+//local : w src
 func (w StreamWriter) Write(src []byte) (n int, err error)
 
 -- crypto/des --
@@ -1045,16 +1033,13 @@ package dsa
 
 // Written by drfinfer from the code.
 
-//local priv
-//local @ret <-> rand
+//local : priv rand
 func GenerateKey(priv *PrivateKey, rand io.Reader) error
 
-//local params
-//local @ret <-> rand
+//local : params rand
 func GenerateParameters(params *Parameters, rand io.Reader, sizes ParameterSizes) error
 
-//local : priv hash
-//local @ret2 <-> random
+//local : random priv hash
 func Sign(random io.Reader, priv *PrivateKey, hash []byte) (r, s *big.Int, err error)
 
 //local : pub hash r s
@@ -1132,6 +1117,7 @@ package ecdsa
 
 // Written by drfinfer from the code.
 
+//local r
 //local @ret0 <-> c
 func GenerateKey(c elliptic.Curve, r io.Reader) (*PrivateKey, error)
 
@@ -1143,12 +1129,10 @@ func ParseRawPrivateKey(curve elliptic.Curve, data []byte) (*PrivateKey, error)
 //local @ret0 <-> curve
 func ParseUncompressedPublicKey(curve elliptic.Curve, data []byte) (*PublicKey, error)
 
-//local : priv hash
-//local @ret2 <-> rand
+//local : rand priv hash
 func Sign(rand io.Reader, priv *PrivateKey, hash []byte) (r, s *big.Int, err error)
 
-//local : priv hash
-//local @ret1 <-> r
+//local : r priv hash
 func SignASN1(r io.Reader, priv *PrivateKey, hash []byte) ([]byte, error)
 
 //local : pub hash r s
@@ -1169,8 +1153,7 @@ func (priv *PrivateKey) Equal(x crypto.PrivateKey) bool
 //local @ret <-> priv
 func (priv *PrivateKey) Public() crypto.PublicKey
 
-//local : priv digest opts
-//local @ret1 <-> random
+//local : priv random digest opts
 func (priv *PrivateKey) Sign(random io.Reader, digest []byte, opts crypto.SignerOpts) ([]byte, error)
 
 //local pub
@@ -1187,7 +1170,7 @@ package ed25519
 
 // Written by drfinfer from the code.
 
-//local @ret2 <-> random
+//local random
 func GenerateKey(random io.Reader) (PublicKey, PrivateKey, error)
 
 //local seed
@@ -1225,8 +1208,7 @@ package elliptic
 
 // Written by drfinfer from the code.
 
-//local curve
-//local @ret3 <-> rand
+//local : curve rand
 func GenerateKey(curve Curve, rand io.Reader) (priv []byte, x, y *big.Int, err error)
 
 //local : curve x y
@@ -1531,11 +1513,10 @@ package rand
 
 // Written by drfinfer from the code.
 
-//local max
-//local @ret1 <-> rand
+//local : rand max
 func Int(rand io.Reader, max *big.Int) (n *big.Int, err error)
 
-//local @ret1 <-> r
+//local r
 func Prime(r io.Reader, bits int) (*big.Int, error)
 
 //local b
@@ -1569,29 +1550,25 @@ func DecryptPKCS1v15(random io.Reader, priv *PrivateKey, ciphertext []byte) ([]b
 //local : random priv ciphertext key
 func DecryptPKCS1v15SessionKey(random io.Reader, priv *PrivateKey, ciphertext []byte, key []byte) error
 
-//local : hash pub msg label
-//local @ret1 <-> random
+//local : hash random pub msg label
 func EncryptOAEP(hash hash.Hash, random io.Reader, pub *PublicKey, msg []byte, label []byte) ([]byte, error)
 
-//local : pub msg opts
-//local @ret1 <-> random
+//local : random pub msg opts
 func EncryptOAEPWithOptions(random io.Reader, pub *PublicKey, msg []byte, opts *OAEPOptions) ([]byte, error)
 
-//local : pub msg
-//local @ret1 <-> random
+//local : random pub msg
 func EncryptPKCS1v15(random io.Reader, pub *PublicKey, msg []byte) ([]byte, error)
 
-//local @ret1 <-> random
+//local random
 func GenerateKey(random io.Reader, bits int) (*PrivateKey, error)
 
-//local @ret1 <-> random
+//local random
 func GenerateMultiPrimeKey(random io.Reader, nprimes int, bits int) (*PrivateKey, error)
 
 //local : random priv hashed
 func SignPKCS1v15(random io.Reader, priv *PrivateKey, hash crypto.Hash, hashed []byte) ([]byte, error)
 
-//local : priv digest opts
-//local @ret1 <-> random
+//local : random priv digest opts
 func SignPSS(random io.Reader, priv *PrivateKey, hash crypto.Hash, digest []byte, opts *PSSOptions) ([]byte, error)
 
 //local : pub hashed sig
@@ -1603,8 +1580,7 @@ func VerifyPSS(pub *PublicKey, hash crypto.Hash, digest []byte, sig []byte, opts
 //local opts
 func (opts *PSSOptions) HashFunc() crypto.Hash
 
-//local : priv ciphertext opts
-//local @ret1 <-> rand
+//local : priv rand ciphertext opts
 func (priv *PrivateKey) Decrypt(rand io.Reader, ciphertext []byte, opts crypto.DecrypterOpts) (plaintext []byte, err error)
 
 //local : priv x
@@ -1616,8 +1592,7 @@ func (priv *PrivateKey) Precompute()
 //local @ret <-> priv
 func (priv *PrivateKey) Public() crypto.PublicKey
 
-//local : priv digest opts
-//local @ret1 <-> rand
+//local : priv rand digest opts
 func (priv *PrivateKey) Sign(rand io.Reader, digest []byte, opts crypto.SignerOpts) ([]byte, error)
 
 //local priv
@@ -1803,7 +1778,7 @@ func (cri *CertificateRequestInfo) SupportsCertificate(c *Certificate) error
 //local e
 func (e *CertificateVerificationError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *CertificateVerificationError) Unwrap() error
 
 //local @ret <-> c
@@ -1822,8 +1797,7 @@ func (c *Config) Clone() *Config
 //local : c identity cs
 func (c *Config) DecryptTicket(identity []byte, cs ConnectionState) (*SessionState, error)
 
-//local : cs ss
-//local @ret1 <-> c
+//local : c cs ss
 func (c *Config) EncryptTicket(cs ConnectionState, ss *SessionState) ([]byte, error)
 
 //local : c keys
@@ -1847,9 +1821,6 @@ func (c *Conn) Read(b []byte) (int, error)
 //local @ret <-> c
 func (c *Conn) RemoteAddr() net.Addr
 
-//local @ret <-> c
-func (c *Conn) VerifyHostname(host string) error
-
 //local b
 func (c *Conn) Write(b []byte) (int, error)
 
@@ -1859,7 +1830,7 @@ func (cs *ConnectionState) ExportKeyingMaterial(label string, context []byte, le
 //local e
 func (e *ECHRejectionError) Error() string
 
-//local @ret <-> q
+//local q
 func (q *QUICConn) Close() error
 
 //local @ret <-> q
@@ -1898,14 +1869,13 @@ func (nc *nameConstraintsSet[T, V]) search(s V, cmp func(T, V) int, match func(T
 
 // Written by drfinfer from the code.
 
-//local @ret1 <-> rand
+//local rand
 func CreateCertificate(rand io.Reader, template, parent *Certificate, pub, priv any) ([]byte, error)
 
-//local @ret1 <-> rand
+//local rand
 func CreateCertificateRequest(rand io.Reader, template *CertificateRequest, priv any) (csr []byte, err error)
 
-//local priv
-//local @ret1 <-> rand
+//local : rand priv
 func CreateRevocationList(rand io.Reader, template *RevocationList, issuer *Certificate, priv crypto.Signer) ([]byte, error)
 
 //local : b password
@@ -1947,15 +1917,11 @@ func (c *Certificate) CheckSignature(algo SignatureAlgorithm, signed, signature 
 //local parent
 func (c *Certificate) CheckSignatureFrom(parent *Certificate) error
 
-//local priv
-//local @ret1 <-> rand
+//local : rand priv
 func (c *Certificate) CreateCRL(rand io.Reader, priv any, revokedCerts []pkix.RevokedCertificate, now, expiry time.Time) (crlBytes []byte, err error)
 
 //local : c other
 func (c *Certificate) Equal(other *Certificate) bool
-
-//local @ret <-> c
-func (c *Certificate) VerifyHostname(h string) error
 
 //local e
 func (e CertificateInvalidError) Error() string
@@ -1995,12 +1961,6 @@ func (o *OID) UnmarshalText(text []byte) error
 //local parent
 func (rl *RevocationList) CheckSignatureFrom(parent *Certificate) error
 
-//local se
-func (se SystemRootsError) Error() string
-
-//local @ret <-> se
-func (se SystemRootsError) Unwrap() error
-
 //local e
 func (e UnknownAuthorityError) Error() string
 
@@ -2030,6 +1990,7 @@ package sql
 // and QueryRowContext, here and in the driver package, because the Rows keeps them.
 // It can't cause a race, since nothing reads them again.
 
+//local ctx
 //contended db
 //readonly args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
@@ -2042,9 +2003,11 @@ func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Row
 //readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
+//local ctx
 //contended db
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
+//local ctx
 //local @ret0 <-> tx
 //contended tx
 //readonly args
@@ -2058,19 +2021,22 @@ func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Row
 //readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
+//local ctx
 //contended tx
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //contended db
 func (db *DB) Ping() error
 
+//local ctx
 //contended db
 func (db *DB) PingContext(ctx context.Context) error
 
-//local @ret <-> db
+//local db
 //contended db
 func (db *DB) Close() error
 
+//local ctx
 //contended db
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
@@ -2095,6 +2061,7 @@ func (db *DB) SetConnMaxIdleTime(d time.Duration)
 //frozen @ret
 func (db *DB) Driver() driver.Driver
 
+//local tx
 //contended tx
 func (tx *Tx) Commit() error
 
@@ -2118,6 +2085,7 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 //local f.driverConn
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
+//local ctx
 //contended s
 //readonly args
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
@@ -2126,7 +2094,7 @@ func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 //readonly args
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
-//local @ret <-> s
+//local s
 //contended s
 func (s *Stmt) Close() error
 
@@ -2157,18 +2125,16 @@ func Register(name string, driver driver.Driver)
 //local @ret0 <-> args
 func driverArgsConnLocked(ci driver.Conn, ds *driverStmt, args []any) ([]driver.NamedValue, error)
 
-//local ci
-//local @ret1 <-> ctx
+//local : ctx ci
 //local @ret0 <-> ds
 //assume local args
 func resultFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (Result, error)
 
-//local : ci ds
-//local @ret1 <-> ctx
+//local : ctx ci ds
 //assume local args
 func rowsiFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (driver.Rows, error)
 
-//local : db release
+//local : db ctx release
 //local @ret0 <-> dc
 //assume local args
 func (db *DB) execDC(ctx context.Context, dc *driverConn, release func(error), query string, args []any) (res Result, err error)
@@ -2212,12 +2178,15 @@ func (ci *ColumnType) Nullable() (nullable, ok bool)
 //local ci
 func (ci *ColumnType) ScanType() reflect.Type
 
-//local args
+//local : ctx args
 //local @ret0 <-> c
 func (c *Conn) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //local : c ctx
 func (c *Conn) PingContext(ctx context.Context) error
+
+//local ctx
+func (c *Conn) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //local args
 func (c *Conn) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
@@ -2250,19 +2219,19 @@ type Result interface {
 	RowsAffected() (int64, error)
 }
 
-//local @ret <-> r
+//local r
 func (r *Row) Err() error
 
 //local dest
 func (r *Row) Scan(dest ...any) error
 
-//local @ret1 <-> rs
+//local rs
 func (rs *Rows) ColumnTypes() ([]*ColumnType, error)
 
-//local @ret1 <-> rs
+//local rs
 func (rs *Rows) Columns() ([]string, error)
 
-//local @ret <-> rs
+//local rs
 func (rs *Rows) Err() error
 
 //local args
@@ -2287,7 +2256,7 @@ func (tx *Tx) Query(query string, args ...any) (*Rows, error)
 //local args
 func (tx *Tx) QueryRow(query string, args ...any) *Row
 
-//local @ret <-> ctx
+//local ctx
 func (tx *Tx) StmtContext(ctx context.Context, stmt *Stmt) *Stmt
 
 -- database/sql/driver --
@@ -2476,6 +2445,8 @@ type StmtQueryContext interface {
 
 type Tx interface {
 	//local @recv
+	Commit() error
+	//local @recv
 	Rollback() error
 }
 
@@ -2498,21 +2469,13 @@ package dwarf
 // Written by drfinfer from the code.
 
 //local @ret0 <-> abbrev
-//local @ret1 <-> abbrev
 //local @ret0 <-> aranges
-//local @ret1 <-> aranges
 //local @ret0 <-> frame
-//local @ret1 <-> frame
 //local @ret0 <-> info
-//local @ret1 <-> info
 //local @ret0 <-> line
-//local @ret1 <-> line
 //local @ret0 <-> pubnames
-//local @ret1 <-> pubnames
 //local @ret0 <-> ranges
-//local @ret1 <-> ranges
 //local @ret0 <-> str
-//local @ret1 <-> str
 func New(abbrev, aranges, frame, info, line, pubnames, ranges, str []byte) (*Data, error)
 
 //local t
@@ -2538,11 +2501,9 @@ func (d *Data) AddSection(name string, contents []byte) error
 
 //local cu
 //local @ret0 <-> d
-//local @ret1 <-> d
 func (d *Data) LineReader(cu *Entry) (*LineReader, error)
 
-//local @ret1 <-> d
-//local @ret1 <-> e
+//local : d e
 func (d *Data) Ranges(e *Entry) ([][2]uint64, error)
 
 //local @ret <-> d
@@ -2597,14 +2558,12 @@ func (r *Reader) AddressSize() int
 func (r *Reader) ByteOrder() binary.ByteOrder
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func (r *Reader) Next() (*Entry, error)
 
 //local r
 func (r *Reader) Seek(off Offset)
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func (r *Reader) SeekPC(pc uint64) (*Entry, error)
 
 //local r
@@ -2642,7 +2601,7 @@ package elf
 
 // Written by drfinfer from the code.
 
-//local @ret <-> f
+//local f
 func (f *File) Close() error
 
 //local @ret <-> f
@@ -2712,13 +2671,13 @@ package macho
 
 // Written by drfinfer from the code.
 
-//local @ret <-> ff
+//local ff
 func (ff *FatFile) Close() error
 
-//local @ret <-> f
+//local f
 func (f *File) Close() error
 
-//local @ret1 <-> f
+//local f
 func (f *File) DWARF() (*dwarf.Data, error)
 
 //local f
@@ -2744,13 +2703,13 @@ type Load interface {
 //local @ret <-> b
 func (b LoadBytes) Raw() []byte
 
-//local @ret1 <-> s
+//local s
 func (s *Section) Data() ([]byte, error)
 
 //local @ret <-> s
 func (s *Section) Open() io.ReadSeeker
 
-//local @ret1 <-> s
+//local s
 func (s *Segment) Data() ([]byte, error)
 
 //local @ret <-> s
@@ -2767,16 +2726,16 @@ func (sym *COFFSymbol) FullName(st StringTable) (string, error)
 //local @ret0 <-> f
 func (f *File) COFFSymbolReadSectionDefAux(idx int) (*COFFSymbolAuxFormat5, error)
 
-//local @ret <-> f
+//local f
 func (f *File) Close() error
 
-//local @ret1 <-> f
+//local f
 func (f *File) DWARF() (*dwarf.Data, error)
 
 //local f
 func (f *File) ImportedLibraries() ([]string, error)
 
-//local @ret1 <-> f
+//local f
 func (f *File) ImportedSymbols() ([]string, error)
 
 //local @ret <-> f
@@ -2785,7 +2744,7 @@ func (f *File) Section(name string) *Section
 //local e
 func (e *FormatError) Error() string
 
-//local @ret1 <-> s
+//local s
 func (s *Section) Data() ([]byte, error)
 
 //local @ret <-> s
@@ -2799,7 +2758,7 @@ package plan9obj
 
 // Written by drfinfer from the code.
 
-//local @ret <-> f
+//local f
 func (f *File) Close() error
 
 //local @ret <-> f
@@ -2808,7 +2767,7 @@ func (f *File) Section(name string) *Section
 //local f
 func (f *File) Symbols() ([]Sym, error)
 
-//local @ret1 <-> s
+//local s
 func (s *Section) Data() ([]byte, error)
 
 //local @ret <-> s
@@ -3019,14 +2978,13 @@ func PutUvarint(buf []byte, x uint64) int
 //local buf
 func PutVarint(buf []byte, x int64) int
 
-//local : order data
-//local @ret <-> r
+//local : r order data
 func Read(r io.Reader, order ByteOrder, data any) error
 
-//local @ret1 <-> r
+//local r
 func ReadUvarint(r io.ByteReader) (uint64, error)
 
-//local @ret1 <-> r
+//local r
 func ReadVarint(r io.ByteReader) (int64, error)
 
 //local v
@@ -3038,8 +2996,7 @@ func Uvarint(buf []byte) (uint64, int)
 //local buf
 func Varint(buf []byte) (int64, int)
 
-//local : order data
-//local @ret <-> w
+//local : w order data
 func Write(w io.Writer, order ByteOrder, data any) error
 
 type AppendByteOrder interface {
@@ -3084,7 +3041,7 @@ func NewWriter(w io.Writer) *Writer
 //local e
 func (e *ParseError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *ParseError) Unwrap() error
 
 //local r
@@ -3094,24 +3051,21 @@ func (r *Reader) FieldPos(field int) (line, column int)
 func (r *Reader) InputOffset() int64
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func (r *Reader) Read() (record []string, err error)
 
-//local @ret1 <-> r
+//local r
 func (r *Reader) ReadAll() (records [][]string, err error)
 
-//local @ret <-> w
+//local w
 func (w *Writer) Error() error
 
 //local w
 func (w *Writer) Flush()
 
-//local record
-//local @ret <-> w
+//local : w record
 func (w *Writer) Write(record []string) error
 
-//local records
-//local @ret <-> w
+//local : w records
 func (w *Writer) WriteAll(records [][]string) error
 
 -- encoding/gob --
@@ -3237,6 +3191,12 @@ func (dec *Decoder) DisallowUnknownFields()
 func (dec *Decoder) InputOffset() int64
 
 //local dec
+func (dec *Decoder) More() bool
+
+//local dec
+func (dec *Decoder) Token() (Token, error)
+
+//local dec
 func (dec *Decoder) UseNumber()
 
 //local enc
@@ -3254,7 +3214,7 @@ func (e *InvalidUnmarshalError) Error() string
 //local e
 func (e *MarshalerError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *MarshalerError) Unwrap() error
 
 //local n
@@ -3269,7 +3229,7 @@ func (e *UnmarshalFieldError) Error() string
 //local e
 func (e *UnmarshalTypeError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *UnmarshalTypeError) Unwrap() error
 
 //local e
@@ -3283,7 +3243,6 @@ package jsontext
 
 // state is an encoderState or a decoderState. Its methods only read it.
 //
-//local @ret <-> err
 //assume local state
 func wrapSyntacticError(state interface {
 	options() *jsonopts.Struct
@@ -3323,17 +3282,15 @@ func (d *Decoder) InputOffset() int64
 func (d *Decoder) PeekKind() Kind
 
 //local @ret0 <-> d
-//local @ret1 <-> d
 func (d *Decoder) ReadToken() (Token, error)
 
 //local @ret0 <-> d
-//local @ret1 <-> d
 func (d *Decoder) ReadValue() (Value, error)
 
 //local : d opts
 func (d *Decoder) Reset(r io.Reader, opts ...Options)
 
-//local @ret <-> d
+//local d
 func (d *Decoder) SkipValue() error
 
 //local d
@@ -3366,8 +3323,7 @@ func (e *Encoder) StackIndex(i int) (Kind, int64)
 //local e
 func (e *Encoder) StackPointer() Pointer
 
-//local t
-//local @ret <-> e
+//local : e t
 func (e *Encoder) WriteToken(t Token) error
 
 //local v
@@ -3376,7 +3332,7 @@ func (e *Encoder) WriteValue(v Value) error
 //local e
 func (e *SyntacticError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *SyntacticError) Unwrap() error
 
 //local t
@@ -3515,7 +3471,7 @@ type MarshalerTo interface {
 //local e
 func (e *SemanticError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *SemanticError) Unwrap() error
 
 type UnmarshalerFrom interface {
@@ -3531,8 +3487,7 @@ package pem
 //local @ret1 <-> data
 func Decode(data []byte) (p *Block, rest []byte)
 
-//local b
-//local @ret <-> out
+//local : out b
 func Encode(out io.Writer, b *Block) error
 
 //local b
@@ -3543,7 +3498,7 @@ package xml
 
 // The bytes in a token can belong to d, which reuses them.
 //
-//local @ret1 <-> d
+//local d
 //readonly @ret0
 func (d *Decoder) Token() (Token, error)
 
@@ -3569,8 +3524,7 @@ func CopyToken(t Token) Token
 //local : w s
 func Escape(w io.Writer, s []byte)
 
-//local s
-//local @ret <-> w
+//local : w s
 func EscapeText(w io.Writer, s []byte) error
 
 //local @ret <-> r
@@ -3600,27 +3554,25 @@ func (d *Decoder) InputPos() (line, column int)
 //local d
 func (d *Decoder) RawToken() (Token, error)
 
-//local @ret <-> d
+//local d
 func (d *Decoder) Skip() error
 
 //local d
 func (d Directive) Copy() Directive
 
-//local @ret <-> enc
+//local enc
 func (enc *Encoder) Close() error
 
-//local @ret <-> enc
+//local enc
 func (enc *Encoder) Encode(v any) error
 
-//local start
-//local @ret <-> enc
+//local : enc start
 func (enc *Encoder) EncodeElement(v any, start StartElement) error
 
-//local t
-//local @ret <-> enc
+//local : enc t
 func (enc *Encoder) EncodeToken(t Token) error
 
-//local @ret <-> enc
+//local enc
 func (enc *Encoder) Flush() error
 
 //local enc
@@ -3652,7 +3604,7 @@ func (e *SyntaxError) Error() string
 func (e *TagPathError) Error() string
 
 type TokenReader interface {
-	//local @ret1 <-> @recv
+	//local @recv
 	Token() (Token, error)
 }
 
@@ -3685,10 +3637,7 @@ func is(err, target error, targetComparable bool) bool
 
 // Written by drfinfer from the code.
 
-//local : err target
-func Is(err, target error) bool
-
-//local @ret <-> errs
+//local errs
 func Join(errs ...error) error
 
 -- expvar --
@@ -3884,12 +3833,12 @@ type Value interface {
 -- fmt --
 package fmt
 
-//local @ret1 <-> w
+//local w
 //readonly a
 func Fprint(w io.Writer, a ...any) (n int, err error)
 
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
-// frozen. It only reads the others.
+// global and frozen. It only reads the others. The checker has a rule for that.
 
 //readonly a
 func Sprint(a ...any) string
@@ -3954,18 +3903,13 @@ func Appendf(b []byte, format string, a ...any) []byte
 //local @ret <-> b
 func Appendln(b []byte, a ...any) []byte
 
-//local @ret <-> a
-func Errorf(format string, a ...any) (err error)
-
 //local state
 func FormatString(state State, verb rune) string
 
-//local a
-//local @ret1 <-> w
+//local : w a
 func Fprintf(w io.Writer, format string, a ...any) (n int, err error)
 
-//local a
-//local @ret1 <-> w
+//local : w a
 func Fprintln(w io.Writer, a ...any) (n int, err error)
 
 //local a
@@ -4008,11 +3952,14 @@ func Sscanf(str string, format string, a ...any) (n int, err error)
 func Sscanln(str string, a ...any) (n int, err error)
 
 type ScanState interface {
-	//local @ret2 <-> @recv
+	//local @recv
 	ReadRune() (r rune, size int, err error)
 	//local @recv
 	UnreadRune() error
+	//local @recv
+	SkipSpace()
 	//local f
+	//local @ret0 <-> @recv
 	Token(skipSpace bool, f func(rune) bool) (token []byte, err error)
 	//local @recv
 	Width() (wid int, ok bool)
@@ -4021,7 +3968,7 @@ type ScanState interface {
 }
 
 type Scanner interface {
-	//local @recv
+	//local : @recv state
 	Scan(state ScanState, verb rune) error
 }
 
@@ -4706,14 +4653,11 @@ package scanner
 
 // Written by drfinfer from the code.
 
-//local : w err
+//local w
 func PrintError(w io.Writer, err error)
 
 //local p
 func (p *ErrorList) Add(pos token.Position, msg string)
-
-//local @ret <-> p
-func (p ErrorList) Err() error
 
 //local p
 func (p ErrorList) Error() string
@@ -4970,7 +4914,7 @@ func (a *Alias) TypeParams() *TypeParamList
 //local e
 func (e *ArgumentError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *ArgumentError) Unwrap() error
 
 //local @ret <-> a
@@ -6129,14 +6073,12 @@ package jpeg
 // Written by drfinfer from the code.
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func Decode(r io.Reader) (image.Image, error)
 
-//local @ret1 <-> r
+//local r
 func DecodeConfig(r io.Reader) (image.Config, error)
 
-//local : m o
-//local @ret <-> w
+//local : w m o
 func Encode(w io.Writer, m image.Image, o *Options) error
 
 -- image/png --
@@ -6168,12 +6110,10 @@ func (x *Index) FindAllIndex(r *regexp.Regexp, n int) (result [][]int)
 //local : x s
 func (x *Index) Lookup(s []byte, n int) (result []int)
 
-//local x
-//local @ret <-> r
+//local : x r
 func (x *Index) Read(r io.Reader) error
 
-//local x
-//local @ret <-> w
+//local : x w
 func (x *Index) Write(w io.Writer) error
 
 -- io --
@@ -6182,7 +6122,7 @@ package io
 // A Read gets b from a channel. It copies from b and then tells Write that it is done.
 // Write waits for that.
 //
-//local @ret1 <-> p
+//local p
 //assume local b
 func (p *pipe) write(b []byte) (n int, err error)
 
@@ -6290,17 +6230,13 @@ type StringWriter interface {
 
 // Written by drfinfer from the code.
 
-//local @ret1 <-> dst
-//local @ret1 <-> src
+//local : dst src
 func Copy(dst Writer, src Reader) (written int64, err error)
 
-//local buf
-//local @ret1 <-> dst
-//local @ret1 <-> src
+//local : dst src buf
 func CopyBuffer(dst Writer, src Reader, buf []byte) (written int64, err error)
 
-//local @ret1 <-> dst
-//local @ret1 <-> src
+//local : dst src
 func CopyN(dst Writer, src Reader, n int64) (written int64, err error)
 
 //local @ret <-> r
@@ -6321,26 +6257,23 @@ func NewSectionReader(r ReaderAt, off int64, n int64) *SectionReader
 //local @ret <-> r
 func NopCloser(r Reader) ReadCloser
 
-//local @ret1 <-> r
+//local r
 func ReadAll(r Reader) ([]byte, error)
 
-//local buf
-//local @ret1 <-> r
+//local : r buf
 func ReadAtLeast(r Reader, buf []byte, min int) (n int, err error)
 
-//local buf
-//local @ret1 <-> r
+//local : r buf
 func ReadFull(r Reader, buf []byte) (n int, err error)
 
 //local @ret <-> r
 //local @ret <-> w
 func TeeReader(r Reader, w Writer) Reader
 
-//local @ret1 <-> w
+//local w
 func WriteString(w Writer, s string) (n int, err error)
 
-//local p
-//local @ret1 <-> l
+//local : l p
 func (l *LimitedReader) Read(p []byte) (n int, err error)
 
 //local o
@@ -6358,8 +6291,7 @@ func (r *PipeReader) Close() error
 //local r
 func (r *PipeReader) CloseWithError(err error) error
 
-//local data
-//local @ret1 <-> r
+//local : r data
 func (r *PipeReader) Read(data []byte) (n int, err error)
 
 //local w
@@ -6368,19 +6300,16 @@ func (w *PipeWriter) Close() error
 //local w
 func (w *PipeWriter) CloseWithError(err error) error
 
-//local data
-//local @ret1 <-> w
+//local : w data
 func (w *PipeWriter) Write(data []byte) (n int, err error)
 
 //local @ret0 <-> s
 func (s *SectionReader) Outer() (r ReaderAt, off int64, n int64)
 
-//local p
-//local @ret1 <-> s
+//local : s p
 func (s *SectionReader) Read(p []byte) (n int, err error)
 
-//local p
-//local @ret1 <-> s
+//local : s p
 func (s *SectionReader) ReadAt(p []byte, off int64) (n int, err error)
 
 //local s
@@ -6489,7 +6418,10 @@ type GlobFS interface {
 //local e
 func (e *PathError) Error() string
 
-//local @ret <-> e
+//local e
+func (e *PathError) Timeout() bool
+
+//local e
 func (e *PathError) Unwrap() error
 
 type ReadDirFS interface {
@@ -6532,7 +6464,7 @@ package ioutil
 //local @ret <-> r
 func NopCloser(r io.Reader) io.ReadCloser
 
-//local @ret1 <-> r
+//local r
 func ReadAll(r io.Reader) ([]byte, error)
 
 //local data
@@ -6597,7 +6529,7 @@ func (l *Logger) Fatalln(v ...any)
 //local l
 func (l *Logger) Flags() int
 
-//local @ret <-> l
+//local l
 func (l *Logger) Output(calldepth int, s string) error
 
 //local : l v
@@ -6978,7 +6910,7 @@ func (z *Float) Quo(x, y *Float) *Float
 //local @ret0 <-> z
 func (x *Float) Rat(z *Rat) (*Rat, Accuracy)
 
-//local z
+//local : z s
 func (z *Float) Scan(s fmt.ScanState, ch rune) error
 
 //local x
@@ -7201,7 +7133,7 @@ func (z *Int) Rem(x, y *Int) *Int
 //local @ret <-> z
 func (z *Int) Rsh(x *Int, n uint) *Int
 
-//local z
+//local : z s
 func (z *Int) Scan(s fmt.ScanState, ch rune) error
 
 //local x
@@ -7325,7 +7257,7 @@ func (z *Rat) Quo(x, y *Rat) *Rat
 //local x
 func (x *Rat) RatString() string
 
-//local z
+//local : z s
 func (z *Rat) Scan(s fmt.ScanState, ch rune) error
 
 //local x
@@ -7596,7 +7528,6 @@ func NewReader(r io.Reader, boundary string) *Reader
 func NewWriter(w io.Writer) *Writer
 
 //assume local r
-//local @ret1 <-> r
 func readMIMEHeader(r *textproto.Reader, maxMemory, maxHeaders int64) (textproto.MIMEHeader, error)
 
 //local @ret0 <-> fh
@@ -7614,34 +7545,28 @@ func (p *Part) FileName() string
 //local p
 func (p *Part) FormName() string
 
-//local d
-//local @ret1 <-> p
+//local : p d
 func (p *Part) Read(d []byte) (n int, err error)
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func (r *Reader) NextPart() (*Part, error)
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func (r *Reader) NextRawPart() (*Part, error)
 
 //local w
 func (w *Writer) Boundary() string
 
-//local @ret <-> w
+//local w
 func (w *Writer) Close() error
 
 //local @ret0 <-> w
-//local @ret1 <-> w
 func (w *Writer) CreateFormField(fieldname string) (io.Writer, error)
 
 //local @ret0 <-> w
-//local @ret1 <-> w
 func (w *Writer) CreateFormFile(fieldname, filename string) (io.Writer, error)
 
 //local @ret0 <-> w
-//local @ret1 <-> w
 func (w *Writer) CreatePart(header textproto.MIMEHeader) (io.Writer, error)
 
 //local w
@@ -7650,7 +7575,7 @@ func (w *Writer) FormDataContentType() string
 //local w
 func (w *Writer) SetBoundary(boundary string) error
 
-//local @ret <-> w
+//local w
 func (w *Writer) WriteField(fieldname, value string) error
 
 -- mime/quotedprintable --
@@ -7664,15 +7589,13 @@ func NewReader(r io.Reader) *Reader
 //local @ret <-> w
 func NewWriter(w io.Writer) *Writer
 
-//local p
-//local @ret1 <-> r
+//local : r p
 func (r *Reader) Read(p []byte) (n int, err error)
 
-//local @ret <-> w
+//local w
 func (w *Writer) Close() error
 
-//local p
-//local @ret1 <-> w
+//local : w p
 func (w *Writer) Write(p []byte) (n int, err error)
 
 -- net --
@@ -7687,15 +7610,6 @@ func (p *pipe) write(b []byte) (n int, err error)
 
 // Written by drfinfer from the code.
 
-//local @ret1 <-> laddr
-func DialIP(network string, laddr, raddr *IPAddr) (*IPConn, error)
-
-//local @ret1 <-> laddr
-func DialUDP(network string, laddr, raddr *UDPAddr) (*UDPConn, error)
-
-//local @ret1 <-> laddr
-func DialUnix(network string, laddr, raddr *UnixAddr) (*UnixConn, error)
-
 //local f
 func FileConn(f *os.File) (c Conn, err error)
 
@@ -7705,24 +7619,8 @@ func FileListener(f *os.File) (ln Listener, err error)
 //local f
 func FilePacketConn(f *os.File) (c PacketConn, err error)
 
-//local @ret1 <-> laddr
-func ListenIP(network string, laddr *IPAddr) (*IPConn, error)
-
 //local ifi
-//local @ret1 <-> gaddr
 func ListenMulticastUDP(network string, ifi *Interface, gaddr *UDPAddr) (*UDPConn, error)
-
-//local @ret1 <-> laddr
-func ListenTCP(network string, laddr *TCPAddr) (*TCPListener, error)
-
-//local @ret1 <-> laddr
-func ListenUDP(network string, laddr *UDPAddr) (*UDPConn, error)
-
-//local @ret1 <-> laddr
-func ListenUnix(network string, laddr *UnixAddr) (*UnixListener, error)
-
-//local @ret1 <-> laddr
-func ListenUnixgram(network string, laddr *UnixAddr) (*UnixConn, error)
 
 //local addr
 func TCPAddrFromAddrPort(addr netip.AddrPort) *TCPAddr
@@ -7784,7 +7682,7 @@ func (e *DNSConfigError) Temporary() bool
 //local e
 func (e *DNSConfigError) Timeout() bool
 
-//local @ret <-> e
+//local e
 func (e *DNSConfigError) Unwrap() error
 
 //local e
@@ -7796,7 +7694,7 @@ func (e *DNSError) Temporary() bool
 //local e
 func (e *DNSError) Timeout() bool
 
-//local @ret <-> e
+//local e
 func (e *DNSError) Unwrap() error
 
 //local : laddr raddr
@@ -7808,14 +7706,18 @@ func (d *Dialer) DialTCP(ctx context.Context, network string, laddr netip.AddrPo
 //local : laddr raddr
 func (d *Dialer) DialUDP(ctx context.Context, network string, laddr netip.AddrPort, raddr netip.AddrPort) (*UDPConn, error)
 
-//local @ret1 <-> laddr
-func (d *Dialer) DialUnix(ctx context.Context, network string, laddr *UnixAddr, raddr *UnixAddr) (*UnixConn, error)
-
 //local d
 func (d *Dialer) MultipathTCP() bool
 
 //local d
 func (d *Dialer) SetMultipathTCP(use bool)
+
+type Error interface {
+	//local @recv
+	Timeout() bool
+	//local @recv
+	Temporary() bool
+}
 
 //local a
 func (a HardwareAddr) String() string
@@ -7879,33 +7781,24 @@ func (a *IPAddr) Network() string
 func (a *IPAddr) String() string
 
 //local b
-//local @ret2 <-> c
 func (c *IPConn) ReadFrom(b []byte) (int, Addr, error)
 
 //local b
-//local @ret2 <-> c
 func (c *IPConn) ReadFromIP(b []byte) (int, *IPAddr, error)
 
 //local : b oob
-//local @ret4 <-> c
 func (c *IPConn) ReadMsgIP(b, oob []byte) (n, oobn, flags int, addr *IPAddr, err error)
 
 //local @ret0 <-> c
 func (c *IPConn) SyscallConn() (syscall.RawConn, error)
 
 //local : b oob
-//local @ret2 <-> c
-//local @ret2 <-> addr
 func (c *IPConn) WriteMsgIP(b, oob []byte, addr *IPAddr) (n, oobn int, err error)
 
 //local b
-//local @ret1 <-> c
-//local @ret1 <-> addr
 func (c *IPConn) WriteTo(b []byte, addr Addr) (int, error)
 
 //local b
-//local @ret1 <-> c
-//local @ret1 <-> addr
 func (c *IPConn) WriteToIP(b []byte, addr *IPAddr) (int, error)
 
 //local m
@@ -7942,11 +7835,6 @@ func (lc *ListenConfig) MultipathTCP() bool
 func (lc *ListenConfig) SetMultipathTCP(use bool)
 
 type Listener interface {
-	//local @ret0 <-> @recv
-	//local @ret1 <-> @recv
-	Accept() (Conn, error)
-	//local @ret <-> @recv
-	Close() error
 	//local @ret <-> @recv
 	Addr() Addr
 }
@@ -7954,27 +7842,22 @@ type Listener interface {
 //local e
 func (e *OpError) Error() string
 
-//local @ret <-> e
+//local e
+func (e *OpError) Temporary() bool
+
+//local e
+func (e *OpError) Timeout() bool
+
+//local e
 func (e *OpError) Unwrap() error
 
 type PacketConn interface {
-	//local @ret2 <-> @recv
-	//local @ret2 <-> p
+	//local p
 	ReadFrom(p []byte) (n int, addr Addr, err error)
-	//local @ret1 <-> @recv
-	//local @ret1 <-> p
-	//local @ret1 <-> addr
+	//local p
 	WriteTo(p []byte, addr Addr) (n int, err error)
 	//local @ret <-> @recv
-	Close() error
-	//local @ret <-> @recv
 	LocalAddr() Addr
-	//local @ret <-> @recv
-	SetDeadline(t time.Time) error
-	//local @ret <-> @recv
-	SetReadDeadline(t time.Time) error
-	//local @ret <-> @recv
-	SetWriteDeadline(t time.Time) error
 }
 
 //local e
@@ -7995,7 +7878,7 @@ func (r *Resolver) LookupMX(ctx context.Context, name string) ([]*MX, error)
 //local r
 func (r *Resolver) LookupNS(ctx context.Context, name string) ([]*NS, error)
 
-//local r
+//local : r ctx
 func (r *Resolver) LookupPort(ctx context.Context, network, service string) (port int, err error)
 
 //local r
@@ -8013,47 +7896,14 @@ func (a *TCPAddr) Network() string
 //local a
 func (a *TCPAddr) String() string
 
-//local @ret <-> c
-func (c *TCPConn) CloseRead() error
-
-//local @ret <-> c
-func (c *TCPConn) CloseWrite() error
-
 //local c
 func (c *TCPConn) MultipathTCP() (bool, error)
-
-//local @ret <-> c
-func (c *TCPConn) SetKeepAlive(keepalive bool) error
-
-//local @ret <-> c
-func (c *TCPConn) SetKeepAliveConfig(config KeepAliveConfig) error
-
-//local @ret <-> c
-func (c *TCPConn) SetKeepAlivePeriod(d time.Duration) error
-
-//local @ret <-> c
-func (c *TCPConn) SetLinger(sec int) error
-
-//local @ret <-> c
-func (c *TCPConn) SetNoDelay(noDelay bool) error
 
 //local @ret0 <-> c
 func (c *TCPConn) SyscallConn() (syscall.RawConn, error)
 
-//local @ret1 <-> l
-func (l *TCPListener) Accept() (Conn, error)
-
-//local @ret1 <-> l
-func (l *TCPListener) AcceptTCP() (*TCPConn, error)
-
 //local @ret <-> l
 func (l *TCPListener) Addr() Addr
-
-//local @ret <-> l
-func (l *TCPListener) Close() error
-
-//local @ret1 <-> l
-func (l *TCPListener) File() (f *os.File, err error)
 
 //local l
 func (l *TCPListener) SetDeadline(t time.Time) error
@@ -8070,55 +7920,37 @@ func (a *UDPAddr) Network() string
 //local a
 func (a *UDPAddr) String() string
 
-//local @ret2 <-> c
-//local @ret2 <-> b
+//local b
 func (c *UDPConn) ReadFrom(b []byte) (int, Addr, error)
 
-//local @ret2 <-> c
-//local @ret2 <-> b
+//local b
 func (c *UDPConn) ReadFromUDP(b []byte) (n int, addr *UDPAddr, err error)
 
-//local @ret2 <-> c
-//local @ret2 <-> b
+//local b
 func (c *UDPConn) ReadFromUDPAddrPort(b []byte) (n int, addr netip.AddrPort, err error)
 
-//local @ret4 <-> c
-//local @ret4 <-> b
-//local @ret4 <-> oob
+//local : b oob
 func (c *UDPConn) ReadMsgUDP(b, oob []byte) (n, oobn, flags int, addr *UDPAddr, err error)
 
-//local @ret4 <-> c
-//local @ret4 <-> b
-//local @ret4 <-> oob
+//local : b oob
 func (c *UDPConn) ReadMsgUDPAddrPort(b, oob []byte) (n, oobn, flags int, addr netip.AddrPort, err error)
 
 //local @ret0 <-> c
 func (c *UDPConn) SyscallConn() (syscall.RawConn, error)
 
 //local : b oob
-//local @ret2 <-> c
-//local @ret2 <-> addr
 func (c *UDPConn) WriteMsgUDP(b, oob []byte, addr *UDPAddr) (n, oobn int, err error)
 
-//local @ret2 <-> c
-//local @ret2 <-> b
-//local @ret2 <-> oob
-//local @ret2 <-> addr
+//local : b oob
 func (c *UDPConn) WriteMsgUDPAddrPort(b, oob []byte, addr netip.AddrPort) (n, oobn int, err error)
 
-//local @ret1 <-> c
-//local @ret1 <-> b
-//local @ret1 <-> addr
+//local b
 func (c *UDPConn) WriteTo(b []byte, addr Addr) (int, error)
 
-//local @ret1 <-> c
-//local @ret1 <-> b
-//local @ret1 <-> addr
+//local b
 func (c *UDPConn) WriteToUDP(b []byte, addr *UDPAddr) (int, error)
 
-//local @ret1 <-> c
-//local @ret1 <-> b
-//local @ret1 <-> addr
+//local b
 func (c *UDPConn) WriteToUDPAddrPort(b []byte, addr netip.AddrPort) (int, error)
 
 //local a
@@ -8127,56 +7959,29 @@ func (a *UnixAddr) Network() string
 //local a
 func (a *UnixAddr) String() string
 
-//local @ret <-> c
-func (c *UnixConn) CloseRead() error
-
-//local @ret <-> c
-func (c *UnixConn) CloseWrite() error
-
 //local b
-//local @ret2 <-> c
 func (c *UnixConn) ReadFrom(b []byte) (int, Addr, error)
 
 //local b
-//local @ret2 <-> c
 func (c *UnixConn) ReadFromUnix(b []byte) (int, *UnixAddr, error)
 
 //local : b oob
-//local @ret4 <-> c
 func (c *UnixConn) ReadMsgUnix(b, oob []byte) (n, oobn, flags int, addr *UnixAddr, err error)
 
 //local @ret0 <-> c
 func (c *UnixConn) SyscallConn() (syscall.RawConn, error)
 
 //local : b oob
-//local @ret2 <-> c
-//local @ret2 <-> addr
 func (c *UnixConn) WriteMsgUnix(b, oob []byte, addr *UnixAddr) (n, oobn int, err error)
 
 //local b
-//local @ret1 <-> c
-//local @ret1 <-> addr
 func (c *UnixConn) WriteTo(b []byte, addr Addr) (int, error)
 
 //local b
-//local @ret1 <-> c
-//local @ret1 <-> addr
 func (c *UnixConn) WriteToUnix(b []byte, addr *UnixAddr) (int, error)
-
-//local @ret1 <-> l
-func (l *UnixListener) Accept() (Conn, error)
-
-//local @ret1 <-> l
-func (l *UnixListener) AcceptUnix() (*UnixConn, error)
 
 //local @ret <-> l
 func (l *UnixListener) Addr() Addr
-
-//local @ret <-> l
-func (l *UnixListener) Close() error
-
-//local @ret1 <-> l
-func (l *UnixListener) File() (f *os.File, err error)
 
 //local l
 func (l *UnixListener) SetDeadline(t time.Time) error
@@ -8188,38 +7993,15 @@ func (l *UnixListener) SetUnlinkOnClose(unlink bool)
 func (l *UnixListener) SyscallConn() (syscall.RawConn, error)
 
 //local @ret <-> c
-func (c *conn) Close() error
-
-//local @ret1 <-> c
-func (c *conn) File() (f *os.File, err error)
-
-//local @ret <-> c
 func (c *conn) LocalAddr() Addr
 
 //local b
-//local @ret1 <-> c
 func (c *conn) Read(b []byte) (int, error)
 
 //local @ret <-> c
 func (c *conn) RemoteAddr() Addr
 
-//local @ret <-> c
-func (c *conn) SetDeadline(t time.Time) error
-
-//local @ret <-> c
-func (c *conn) SetReadBuffer(bytes int) error
-
-//local @ret <-> c
-func (c *conn) SetReadDeadline(t time.Time) error
-
-//local @ret <-> c
-func (c *conn) SetWriteBuffer(bytes int) error
-
-//local @ret <-> c
-func (c *conn) SetWriteDeadline(t time.Time) error
-
 //local b
-//local @ret1 <-> c
 func (c *conn) Write(b []byte) (int, error)
 
 -- net/http --
@@ -8359,7 +8141,6 @@ func NotFound(w ResponseWriter, r *Request)
 func PostForm(url string, data url.Values) (resp *Response, err error)
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 //local @ret0 <-> req
 func ReadResponse(r *bufio.Reader, req *Request) (*Response, error)
 
@@ -8382,7 +8163,6 @@ func SetCookie(w ResponseWriter, cookie *Cookie)
 func TimeoutHandler(h Handler, dt time.Duration, msg string) Handler
 
 //assume local r
-//local @ret1 <-> r
 func readMIMEHeader(r *textproto.Reader, maxMemory, maxHeaders int64) (textproto.MIMEHeader, error)
 
 //local data
@@ -8391,7 +8171,7 @@ func (c *Client) PostForm(url string, data url.Values) (resp *Response, err erro
 //local cc
 func (cc *ClientConn) Available() int
 
-//local @ret <-> cc
+//local cc
 func (cc *ClientConn) Err() error
 
 //local cc
@@ -8457,12 +8237,10 @@ func (h Header) Set(key, value string)
 //local @ret <-> h
 func (h Header) Values(key string) []string
 
-//local h
-//local @ret <-> w
+//local : h w
 func (h Header) Write(w io.Writer) error
 
-//local : h exclude
-//local @ret <-> w
+//local : h w exclude
 func (h Header) WriteSubset(w io.Writer, exclude map[string]bool) error
 
 type Hijacker interface {
@@ -8476,7 +8254,7 @@ func (e *MaxBytesError) Error() string
 //local pe
 func (pe *ProtocolError) Error() string
 
-//local : pe err
+//local pe
 func (pe *ProtocolError) Is(err error) bool
 
 //local p
@@ -8518,7 +8296,7 @@ func (r *Request) CookiesNamed(name string) []*Cookie
 //local @ret0 <-> r
 func (r *Request) MultipartReader() (*multipart.Reader, error)
 
-//local @ret <-> r
+//local r
 func (r *Request) ParseForm() error
 
 //local r
@@ -8543,6 +8321,12 @@ func (r *Request) UserAgent() string
 //local @ret <-> ctx
 func (r *Request) WithContext(ctx context.Context) *Request
 
+//local w
+func (r *Request) Write(w io.Writer) error
+
+//local w
+func (r *Request) WriteProxy(w io.Writer) error
+
 //local r
 func (r *Response) Cookies() []*Cookie
 
@@ -8551,6 +8335,9 @@ func (r *Response) Location() (*url.URL, error)
 
 //local r
 func (r *Response) ProtoAtLeast(major, minor int) bool
+
+//local w
+func (r *Response) Write(w io.Writer) error
 
 //local c
 func (c *ResponseController) Hijack() (net.Conn, *bufio.ReadWriter, error)
@@ -8663,7 +8450,7 @@ func (p *ReverseProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request)
 
 // Written by drfinfer from the code.
 
-//local @ret1 <-> req
+//local req
 func DumpRequest(req *http.Request, body bool) ([]byte, error)
 
 //local @ret <-> r
@@ -8699,7 +8486,6 @@ func (cc *ClientConn) Hijack() (c net.Conn, r *bufio.Reader)
 func (cc *ClientConn) Pending() int
 
 //local @ret0 <-> cc
-//local @ret1 <-> cc
 func (cc *ClientConn) Read(req *http.Request) (resp *http.Response, err error)
 
 //local : r target
@@ -8747,7 +8533,6 @@ package mail
 // Written by drfinfer from the code.
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func ReadMessage(r io.Reader) (msg *Message, err error)
 
 //local a
@@ -8979,11 +8764,11 @@ package rpc
 
 // Written by drfinfer from the code.
 
-//local @ret <-> client
+//local client
 func (client *Client) Close() error
 
 type ClientCodec interface {
-	//local @ret <-> @recv
+	//local @recv
 	Close() error
 }
 
@@ -8997,7 +8782,7 @@ func (server *Server) RegisterName(name string, rcvr any) error
 func (server *Server) ServeHTTP(w http.ResponseWriter, req *http.Request)
 
 type ServerCodec interface {
-	//local @ret <-> @recv
+	//local @recv
 	Close() error
 }
 
@@ -9027,42 +8812,40 @@ type Auth interface {
 	Next(fromServer []byte, more bool) (toServer []byte, err error)
 }
 
-//local a
-//local @ret <-> c
+//local : c a
 func (c *Client) Auth(a Auth) error
 
-//local @ret <-> c
+//local c
 func (c *Client) Close() error
 
 //local @ret0 <-> c
-//local @ret1 <-> c
 func (c *Client) Data() (io.WriteCloser, error)
 
 //local c
 func (c *Client) Extension(ext string) (bool, string)
 
-//local @ret <-> c
+//local c
 func (c *Client) Hello(localName string) error
 
-//local @ret <-> c
+//local c
 func (c *Client) Mail(from string) error
 
-//local @ret <-> c
+//local c
 func (c *Client) Noop() error
 
-//local @ret <-> c
+//local c
 func (c *Client) Quit() error
 
-//local @ret <-> c
+//local c
 func (c *Client) Rcpt(to string) error
 
-//local @ret <-> c
+//local c
 func (c *Client) Reset() error
 
 //local @ret0 <-> c
 func (c *Client) TLSConnectionState() (state tls.ConnectionState, ok bool)
 
-//local @ret <-> c
+//local c
 func (c *Client) Verify(addr string) error
 
 -- net/textproto --
@@ -9089,11 +8872,10 @@ func NewWriter(w *bufio.Writer) *Writer
 //local @ret <-> b
 func TrimBytes(b []byte) []byte
 
-//local @ret <-> c
+//local c
 func (c *Conn) Close() error
 
-//local args
-//local @ret1 <-> c
+//local : c args
 func (c *Conn) Cmd(format string, args ...any) (id uint, err error)
 
 //local e
@@ -9132,7 +8914,7 @@ func (p *Pipeline) StartResponse(id uint)
 //local @ret <-> r
 func (r *Reader) DotReader() io.Reader
 
-//local @ret2 <-> r
+//local r
 func (r *Reader) ReadCodeLine(expectCode int) (code int, message string, err error)
 
 //local r
@@ -9141,30 +8923,28 @@ func (r *Reader) ReadContinuedLine() (string, error)
 //local @ret0 <-> r
 func (r *Reader) ReadContinuedLineBytes() ([]byte, error)
 
-//local @ret1 <-> r
+//local r
 func (r *Reader) ReadDotBytes() ([]byte, error)
 
-//local @ret1 <-> r
+//local r
 func (r *Reader) ReadDotLines() ([]string, error)
 
-//local @ret1 <-> r
+//local r
 func (r *Reader) ReadLine() (string, error)
 
 //local @ret0 <-> r
-//local @ret1 <-> r
 func (r *Reader) ReadLineBytes() ([]byte, error)
 
-//local @ret1 <-> r
+//local r
 func (r *Reader) ReadMIMEHeader() (MIMEHeader, error)
 
-//local @ret2 <-> r
+//local r
 func (r *Reader) ReadResponse(expectCode int) (code int, message string, err error)
 
 //local @ret <-> w
 func (w *Writer) DotWriter() io.WriteCloser
 
-//local args
-//local @ret <-> w
+//local : w args
 func (w *Writer) PrintfLine(format string, args ...any) error
 
 -- net/url --
@@ -9184,7 +8964,13 @@ func JoinPath(base string, elem ...string) (result string, err error)
 //local e
 func (e *Error) Error() string
 
-//local @ret <-> e
+//local e
+func (e *Error) Temporary() bool
+
+//local e
+func (e *Error) Timeout() bool
+
+//local e
 func (e *Error) Unwrap() error
 
 //local u
@@ -9279,20 +9065,11 @@ func (f *File) readdir(n int, mode readdirMode) (names []string, dirents []DirEn
 
 // Written by drfinfer from the code.
 
+//local fsys
+func CopyFS(dir string, fsys fs.FS) error
+
 //local mapping
 func Expand(s string, mapping func(string) string) string
-
-//local err
-func IsExist(err error) bool
-
-//local err
-func IsNotExist(err error) bool
-
-//local err
-func IsPermission(err error) bool
-
-//local @ret <-> err
-func NewSyscallError(syscall string, err error) error
 
 //local : fi1 fi2
 func SameFile(fi1, fi2 FileInfo) bool
@@ -9369,13 +9146,10 @@ func (f *File) WriteAt(b []byte, off int64) (n int, err error)
 //local f
 func (f *File) WriteString(s string) (n int, err error)
 
-//local @ret1 <-> f
-func (f *File) WriteTo(w io.Writer) (n int64, err error)
-
 //local e
 func (e *LinkError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *LinkError) Unwrap() error
 
 //local p
@@ -9499,7 +9273,10 @@ type Signal interface {
 //local e
 func (e *SyscallError) Error() string
 
-//local @ret <-> e
+//local e
+func (e *SyscallError) Timeout() bool
+
+//local e
 func (e *SyscallError) Unwrap() error
 
 -- os/exec --
@@ -9538,7 +9315,7 @@ func (c *Cmd) Wait() error
 //local e
 func (e *Error) Error() string
 
-//local @ret <-> e
+//local e
 func (e *Error) Unwrap() error
 
 //local e
@@ -10455,7 +10232,7 @@ package coverage
 
 // Written by drfinfer from the code.
 
-//local @ret <-> w
+//local w
 func WriteCounters(w io.Writer) error
 
 //local w
@@ -10591,8 +10368,7 @@ func (fr *FlightRecorder) Enabled() bool
 //local fr
 func (fr *FlightRecorder) Stop()
 
-//local fr
-//local @ret1 <-> w
+//local : fr w
 func (fr *FlightRecorder) WriteTo(w io.Writer) (n int64, err error)
 
 //local r
@@ -10964,7 +10740,7 @@ func AppendUint(dst []byte, i uint64, base int) []byte
 //local e
 func (e *NumError) Error() string
 
-//local @ret <-> e
+//local e
 func (e *NumError) Unwrap() error
 
 -- strings --
@@ -11076,12 +10852,10 @@ func (r *Reader) UnreadByte() error
 //local r
 func (r *Reader) UnreadRune() error
 
-//local r
-//local @ret1 <-> w
+//local : r w
 func (r *Reader) WriteTo(w io.Writer) (n int64, err error)
 
-//local r
-//local @ret1 <-> w
+//local : r w
 func (r *Replacer) WriteString(w io.Writer, s string) (n int, err error)
 
 -- structs --
@@ -11800,9 +11574,6 @@ type Conn interface {
 	SyscallConn() (RawConn, error)
 }
 
-//local target
-func (e Errno) Is(target error) bool
-
 //local iov
 func (iov *Iovec) SetLen(length int)
 
@@ -11817,13 +11588,10 @@ func (r *PtraceRegs) SetPC(pc uint64)
 
 type RawConn interface {
 	//local f
-	//local @ret <-> @recv
 	Control(f func(fd uintptr)) error
 	//local f
-	//local @ret <-> @recv
 	Read(f func(fd uintptr) (done bool)) error
 	//local f
-	//local @ret <-> @recv
 	Write(f func(fd uintptr) (done bool)) error
 }
 
@@ -12057,9 +11825,6 @@ package iotest
 //local @ret <-> r
 func DataErrReader(r io.Reader) io.Reader
 
-//local @ret <-> err
-func ErrReader(err error) io.Reader
-
 //local @ret <-> r
 func HalfReader(r io.Reader) io.Reader
 
@@ -12072,8 +11837,7 @@ func NewWriteLogger(prefix string, w io.Writer) io.Writer
 //local @ret <-> r
 func OneByteReader(r io.Reader) io.Reader
 
-//local content
-//local @ret <-> r
+//local : r content
 func TestReader(r io.Reader, content []byte) error
 
 //local @ret <-> r
@@ -12194,12 +11958,6 @@ func ParseFiles(filenames ...string) (*Template, error)
 
 //local args
 func URLQueryEscaper(args ...any) string
-
-//local e
-func (e ExecError) Error() string
-
-//local @ret <-> e
-func (e ExecError) Unwrap() error
 
 //local t
 func (t *Template) DefinedTemplates() string

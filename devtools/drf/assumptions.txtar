@@ -55,9 +55,9 @@ checker looks at the function's body. The comment says why it is right.
 
 A directive above a type, with no name, sets the mode for every value of that type.
 With //default, as in //default frozen, it sets only the default: a mark on a parameter,
-a result or a variable replaces it. The type error is frozen by default. So a function
-that is listed without a mark on its error returns a frozen error and doesn't change the
-errors that it gets.
+a result or a variable replaces it. The type error is global and frozen by default. So a
+function that is listed without a mark on its error returns a frozen error that refers to
+no local value, and it doesn't change the errors that it gets.
 
 The type context.Context is contended, so any goroutine may use a context. That
 covers what every function here does with one, whether it calls the methods of the

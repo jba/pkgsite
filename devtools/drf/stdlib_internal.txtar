@@ -978,47 +978,27 @@ package unix
 // Written by drfinfer from the code.
 
 //assume local : p from
-//local @ret1 <-> p
-//local @ret1 <-> from
 func RecvfromInet4(fd int, p []byte, flags int, from *syscall.SockaddrInet4) (int, error)
 
 //assume local : p from
-//local @ret1 <-> p
-//local @ret1 <-> from
 func RecvfromInet6(fd int, p []byte, flags int, from *syscall.SockaddrInet6) (n int, err error)
 
 //assume local : p oob from
-//local @ret3 <-> p
-//local @ret3 <-> oob
-//local @ret3 <-> from
 func RecvmsgInet4(fd int, p, oob []byte, flags int, from *syscall.SockaddrInet4) (n, oobn int, recvflags int, err error)
 
 //assume local : p oob from
-//local @ret3 <-> p
-//local @ret3 <-> oob
-//local @ret3 <-> from
 func RecvmsgInet6(fd int, p, oob []byte, flags int, from *syscall.SockaddrInet6) (n, oobn int, recvflags int, err error)
 
 //assume local : p oob to
-//local @ret1 <-> p
-//local @ret1 <-> oob
-//local @ret1 <-> to
 func SendmsgNInet4(fd int, p, oob []byte, to *syscall.SockaddrInet4, flags int) (n int, err error)
 
 //assume local : p oob to
-//local @ret1 <-> p
-//local @ret1 <-> oob
-//local @ret1 <-> to
 func SendmsgNInet6(fd int, p, oob []byte, to *syscall.SockaddrInet6, flags int) (n int, err error)
 
 //assume local : p to
-//local @ret <-> p
-//local @ret <-> to
 func SendtoInet4(fd int, p []byte, flags int, to *syscall.SockaddrInet4) (err error)
 
 //assume local : p to
-//local @ret <-> p
-//local @ret <-> to
 func SendtoInet6(fd int, p []byte, flags int, to *syscall.SockaddrInet6) (err error)
 
 //assume local times
