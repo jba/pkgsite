@@ -1,0 +1,361 @@
+// want package:"6 marks"
+// Package a has the examples in the section on locality in "Modes in Go".
+package a
+
+import (
+	"errors"
+	"fmt"
+	"iter"
+
+	"b"
+)
+
+type Node struct {
+	val  int
+	name string
+	next *Node
+	kids []*Node
+	err  error
+}
+
+type Box struct{ n *Node }
+
+var (
+	last      *Node
+	lastName  string
+	count     int
+	g         *Node
+	globalBox *Box
+	saved     func() int
+	ch        = make(chan *Node)
+)
+
+//drf:local n
+func visit(n *Node) {}
+
+func keep(n *Node) { last = n }
+
+// L3 to L6.
+//
+//drf:local p
+func f(p *Node) *Node {
+	kid := p.kids[0]
+	visit(kid)
+	count = p.val
+	lastName = p.name
+
+	keep(kid)     // want `local value is passed to a.keep, whose parameter n isn't local`
+	last = p      // want `local value is stored in the global variable last`
+	go visit(p)   // want `local value is used in a go statement`
+	ch <- p       // want `local value is sent on a channel`
+	return p.next // want `local value is returned`
+}
+
+//drf:local p
+func panics(p *Node) {
+	panic(p) // want `local value is used as the value of a panic`
+}
+
+// The address of a pure value isn't pure (L6.3), and neither is a slice (L6.4).
+//
+//drf:local p
+func addr(p *Node) *int {
+	return &p.val // want `returned`
+}
+
+//drf:local s
+func slice(s []int) []int {
+	if len(s) == 0 {
+		return append([]int(nil), s...)
+	}
+	return s[1:] // want `returned`
+}
+
+// L5.4 and L5.6.
+//
+//drf:local x
+func assertion(x any) {
+	last = x.(*Node)             // want `stored in the global variable last`
+	last = []*Node{x.(*Node)}[0] // want `stored in the global variable last`
+}
+
+// L8.
+
+type Guarded[T any] struct{ v T }
+
+//drf:local g
+//drf:local : f f.p
+func (g *Guarded[T]) With(f func(p *T)) { f(&g.v) }
+
+//drf:local p
+func closures(p *Node, g *Guarded[Node]) {
+	get := func() int { return p.val }
+	_ = get()
+	defer func() { visit(p) }()
+	g.With(func(q *Node) { q.val = p.val })
+	m := p.method
+	m()
+
+	saved = get                                // want `stored in the global variable saved`
+	go g.With(func(q *Node) { q.val = p.val }) // want `used in a go statement`
+	g.With(func(q *Node) { p = q })            // want `q, a parameter of a function literal that is passed to With, is stored in`
+	g.With(keep)                               // want `keep is passed to With, but its parameter n isn't local`
+	g.With(visit)
+}
+
+//drf:local n
+func (n *Node) method() {}
+
+// The body of a range-over-func loop (L8.2).
+//
+//drf:local p
+//drf:local good.yield
+func loops(p *Node, good, bad func(yield func(int) bool)) {
+	for x := range good {
+		p.val += x
+	}
+	for x := range bad { // want `passed to a function whose parameter isn't marked local`
+		p.val += x
+	}
+}
+
+//drf:local p
+func named(p *Node, seq iter.Seq[int]) {
+	for x := range seq {
+		p.val += x
+	}
+}
+
+func badIter() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		go yield(1)
+	}
+}
+
+// checked has a directive, so its conversions are checked.
+//
+//drf:unique @ret
+func checked() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		go yield(1) // want `yield, a parameter of a function literal that is converted to iter.Seq\[int\], is used in a go statement`
+	}
+}
+
+// L9.
+
+type Visitor interface {
+	//drf:local : @recv @arg
+	Visit(*Node)
+}
+
+type goodVisitor struct{ n int }
+
+//drf:local : v n
+func (v *goodVisitor) Visit(n *Node) { v.n += n.val }
+
+type badVisitor struct{ last *Node }
+
+func (v *badVisitor) Visit(n *Node) { v.last = n }
+
+//drf:local p
+func walk(p *Node, v Visitor) {
+	v.Visit(p)
+	var w Visitor = &goodVisitor{}
+	w = &badVisitor{} // want `Visit doesn't keep the marks of .*Visit: its parameter n isn't local`
+	w.Visit(p)
+}
+
+type keptVisitor struct{ n int }
+
+var kept *keptVisitor
+
+//drf:local n
+func (v *keptVisitor) Visit(n *Node) { kept = v }
+
+// Visit keeps its receiver. That is an error only for a local value.
+//
+//drf:local v
+func convert(v *keptVisitor) {
+	var w Visitor = &keptVisitor{}
+	w.Visit(nil)
+	w = v
+	w.Visit(nil) // want `local value is converted to a.Visitor, but .*keptVisitor\).Visit doesn't keep the marks of the interface's method: its receiver isn't local`
+}
+
+// L10.
+//
+//drf:local : p q
+func writes(p, q *Node) {
+	p.val = 1
+	p.next = &Node{}
+	p.next = p.next.next
+	p.next = q.next // want `stored in the field next`
+
+	box := &Box{}
+	alias := box
+	box.n = p
+	g = alias.n // want `stored in the global variable g`
+
+	other := globalBox
+	other.n = p                                 // want `stored in the field n`
+	q.next = p                                  // want `stored in the field next`
+	p.kids[0], p.kids[1] = p.kids[1], p.kids[0] // want `stored in a slice or array` `stored in a slice or array`
+}
+
+// L12.
+
+//drf:local : p @ret
+func identityLocal(p *Node) *Node { return p }
+
+//drf:local p
+func localResult(p *Node) *Node {
+	r := identityLocal(p)
+	r.next = &Node{}
+	last = identityLocal(&Node{}) // want `the local result of a call is stored in the global variable last`
+	return r                      // want `local value is returned` `the local result of a call is returned`
+}
+
+// T18 and T19.
+
+//drf:assert mode(p) == mode(@ret)
+//drf:local p
+func identity(p *Node) *Node { return p }
+
+//drf:local p
+//drf:local @ret <-> p
+func newBox(p *Node) *Box { return &Box{p} }
+
+//drf:local q
+func identities(q *Node) {
+	last = identity(&Node{})
+	last = identity(q) // want `stored in the global variable last`
+	globalBox = newBox(&Node{})
+	globalBox = newBox(q) // want `stored in the global variable globalBox`
+}
+
+// Returning a closure that returns the parameter would let it escape.
+//
+//drf:local p
+//drf:local @ret <-> p
+func getter(p *Node) func() *Node {
+	return func() *Node { return p } // want `returned from a function literal that other code can call`
+}
+
+// F1 and F2.
+
+type DB struct {
+	//drf:global contended
+	node *Node
+	own  *Node
+}
+
+//drf:local d
+func (d *DB) fields(x *Node) {
+	last = d.node
+	last = d.own // want `stored in the global variable last`
+	d.node = x
+	d.node = d.own // want `stored in a field marked global`
+}
+
+// Marks from another package.
+//
+//drf:local p
+func imported(p *int) {
+	b.Good(p)
+	b.Bad(p) // want `passed to b.Bad, whose parameter p isn't local`
+	var i b.Iface = b.New()
+	i.M(p)
+}
+
+// T3 and T4.
+
+func useVisit(f VisitFunc) {}
+
+//drf:local @arg
+type VisitFunc func(*Node)
+
+//drf:local p
+func asserts(x any, p *Node) {
+	f := x.(VisitFunc)
+	f(p)
+
+	g := x.(func(*Node))
+	g(&Node{})
+	g(p) // want `passed to a function whose parameter isn't marked local`
+
+	//drf:assume local h.@arg // only visitors are registered
+	h := x.(func(*Node))
+	h(p)
+
+	v := x.(Visitor)
+	v.Visit(p) // want `passed to a.Visitor.Visit`
+
+	//drf:assume w
+	w := x.(Visitor)
+	w.Visit(p)
+
+	useVisit(keep) // want `keep is converted to a.VisitFunc, but its parameter n isn't local`
+}
+
+//drf:local nope // want `no parameter or result named nope`
+func badName(p *int) {}
+
+//drf:lokal p // want `unknown mode "lokal"`
+func badMode(p *int) {}
+
+// A function without directives isn't checked (L7).
+func unchecked(p *Node, x any) *Node {
+	keep(p)
+	_ = Visitor(&badVisitor{})
+	return p
+}
+
+// Errors.
+//
+//drf:local p
+func (p *Node) Err() error {
+	if p.val == 0 {
+		return errors.New("zero")
+	}
+	return p.err // want `returned`
+}
+
+type table struct{ names map[string][]string }
+
+//drf:local s
+func look(s []string) {}
+
+// look can't store the table in a slice of strings.
+//
+//drf:local t
+func (t *table) add(k string) {
+	t.names[k] = []string{k}
+	look(t.names[k])
+	change(t)
+}
+
+//drf:local t
+func change(t *table) {}
+
+type nodes struct{ m map[string][]*Node }
+
+//drf:local s
+func link(s []*Node) {}
+
+// link could store a part of ns in the new slice.
+//
+//drf:local ns
+func (ns *nodes) add(k string) {
+	ns.m[k] = []*Node{{}} // want `stored in a map`
+	link(ns.m[k])
+}
+
+// Errorf keeps only the arguments for %w.
+//
+//drf:local : p err
+func errorf(p *Node, err error) error {
+	if p.val == 0 {
+		return fmt.Errorf("bad node: %v", p)
+	}
+	return fmt.Errorf("bad node: %w", err) // want `local value is returned`
+}

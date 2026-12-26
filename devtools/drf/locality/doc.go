@@ -1,0 +1,35 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Package locality checks the drf directives about locality: a value that is marked
+// local must not escape from the function that has it. The rules are in "Modes in Go"
+// (https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT), under L1 to L12.
+//
+// The analyzer looks at one local value at a time. It works out which registers and which
+// memory can refer to the value in the SSA form of the function, without regard to the
+// order of the instructions, and then reports the places where the value gets out: a
+// return, a store in memory that the function didn't allocate, a send on a channel, a go
+// statement, or a call that doesn't promise to keep the value local.
+//
+// The design is in "Analyzer rules over x/tools SSA instructions"
+// (https://claude.ai/artifact/Rd5kstVD2jWvW7E3LBZkog). The analyzer differs from it in
+// these ways:
+//
+//   - It assumes that goroutines don't finish before the function returns, so a local
+//     value can't be used in a go statement.
+//   - Sending a local value is always an error, even if the function made the channel.
+//   - "local @ret <-> p" means that p can be passed a local value. The result is then
+//     local.
+//   - If a value isn't local, converting it to an interface doesn't require its methods to
+//     keep the receiver local. The marks on their other parameters are still checked.
+//   - The result of fmt.Errorf keeps only the arguments for %w. If the format is a constant
+//     without %w, the result can refer to no argument.
+//   - In a package that is in an assumption file, the result of a type assertion to an
+//     interface is trusted to have methods that keep the interface's marks. In a package
+//     with directives it isn't.
+//   - An assume directive with no names, above a function in an assumption file, means that
+//     nothing in the function's body is checked.
+//   - If an unexported function without marks stores one parameter in another, the callers
+//     in its package see that. There is no directive for it, so other packages can't.
+package locality
