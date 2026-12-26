@@ -294,6 +294,11 @@ func asserts(x any, p *Node) {
 	w := x.(Visitor)
 	w.Visit(p)
 
+	visitWith(x.(Visitor), p) // want `nothing shows that the methods of this a.Visitor keep its marks`
+
+	//drf:assume x.(Visitor)
+	visitWith(x.(Visitor), p)
+
 	useVisit(keep) // want `keep is converted to a.VisitFunc, but its parameter n isn't local`
 }
 
@@ -401,3 +406,6 @@ func addText[B ~[]byte | ~string](b B) { text = append(text, b...) }
 type nodeError struct{ n *Node }
 
 func (nodeError) Error() string { return "bad node" }
+
+//drf:local p
+func visitWith(v Visitor, p *Node) { v.Visit(p) }

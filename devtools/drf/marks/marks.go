@@ -13,6 +13,7 @@ package marks
 import (
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"slices"
@@ -127,6 +128,10 @@ type Directive struct {
 	// Equal holds the two names in an assert about locality or about all modes, or on
 	// either side of <->.
 	Equal [2]string
+	// Asserted is the type assertion x.(T) in "assume x.(T)", formatted by
+	// [types.ExprString]. It says that the methods of the dynamic type of x keep the marks
+	// of the interface T.
+	Asserted string
 }
 
 // axes maps each mode to its axis.
@@ -218,6 +223,12 @@ func parseDirective(text string) (d Directive, err error) {
 		return d, nil
 	case "assume":
 		d.Assume = true
+		if x, err := parser.ParseExpr(rest); err == nil {
+			if ta, ok := x.(*ast.TypeAssertExpr); ok && ta.Type != nil {
+				d.Asserted = types.ExprString(ta)
+				return d, nil
+			}
+		}
 		text = rest
 	case "default":
 		text = rest

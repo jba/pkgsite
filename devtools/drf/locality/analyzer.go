@@ -181,7 +181,7 @@ func run(pass *analysis.Pass) (any, error) {
 		for key, d := range section.Funcs {
 			own := src.own.Funcs[key]
 			for _, dir := range d.Directives {
-				if dir.Assume && len(dir.Names) == 0 && own != nil && own.Func != nil {
+				if dir.Assume && len(dir.Names) == 0 && dir.Asserted == "" && own != nil && own.Func != nil {
 					assumes = append(assumes, assume{dir, own.Func.Pos(), own.Func.End()})
 				}
 			}
@@ -213,6 +213,8 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		if src.covered {
 			fails = append(fails, inferred.checkClaims(f, fn, src.Func(fn))...)
+		} else {
+			fails = append(fails, c.checkPassedOn(f)...)
 		}
 		fails = append(fails, c.CheckFunc(f, m)...)
 		for _, conv := range c.CheckConversions(f) {
@@ -227,6 +229,7 @@ func run(pass *analysis.Pass) (any, error) {
 			fails = append(fails, conversionFailure(conv))
 		}
 		checkSection(pass, files, section, src)
+		fails = append(fails, checkAsserts(pass, c, fns, files, section, src)...)
 	}
 
 	if listAssumptions {
@@ -316,8 +319,9 @@ func within(pass *analysis.Pass, pos token.Pos) bool {
 }
 
 // unexportedImpls returns the methods of the package's interfaces that only the package
-// can implement or call, each with the methods that must keep its marks. They are the
-// methods of unexported interfaces, and unexported methods.
+// can implement, which are the unexported ones, each with the methods that must keep its
+// marks. The marks of the others are in the file, even if the interface is unexported,
+// because a type assertion can find a type from another package.
 func unexportedImpls(c *Checker, pkg *types.Package, fns []*ssa.Function) map[*types.Func][]*types.Func {
 	impls := map[*types.Func][]*types.Func{}
 	for _, name := range pkg.Scope().Names() {
@@ -327,17 +331,18 @@ func unexportedImpls(c *Checker, pkg *types.Package, fns []*ssa.Function) map[*t
 		}
 		if it, ok := tn.Type().Underlying().(*types.Interface); ok {
 			for m := range it.ExplicitMethods() {
-				if !tn.Exported() || !m.Exported() {
+				if !m.Exported() {
 					impls[m] = nil
 				}
 			}
 		}
 	}
 	AddImpls(impls, fns)
-	// Other packages can convert exported types to exported interfaces.
+	// Other packages can convert exported types to exported interfaces, and a type
+	// assertion can find any type.
 	for _, i := range pkg.Scope().Names() {
 		in, ok := pkg.Scope().Lookup(i).(*types.TypeName)
-		if !ok || !in.Exported() || !types.IsInterface(in.Type()) || isGeneric(in.Type()) {
+		if !ok || !types.IsInterface(in.Type()) || isGeneric(in.Type()) {
 			continue
 		}
 		it := in.Type().Underlying().(*types.Interface)
@@ -346,7 +351,7 @@ func unexportedImpls(c *Checker, pkg *types.Package, fns []*ssa.Function) map[*t
 		}
 		for _, name := range pkg.Scope().Names() {
 			tn, ok := pkg.Scope().Lookup(name).(*types.TypeName)
-			if !ok || !tn.Exported() || types.IsInterface(tn.Type()) || isGeneric(tn.Type()) {
+			if !ok || types.IsInterface(tn.Type()) || isGeneric(tn.Type()) {
 				continue
 			}
 			for _, t := range []types.Type{tn.Type(), types.NewPointer(tn.Type())} {

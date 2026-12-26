@@ -32,6 +32,8 @@ func TestParse(t *testing.T) {
 		{"//go:noescape", true, nil, ""},
 		{"//local shared : p q", true, &Directive{Modes: []string{"local", "shared"}, Names: []string{"p", "q"}}, ""},
 		{"//assume local p", true, &Directive{Assume: true, Modes: []string{"local"}, Names: []string{"p"}}, ""},
+		{"//assume src.( WriterTo )", true, &Directive{Assume: true, Asserted: "src.(WriterTo)"}, ""},
+		{"//assume x.(interface{ Is(error) bool }) // why", true, &Directive{Assume: true, Asserted: "x.(interface{Is(error) bool})"}, ""},
 		{"//assume", true, &Directive{Assume: true}, ""},
 		{"//default frozen", true, &Directive{Modes: []string{"frozen"}}, ""},
 		{"//local @ret <-> p", true, &Directive{Equal: [2]string{"@ret", "p"}}, ""},

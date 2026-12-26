@@ -1,5 +1,5 @@
-// Package c has no directives. Its marks are in the test. // want package:"2 marks"
-package c
+// Package c has no directives. Its marks are in the test. // want package:"4 marks"
+package c // want `Good has no assertion x.\(Getter\) that needs an assumption`
 
 type T struct{ p *int }
 
@@ -35,3 +35,34 @@ func Convert(t *T) Getter {
 }
 
 func AssumedConvert(t *T) Getter { return t }
+
+func use(g Getter, p *int) { g.Get(p) }
+
+func Assert(x any, p *int) {
+	if g, ok := x.(Getter); ok {
+		use(g, p)
+	}
+	use(x.(Getter), p) // the same assertion
+
+	_, ok := x.(Getter) // the value isn't used
+	_ = ok
+}
+
+func Switch(x any, p *int) {
+	switch x := x.(type) {
+	case Getter:
+		use(x, p)
+	case *T, interface{ Get(p *int) *int }:
+	}
+}
+
+func Missing(x any, p *int) {
+	use(x.(Getter), p) // want `the assumption file must have //assume x.\(Getter\) above Missing`
+}
+
+func MissingCase(x any, p *int) {
+	switch y := x.(type) {
+	case Getter: // want `the assumption file must have //assume x.\(Getter\) above MissingCase`
+		use(y, p)
+	}
+}

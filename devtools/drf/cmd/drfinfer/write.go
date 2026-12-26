@@ -286,6 +286,9 @@ func joinLines(lines []string, indent string) string {
 // keep returns the part of a directive that drfinfer doesn't work out.
 func (s *section) keep(d marks.Directive, fn *types.Func) string {
 	plain := func(name string) bool { return !strings.ContainsAny(name, ".*") }
+	if d.Asserted != "" {
+		return ""
+	}
 	if d.Assume {
 		return "//" + d.Text
 	}
@@ -334,10 +337,7 @@ func list(mode string, names []string) string {
 
 // directives returns the directives for the marks of fn that aren't in have.
 func (s *section) directives(fn *types.Func, have *marks.Func) []string {
-	m := s.l.inf.Marks[fn]
-	if m == nil {
-		return nil
-	}
+	m := cmp.Or(s.l.inf.Marks[fn], new(marks.Func))
 	names := paramNames(fn)
 	var local, assume, from []string
 	vars := params(fn)
@@ -372,7 +372,11 @@ func (s *section) directives(fn *types.Func, have *marks.Func) []string {
 	if len(local) > 0 {
 		lines = append(lines, list("local", local))
 	}
-	return append(lines, from...)
+	lines = append(lines, from...)
+	for _, text := range s.l.asserts[fn] {
+		lines = append(lines, "//assume "+text)
+	}
+	return lines
 }
 
 // paramNames returns names for the receiver and parameters in directives.
@@ -429,7 +433,7 @@ func (s *section) generate() {
 	}
 	for _, name := range s.scope().Names() {
 		tn, ok := s.scope().Lookup(name).(*types.TypeName)
-		if !ok || tn.IsAlias() || !tn.Exported() || s.src().Types[name] != nil && s.isHand(name) {
+		if !ok || tn.IsAlias() || s.src().Types[name] != nil && s.isHand(name) {
 			continue
 		}
 		if text := s.methods(tn); text != "" {
@@ -461,9 +465,10 @@ func (s *section) isHand(name string) bool {
 
 // wanted reports whether the files should list fn. They list every function that code in
 // other packages can call, except those in internal packages. The checker works out the
-// marks of the rest when it checks the package. But it can't do that without a body.
+// marks of the rest when it checks the package. But it can't do that without a body, and
+// it needs the assumptions about type assertions.
 func (s *section) wanted(fn *types.Func) bool {
-	if s.l.bodyless[fn] {
+	if s.l.bodyless[fn] || len(s.l.asserts[fn]) > 0 {
 		return true
 	}
 	if internal(s.path) || !fn.Exported() {

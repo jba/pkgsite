@@ -27,6 +27,7 @@ func TestAssumptionFile(t *testing.T) {
 package c
 
 //local p
+//assume x.(Getter)
 func Good(p *int) int
 
 //local p
@@ -50,6 +51,12 @@ type Getter interface {
 
 //assume
 func AssumedConvert(t *T) Getter
+
+//assume x.(Getter)
+func Assert(x any, p *int)
+
+//assume x.(Getter)
+func Switch(x any, p *int)
 `)},
 	}
 	names, err := fs.Glob(drf.Files, "*.txtar")

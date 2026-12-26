@@ -24,8 +24,10 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -108,6 +110,8 @@ type library struct {
 	impls map[*types.Func][]*types.Func
 	// bodyless holds the functions without a body.
 	bodyless map[*types.Func]bool
+	// asserts holds the type assertions that the checker trusts, by function.
+	asserts map[*types.Func][]string
 }
 
 func load(files *marks.Files) (*library, error) {
@@ -155,6 +159,24 @@ func (l *library) infer() {
 	l.addBodyless()
 	l.addInterfaces()
 	l.inf.Infer(l.c, l.fns, l.impls)
+	l.findAsserts()
+}
+
+// findAsserts finds the type assertions that the checker trusts.
+func (l *library) findAsserts() {
+	l.asserts = map[*types.Func][]string{}
+	texts := map[token.Pos]string{}
+	for _, p := range l.pkgs {
+		maps.Copy(texts, locality.AssertTexts(p.Syntax))
+	}
+	for _, f := range l.fns {
+		fn := f.Object().(*types.Func)
+		for _, ta := range l.c.Trusted(f) {
+			if text := texts[ta.Pos()]; !slices.Contains(l.asserts[fn], text) {
+				l.asserts[fn] = append(l.asserts[fn], text)
+			}
+		}
+	}
 }
 
 // addBodyless finds the marks of the functions without a body, or where the body is.
