@@ -289,12 +289,12 @@ package atomic
 
 // Every pointer that this repo stores in a Pointer is frozen.
 
-//drf:local contended x
-//drf:frozen @ret
+//local contended x
+//frozen @ret
 func (x *Pointer[T]) Load() *T
 
-//drf:local contended x
-//drf:frozen val
+//local contended x
+//frozen val
 func (x *Pointer[T]) Store(val *T)
 
 -- time --
