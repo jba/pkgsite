@@ -18,6 +18,8 @@ import (
 // This is sufficient to resolve most package identifiers without doing an actual
 // import. It never returns an error.
 //
+//drf:writable uncontended imports
+//drf:assert mode(imports) == mode(@ret0)
 //lint:ignore SA1019 We had a preexisting dependency on ast.Object.
 func SimpleImporter(imports map[string]*ast.Object, path string) (*ast.Object, error) {
 	pkg := imports[path]

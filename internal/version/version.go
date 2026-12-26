@@ -167,6 +167,9 @@ loop:
 // - digits are ordered numerically
 // - letters are ordered alphabetically
 // - digits order before letters (so "1" < "a10")
+//
+//drf:writable uncontended dst
+//drf:assert mode(dst) == mode(@ret)
 func appendNumericPrefix(dst []byte, n int) []byte {
 	n--
 	for i := 0; i < n/26; i++ {

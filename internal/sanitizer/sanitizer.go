@@ -148,6 +148,9 @@ func sanitizeNodes(nodes []*html.Node) []*html.Node {
 // addRelNoFollow adds a rel="nofollow" attribute to the attributes
 // if the href attribute is present. If there's already a rel
 // attribute present its value is replaced with "nofollow".
+//
+//drf:writable uncontended attrs
+//drf:assert mode(attrs) == mode(@ret)
 func addRelNoFollow(attrs []html.Attribute) []html.Attribute {
 	hasHref := false
 	for _, attr := range attrs {

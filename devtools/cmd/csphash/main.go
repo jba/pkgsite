@@ -134,6 +134,8 @@ var (
 	scriptEndRegexp = regexp.MustCompile(`(?i:</script>)`)
 )
 
+//drf:readonly b
+//drf:assert mode(b) == mode(@ret0)
 func scriptsReader(b []byte) ([]*script, error) {
 	var scripts []*script
 	offset := 0
