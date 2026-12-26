@@ -82,6 +82,7 @@ func (l *logger) Log(ctx context.Context, s log.Severity, payload any) {
 		payload = err.Error()
 	}
 
+	//drf:assume global frozen labels // NewContextWithLabel never changes a map after storing it
 	labels, _ := ctx.Value(labelsKey{}).(map[string]string)
 	es := experimentString(ctx)
 	if len(es) > 0 {

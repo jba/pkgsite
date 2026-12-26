@@ -16,9 +16,11 @@ import (
 // Regexp is a wrapper around regexp.Regexp, where the underlying regexp will be
 // compiled the first time it is needed.
 type Regexp struct {
+	//drf:guard once
 	str  string
 	once sync.Once
-	//drf:frozen
+	//drf:guard once
+	//drf:global frozen
 	rx *regexp.Regexp
 }
 
@@ -29,14 +31,17 @@ func (r *Regexp) re() *regexp.Regexp {
 	return r.rx
 }
 
-//drf:local r
+// build must be used only as the argument of once.Do, because it writes guarded fields.
+//
+//drf:local contended r
 func (r *Regexp) build() {
 	r.rx = regexp.MustCompile(r.str)
 	r.str = ""
 }
 
 //drf:local contended r
-//drf:readonly : s @ret
+//drf:readonly s
+//drf:assert mode(s) == mode(@ret)
 func (r *Regexp) FindSubmatch(s []byte) [][]byte {
 	return r.re().FindSubmatch(s)
 }

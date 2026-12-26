@@ -47,7 +47,7 @@ func LoadGoldenQueries(filepath string) ([]GoldenQuery, error) {
 
 // RunEvaluation executes the golden query set against keyword, vector, and hybrid search options.
 //
-//drf:local readonly queries
+//drf:readonly queries
 //drf:unique @ret0
 func RunEvaluation(ctx context.Context, s Searcher, queries []GoldenQuery, textOpts, vecOpts, hybOpts SearchOptions) (*EvalReport, error) {
 	report := &EvalReport{}

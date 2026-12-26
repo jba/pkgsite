@@ -145,7 +145,7 @@ func HasExactTextCollapsed(want string) Checker {
 // nodeText appends the text of n's subtree to b. This is the concatenated
 // contents of all text nodes, visited depth-first.
 //
-//drf:local readonly n
+//drf:readonly n
 //drf:local b
 func nodeText(n *html.Node, b *strings.Builder) {
 	if n == nil {
@@ -202,7 +202,7 @@ func Dump() Checker {
 	}
 }
 
-//drf:local readonly n
+//drf:readonly n
 func dump(n *html.Node, depth int) {
 	for range depth {
 		fmt.Print("  ")

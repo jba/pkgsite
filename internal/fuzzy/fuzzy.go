@@ -81,7 +81,7 @@ func NewSymbolMatcher(pattern string) *SymbolMatcher {
 // between 0 and 1, inclusive. A score of 0 indicates no match.
 //
 //drf:local m
-//drf:local readonly chunks
+//drf:readonly chunks
 func (m *SymbolMatcher) Match(chunks []string) (int, float64) {
 	// Explicit behavior for an empty pattern.
 	//

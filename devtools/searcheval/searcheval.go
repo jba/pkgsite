@@ -55,7 +55,7 @@ type GoldenQuery struct {
 // ReciprocalRank computes the 1-based rank and Reciprocal Rank (RR) metric for the target package.
 // See go/pkgsite-search-mrr for rationale.
 //
-//drf:local readonly results
+//drf:readonly results
 func ReciprocalRank(results []SearchResult, targetPath string) (int, float64) {
 	idx := slices.IndexFunc(results, func(r SearchResult) bool {
 		return r.PackagePath == targetPath

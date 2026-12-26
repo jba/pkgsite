@@ -55,11 +55,15 @@ type Logger interface {
 }
 
 var (
-	mu     sync.Mutex
+	mu sync.Mutex
+
+	//drf:guard mu
 	logger Logger = stdlibLogger{}
 
 	// currentLevel holds current log level.
 	// No logs will be printed below currentLevel.
+	//
+	//drf:guard mu
 	currentLevel = SeverityDefault
 )
 

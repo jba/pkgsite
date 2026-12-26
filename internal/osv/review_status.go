@@ -58,7 +58,7 @@ func (r ReviewStatus) MarshalJSON() ([]byte, error) {
 }
 
 //drf:local r
-//drf:local readonly b
+//drf:readonly b
 func (r *ReviewStatus) UnmarshalJSON(b []byte) error {
 	var s string
 	if err := json.Unmarshal(b, &s); err != nil {

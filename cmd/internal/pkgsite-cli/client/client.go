@@ -150,7 +150,7 @@ func AllItems[T any](startToken string, limit int, fetch func(token string, limi
 	return allItems, total, "", nil
 }
 
-//drf:local readonly e
+//drf:readonly e
 func (e *Error) Error() string {
 	if len(e.Candidates) > 0 {
 		var b strings.Builder
@@ -180,7 +180,7 @@ func (e *Error) Error() string {
 // get fetches url and decodes the JSON response into dst.
 //
 //drf:local c
-//drf:local dst
+//drf:local unique dst
 func (c *Client) get(ctx context.Context, url string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {

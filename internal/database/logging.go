@@ -131,7 +131,7 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 	}
 }
 
-//drf:local readonly db
+//drf:readonly db
 func (db *DB) logTransaction(ctx context.Context) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}

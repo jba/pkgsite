@@ -232,7 +232,7 @@ func ToReprocessStatus(status int) int {
 // the result to be unwrapped.
 //
 //drf:local errp
-//drf:local readonly args
+//drf:readonly args
 func Add(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %v", fmt.Sprintf(format, args...), *errp)
@@ -253,7 +253,7 @@ func Add(errp *error, format string, args ...any) {
 // error refers to the old one, so it must not be modified either.
 //
 //drf:local errp
-//drf:local readonly args
+//drf:readonly args
 func Wrap(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %w", fmt.Sprintf(format, args...), *errp)
@@ -263,7 +263,7 @@ func Wrap(errp *error, format string, args ...any) {
 // WrapStack is like Wrap, but adds a stack trace if there isn't one already.
 //
 //drf:local errp
-//drf:local readonly args
+//drf:readonly args
 func WrapStack(errp *error, format string, args ...any) {
 	if *errp != nil {
 		if se := (*StackError)(nil); !errors.As(*errp, &se) {
@@ -293,7 +293,7 @@ func NewStackError(err error) *StackError {
 	}
 }
 
-//drf:local readonly e
+//drf:readonly e
 func (e *StackError) Error() string {
 	return e.err.Error() // ignore the stack
 }
@@ -306,7 +306,7 @@ func (e *StackError) Unwrap() error {
 // WrapAndReport calls Wrap followed by Report.
 //
 //drf:local errp
-//drf:local readonly args
+//drf:readonly args
 func WrapAndReport(errp *error, format string, args ...any) {
 	Wrap(errp, format, args...)
 	if *errp != nil {

@@ -274,7 +274,7 @@ func AcceptedLicenses() []AcceptedLicenseInfo {
 // All the licenses we see that are relevant must be redistributable, and
 // we must see at least one such license.
 //
-//drf:local readonly licenseTypes
+//drf:readonly licenseTypes
 func Redistributable(licenseTypes []string) bool {
 	sawRedist := false
 	for _, t := range licenseTypes {

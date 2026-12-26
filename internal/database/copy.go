@@ -152,6 +152,9 @@ func (cs *chanCopySource) Next() bool {
 }
 
 // Values implements CopyFromSource.Values.
+//
+//drf:readonly cs
+//drf:assert mode(cs) == mode(@ret0)
 func (cs *chanCopySource) Values() ([]any, error) {
 	return cs.next.Values, cs.next.Err
 }

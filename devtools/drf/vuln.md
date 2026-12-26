@@ -90,8 +90,9 @@ it holds `mu` each time. It was checked by hand.
 
 ## Readonly and shared
 
-Arguments that a function doesn't change are readonly. Only receivers are still
-shared, because calling these methods changes protected data:
+Arguments that a function doesn't change are readonly, which also makes them local.
+No function here keeps one. Only receivers are still shared, because calling these
+methods changes protected data:
 
 - **The `Client` receivers** of `modulesFilter`, `ByID`, `ByAlias`, `IDs` and `vulns`, and
   the client that `get` takes. `get` locks `mu` and changes the cache.

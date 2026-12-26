@@ -101,7 +101,7 @@ func extractHashes(filename string) ([]string, error) {
 	return hashes, nil
 }
 
-//drf:local readonly b
+//drf:readonly b
 func cspHash(b []byte) string {
 	h := sha256.Sum256(b)
 	return base64.StdEncoding.EncodeToString(h[:])
@@ -134,6 +134,8 @@ var (
 	scriptEndRegexp = regexp.MustCompile(`(?i:</script>)`)
 )
 
+//drf:readonly b
+//drf:assert mode(b) == mode(@ret0)
 func scriptsReader(b []byte) ([]*script, error) {
 	var scripts []*script
 	offset := 0
