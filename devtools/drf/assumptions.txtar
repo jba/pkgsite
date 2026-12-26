@@ -29,6 +29,9 @@ written before p was handed out.
 p, not even atomics or data that a mutex protects. It doesn't lock a mutex reached
 through p either. Readonly implies local, unless the directive also says global.
 
+//drf:assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
+object that holds p. So the caller may do with the result whatever it may do with p.
+
 A directive above a type, with no name, sets the default for every value of that
 type. The type error is frozen, so every function here is assumed to return frozen
 errors and not to change the errors it is given. A directive can't weaken that, for
@@ -191,12 +194,14 @@ func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
 //drf:unique @ret
 func MustCompile(str string) *Regexp
 
-// The result refers to b, so it can only be read, as b can.
+// The result refers to b.
 //
-//drf:readonly : re b @ret
+//drf:readonly : re b
+//drf:assert mode(b) == mode(@ret)
 func (re *Regexp) FindSubmatch(b []byte) [][]byte
 
-//drf:readonly : re b @ret
+//drf:readonly : re b
+//drf:assert mode(b) == mode(@ret)
 func (re *Regexp) FindAllSubmatch(b []byte, n int) [][][]byte
 
 //drf:readonly : re b
@@ -423,19 +428,12 @@ func (c *Conn) Close() error
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
 // Raw calls f once, before it returns and in the same goroutine, and doesn't keep
-// it. The documentation says that f must not keep driverConn. f.driverConn isn't
-// marked local, though, because then pgx's stdlib.Conn.Conn couldn't return a part
-// of it.
-//
-// Raw doesn't keep c either. But driverConn is part of c, so c is local only if f
-// doesn't keep driverConn.
-//
-// TODO: nothing checks that f doesn't keep driverConn. Mark f.driverConn local once
-// the rules allow local results, which stdlib.Conn.Conn needs. For now, WithPGXConn, the only
-// caller in this repo outside tests, doesn't keep it.
+// it. The documentation says that f must not keep driverConn. Raw doesn't keep c either,
+// and driverConn is part of c.
 //
 //drf:local contended c
 //drf:local once f
+//drf:local f.driverConn
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
 //drf:contended s
@@ -536,6 +534,43 @@ type Type interface {
 //drf:readonly i
 func TypeOf(i any) Type
 
+// A Value refers to what it was made from, and so do the Values and interfaces that
+// its methods return. Methods that follow a pointer read it. Kind doesn't.
+
+//drf:assert mode(i) == mode(@ret)
+func ValueOf(i any) Value
+
+//drf:readonly v
+//drf:assert mode(v) == mode(@ret)
+func (v Value) Elem() Value
+
+//drf:readonly v
+//drf:assert mode(v) == mode(@ret)
+func (v Value) Field(i int) Value
+
+//drf:readonly v
+//drf:assert mode(v) == mode(@ret)
+func (v Value) Addr() Value
+
+//drf:readonly v
+//drf:assert mode(v) == mode(i)
+func (v Value) Interface() (i any)
+
+//drf:readonly v
+func (v Value) IsNil() bool
+
+//drf:readonly v
+func (v Value) Kind() Kind
+
+-- encoding/binary --
+package binary
+
+//drf:readonly b
+func (littleEndian) Uint32(b []byte) uint32
+
+//drf:readonly b
+func (littleEndian) Uint64(b []byte) uint64
+
 -- encoding/base64 --
 package base64
 
@@ -621,15 +656,22 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 //drf:unique rowSrc
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 
+-- github.com/jackc/pgx/v5/stdlib --
+package stdlib
+
+// The result is part of c.
+//
+//drf:readonly c
+//drf:assert mode(c) == mode(@ret)
+func (c *Conn) Conn() *pgx.Conn
+
 -- github.com/lib/pq --
 package pq
 
-// The result refers to a, so it is shared only if a is. No directive can say
-// that. These are right for BulkUpdate, which only reads the result. They are
-// wrong for StructScanner, which passes the result to Scan to be written.
-// Readonly also makes the result local, but StructScanner returns it.
+// The result refers to a. BulkUpdate only reads it, but StructScanner's callers write
+// to it.
 //
-//drf:readonly : a @ret
+//drf:assert mode(a) == mode(@ret)
 func Array(a any) interface {
 	driver.Valuer
 	sql.Scanner
@@ -669,7 +711,9 @@ package storage
 //drf:frozen
 var ErrObjectNotExist error
 
-// The result refers to c.
+// The result refers to c. An assert doesn't fit Object, because reading an object
+// changes the ObjectHandle, but a handle with the mode of a frozen Client couldn't be
+// changed. So neither method has one.
 //
 //drf:shared c
 func (c *Client) Bucket(name string) *BucketHandle
