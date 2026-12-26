@@ -9,8 +9,8 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"regexp"
 	"slices"
-	"strings"
 
 	"golang.org/x/pkgsite/devtools/drf/marks"
 	"golang.org/x/tools/go/ssa"
@@ -359,6 +359,10 @@ type callee struct {
 	marks *marks.Func   // nil if there are none
 	recv  objset        // for a method value, the receiver
 	bound bool          // recv is set, and marks have a receiver that the arguments don't
+
+	// For fmt.Errorf, keepsOnly is set if we know that it keeps only the values in kept.
+	kept      []ssa.Value
+	keepsOnly bool
 }
 
 // call handles a call that finishes before the scope returns.
@@ -411,7 +415,7 @@ func (a *flow) callees(c *ssa.CallCommon) []callee {
 		if f != nil {
 			e.marks = a.c.src.Func(f)
 			if f.FullName() == "fmt.Errorf" {
-				e.marks = errorfMarks(e.marks, c)
+				e.kept, e.keepsOnly = a.errorfKept(c)
 			}
 		}
 		if obj.closure != nil {
@@ -427,19 +431,48 @@ func (a *flow) callees(c *ssa.CallCommon) []callee {
 	return r
 }
 
-// errorfMarks returns the marks of fmt.Errorf for the call c. The result keeps only the
-// arguments for %w, so without a %w it doesn't refer to any argument.
-func errorfMarks(m *marks.Func, c *ssa.CallCommon) *marks.Func {
-	if m == nil || len(c.Args) == 0 {
-		return m
+// wrapVerb matches %w, also with flags or an argument index.
+var wrapVerb = regexp.MustCompile(`%[^a-zA-Z%]*w`)
+
+var errorInterface = types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
+
+// errorfKept returns the arguments that the result of a call to fmt.Errorf may keep. Those
+// are the arguments for %w, and only if they are errors. It returns false if it can't tell
+// what the arguments are.
+func (a *flow) errorfKept(c *ssa.CallCommon) ([]ssa.Value, bool) {
+	if format, ok := c.Args[0].(*ssa.Const); ok && format.Value != nil && !wrapVerb.MatchString(constant.StringVal(format.Value)) {
+		return nil, true
 	}
-	format, ok := c.Args[0].(*ssa.Const)
-	if !ok || format.Value == nil || strings.Contains(constant.StringVal(format.Value), "%w") {
-		return m
+	if k, ok := c.Args[1].(*ssa.Const); ok && k.IsNil() {
+		return nil, true // no arguments
 	}
-	m = m.Clone()
-	m.Results[0].From = nil
-	return m
+	// The compiler puts the arguments in a new array.
+	slice, ok := c.Args[1].(*ssa.Slice)
+	if !ok {
+		return nil, false
+	}
+	array, ok := slice.X.(*ssa.Alloc)
+	if !ok || array.Comment != "varargs" {
+		return nil, false
+	}
+	var kept []ssa.Value
+	for _, r := range *array.Referrers() {
+		elem, ok := r.(*ssa.IndexAddr)
+		if !ok {
+			continue
+		}
+		for _, r := range *elem.Referrers() {
+			st, ok := r.(*ssa.Store)
+			if !ok {
+				continue
+			}
+			if m, ok := st.Val.(*ssa.MakeInterface); ok && !types.Implements(m.X.Type(), errorInterface) {
+				continue
+			}
+			kept = append(kept, st.Val)
+		}
+	}
+	return kept, true
 }
 
 // sameShape reports whether the function in obj has as many parameters and results as sig.
@@ -502,6 +535,17 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 	for i, s := range sets {
 		if s.empty() {
 			continue
+		}
+		if f.keepsOnly && i == 1 {
+			// Errorf reads all of its arguments, but keeps only some.
+			a.lend(s)
+			s = nil
+			for _, v := range f.kept {
+				s.union(a.value(v))
+			}
+			if s.empty() {
+				continue
+			}
 		}
 		if param(i).Local {
 			if !fixed[i] {

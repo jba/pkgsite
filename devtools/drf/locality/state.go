@@ -117,6 +117,17 @@ type source struct {
 	result int
 }
 
+// typ returns the type of the local value.
+func (s source) typ() types.Type {
+	switch {
+	case s.param != nil:
+		return s.param.Type()
+	case s.call != nil:
+		return s.call.Common().Signature().Results().At(s.result).Type()
+	}
+	return nil
+}
+
 // A flow is the state for one local value in one function, the scope. The value must
 // not escape from the scope.
 //
@@ -267,9 +278,22 @@ func (a *flow) set(v ssa.Value, s objset) {
 	case pure:
 		return
 	case global:
-		s = extSet
+		s = a.global(s)
 	}
 	a.setRaw(v, s)
+}
+
+// global returns what a value of a type that is global by default may refer to, if it was
+// computed from s. The local value isn't part of it, unless the local value itself has
+// such a type and is marked local (T17).
+func (a *flow) global(s objset) objset {
+	t := a.src.typ()
+	if t == nil || a.c.kind(t) != global {
+		return extSet
+	}
+	r := slices.Clone(s)
+	r.add(ext)
+	return r
 }
 
 // setRaw is like set, but it ignores the type of v. It is for a uintptr made from a
@@ -295,7 +319,7 @@ func (a *flow) setTuple(v ssa.Value, i int, s objset) {
 	case pure:
 		return
 	case global:
-		s = extSet
+		s = a.global(s)
 	}
 	ts := a.tuples[v]
 	if ts == nil {

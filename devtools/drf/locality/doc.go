@@ -23,8 +23,10 @@
 //     local.
 //   - If a value isn't local, converting it to an interface doesn't require its methods to
 //     keep the receiver local. The marks on their other parameters are still checked.
-//   - The result of fmt.Errorf keeps only the arguments for %w. If the format is a constant
-//     without %w, the result can refer to no argument.
+//   - The result of fmt.Errorf keeps only the arguments that are errors, and only if the
+//     format may have a %w. The others may be local.
+//   - A type such as error can be global by default. Then only an explicit local replaces the
+//     default. The local that readonly implies doesn't.
 //   - In a package that is in an assumption file, the result of a type assertion to an
 //     interface is trusted to have methods that keep the interface's marks. In a package
 //     with directives it isn't.

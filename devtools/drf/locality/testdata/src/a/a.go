@@ -317,7 +317,7 @@ func (p *Node) Err() error {
 	if p.val == 0 {
 		return errors.New("zero")
 	}
-	return p.err // want `returned`
+	return p.err // ok: an error is global by default
 }
 
 type table struct{ names map[string][]string }
@@ -350,12 +350,37 @@ func (ns *nodes) add(k string) {
 	link(ns.m[k])
 }
 
-// Errorf keeps only the arguments for %w.
+// Errors are global by default. Errorf keeps only the errors formatted with %w.
 //
 //drf:local : p err
 func errorf(p *Node, err error) error {
-	if p.val == 0 {
+	switch p.val {
+	case 0:
 		return fmt.Errorf("bad node: %v", p)
+	case 1:
+		return fmt.Errorf("bad node %v: %w", p, errors.New("one"))
+	case 2:
+		return fmt.Errorf("bad node: %w", nodeError{p}) // want `local value is passed to fmt.Errorf`
 	}
-	return fmt.Errorf("bad node: %w", err) // want `local value is returned`
+	return fmt.Errorf("bad node: %w", err) // want `local value is passed to fmt.Errorf`
 }
+
+// An explicit mark replaces the default.
+//
+//drf:local err
+func returnErr(err error, b bool) error {
+	e := err
+	if b {
+		e = errors.New("b")
+	}
+	return e // want `local value is returned`
+}
+
+// Readonly implies local, but that doesn't replace the default.
+//
+//drf:readonly err
+func returnReadonly(err error) error { return err }
+
+type nodeError struct{ n *Node }
+
+func (nodeError) Error() string { return "bad node" }

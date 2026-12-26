@@ -103,10 +103,10 @@ type T struct{}
 	}
 	want := &Func{
 		Params: []Param{
-			{Local: true},
+			{Local: true, Explicit: true},
 			{Local: true}, // because of <->
-			{Local: true},
-			{Func: &Func{Params: []Param{{Local: true}}, Results: []Result{}}},
+			{Local: true, Explicit: true},
+			{Func: &Func{Params: []Param{{Local: true, Explicit: true}}, Results: []Result{}}},
 			{Global: true},
 		},
 		Results: []Result{{From: []int{1}}, {Unique: true}},

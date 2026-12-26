@@ -32,6 +32,9 @@ type Func struct {
 // A Param holds the marks of a parameter.
 type Param struct {
 	Local bool // the function doesn't let the parameter escape
+	// Explicit means that a directive says local. It is false if readonly implies it.
+	// Only an explicit mark replaces the default mode of a type (T17).
+	Explicit bool
 	// Assumed means that Local comes from an assume directive, so it isn't checked.
 	Assumed bool
 	// Global means that the parameter is marked global, so a tool shouldn't work out
@@ -47,7 +50,8 @@ type Param struct {
 
 // A Result holds the marks of a result.
 type Result struct {
-	Local bool // the result is local (L12)
+	Local    bool // the result is local (L12)
+	Explicit bool // a directive says local, as for Param
 	// From lists the parameters that the result has the locality of (T18, T19).
 	From []int
 	// Unique means that nothing else refers to the result (U5).
@@ -329,6 +333,9 @@ func ResolveFunc(sig *types.Signature, ds []Directive) (*Func, []error) {
 				if d.local() {
 					r.param.Local = true
 				}
+				if d.has("local") {
+					r.param.Explicit = true
+				}
 				if d.has("global") {
 					r.param.Global = true
 				}
@@ -338,6 +345,9 @@ func ResolveFunc(sig *types.Signature, ds []Directive) (*Func, []error) {
 			case r.result != nil:
 				if d.local() {
 					r.result.Local = true
+				}
+				if d.has("local") {
+					r.result.Explicit = true
 				}
 				if d.has("unique") {
 					r.result.Unique = true

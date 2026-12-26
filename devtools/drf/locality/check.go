@@ -405,7 +405,8 @@ func (c *Checker) CheckParam(f *ssa.Function, i int, m *marks.Func) []Failure {
 	if isUintptr(p.Type()) {
 		return c.analyze(f, source{param: p}, nil).failures
 	}
-	if c.kind(p.Type()) != reference {
+	explicit := m != nil && m.Params[i].Explicit
+	if k := c.kind(p.Type()); k == pure || k == global && !explicit {
 		return nil
 	}
 	return c.analyze(f, source{param: p}, allowedResults(m, i)).failures
@@ -442,7 +443,8 @@ func (c *Checker) checkBody(f *ssa.Function, m *marks.Func, done map[*ssa.Functi
 				continue
 			}
 			for j, r := range cm.Results {
-				if r.Local && c.kind(call.Call.Signature().Results().At(j).Type()) == reference {
+				k := c.kind(call.Call.Signature().Results().At(j).Type())
+				if r.Local && (k == reference || k == global && r.Explicit) {
 					for _, fl := range c.analyze(f, source{call: call, result: j}, allowedResults(m, -1)).failures {
 						fl.Full = true
 						fl.Msg = "the local result of a call is " + fl.Msg
