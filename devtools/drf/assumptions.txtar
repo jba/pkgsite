@@ -13,6 +13,10 @@ types say (see below).
 The file is a txtar archive. Each section is named for an import path and holds
 a Go file with declarations copied from that package, without their bodies.
 
+An interface or struct may be incomplete: only the methods and fields that have
+directives are listed. The others have the default modes, which include the marks on
+types.
+
 The directives mean the same as they do in Go code, but here they are written
 without the drf: prefix: //local p in this file is //drf:local p in Go code.
 An ordinary comment has a space after the slashes.
@@ -89,13 +93,6 @@ package context
 //
 //contended
 type Context interface {
-	Deadline() (deadline time.Time, ok bool)
-
-	Done() <-chan struct{}
-
-	// Err returns Canceled or DeadlineExceeded.
-	Err() error
-
 	//frozen @ret
 	Value(key any) any
 }
@@ -214,9 +211,7 @@ func (c *Client) Do(req *Request) (*Response, error)
 // itself, except for data that it protects.
 //
 //frozen
-type Handler interface {
-	ServeHTTP(ResponseWriter, *Request)
-}
+type Handler interface{}
 
 //local w
 func Error(w ResponseWriter, error string, code int)
@@ -578,9 +573,7 @@ package reflect
 // A Type never changes, and there is one for each type in the program.
 //
 //global frozen
-type Type interface {
-	Elem() Type
-}
+type Type interface{}
 
 // TypeOf looks only at the type of i.
 //
@@ -665,8 +658,6 @@ package testing
 //
 //contended
 type TB interface {
-	Helper()
-
 	//readonly args
 	Skipf(format string, args ...any)
 }
@@ -741,7 +732,6 @@ func (c *Client) Report(e Entry)
 -- cloud.google.com/go/logging --
 package logging
 
-// The other fields are omitted.
 type Entry struct {
 	// Log keeps the map, and another goroutine reads it later.
 	//
