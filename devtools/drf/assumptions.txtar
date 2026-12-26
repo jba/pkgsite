@@ -32,7 +32,8 @@ through p either. Readonly implies local, unless the directive also says global.
 //drf:assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
 //drf:assert locality(p) == locality(@ret) says that only about locality. It fits a
-result that holds p but has state of its own.
+result that holds p but has state of its own. //drf:local @ret <-> p is another way
+to write it: the result is local if and only if p is.
 
 A directive above a type, with no name, sets the default for every value of that
 type. The type error is frozen, so every function here is assumed to return frozen
@@ -123,7 +124,7 @@ func Unmarshal(data []byte, v any) error
 
 // The result refers to w. It has its own state, so it is writable.
 //
-//drf:assert locality(w) == locality(@ret)
+//drf:local @ret <-> w
 func NewEncoder(w io.Writer) *Encoder
 
 //drf:local enc
