@@ -1,0 +1,1368 @@
+This file has marks for the internal packages of the standard library, for go1.27.5 on
+linux/amd64. Only the checker needs them, when it checks the standard library itself. It
+works out the marks of most functions here from their code, so this file lists only
+assumptions, functions written in assembly, and methods of interfaces. A section can be
+empty. That tells the checker to look at the package.
+
+See stdlib.txtar for how to change this file.
+
+-- crypto/internal/boring --
+package boring
+
+-- crypto/internal/boring/bbig --
+package bbig
+
+-- crypto/internal/boring/bcache --
+package bcache
+
+-- crypto/internal/boring/sig --
+package sig
+
+-- crypto/internal/constanttime --
+package constanttime
+
+-- crypto/internal/cryptotest --
+package cryptotest
+
+-- crypto/internal/cryptotest/wycheproof --
+package wycheproof
+
+-- crypto/internal/cryptotest/x509limbo --
+package x509limbo
+
+-- crypto/internal/entropy --
+package entropy
+
+-- crypto/internal/entropy/v1.0.0 --
+package entropy
+
+-- crypto/internal/fips140 --
+package fips140
+
+-- crypto/internal/fips140/aes --
+package aes
+
+// Written by drfinfer from the code.
+
+//assume local : xk dst src
+func ctrBlocks1Asm(nr int, xk *[60]uint32, dst, src *[BlockSize]byte, ivlo, ivhi uint64)
+
+//assume local : xk dst src
+func ctrBlocks2Asm(nr int, xk *[60]uint32, dst, src *[2 * BlockSize]byte, ivlo, ivhi uint64)
+
+//assume local : xk dst src
+func ctrBlocks4Asm(nr int, xk *[60]uint32, dst, src *[4 * BlockSize]byte, ivlo, ivhi uint64)
+
+//assume local : xk dst src
+func ctrBlocks8Asm(nr int, xk *[60]uint32, dst, src *[8 * BlockSize]byte, ivlo, ivhi uint64)
+
+//assume local : xk dst src
+func decryptBlockAsm(nr int, xk *uint32, dst, src *byte)
+
+//assume local : xk dst src
+func encryptBlockAsm(nr int, xk *uint32, dst, src *byte)
+
+//assume local : key enc dec
+func expandKeyAsm(nr int, key *byte, enc *uint32, dec *uint32)
+
+-- crypto/internal/fips140/aes/gcm --
+package gcm
+
+// Written by drfinfer from the code.
+
+//assume local : productTable data T
+func gcmAesData(productTable *[256]byte, data []byte, T *[16]byte)
+
+//assume local : productTable dst src ctr T ks
+func gcmAesDec(productTable *[256]byte, dst, src []byte, ctr, T *[16]byte, ks []uint32)
+
+//assume local : productTable dst src ctr T ks
+func gcmAesEnc(productTable *[256]byte, dst, src []byte, ctr, T *[16]byte, ks []uint32)
+
+//assume local : productTable tagMask T
+func gcmAesFinish(productTable *[256]byte, tagMask, T *[16]byte, pLen, dLen uint64)
+
+//assume local : productTable ks
+func gcmAesInit(productTable *[256]byte, ks []uint32)
+
+-- crypto/internal/fips140/alias --
+package alias
+
+-- crypto/internal/fips140/bigmod --
+package bigmod
+
+// Written by drfinfer from the code.
+
+//assume local : z x
+func addMulVVW1024(z, x *uint, y uint) (c uint)
+
+//assume local : z x
+func addMulVVW1536(z, x *uint, y uint) (c uint)
+
+//assume local : z x
+func addMulVVW2048(z, x *uint, y uint) (c uint)
+
+-- crypto/internal/fips140/check --
+package check
+
+-- crypto/internal/fips140/check/checktest --
+package checktest
+
+-- crypto/internal/fips140/drbg --
+package drbg
+
+-- crypto/internal/fips140/ecdh --
+package ecdh
+
+// Written by drfinfer from the code.
+
+type Point[P any] interface {
+	//local @recv
+	Bytes() []byte
+	//local @recv
+	BytesX() ([]byte, error)
+	//local : @recv @arg
+	SetBytes([]byte) (P, error)
+	//local : @recv @arg0 @arg1
+	ScalarMult(P, []byte) (P, error)
+	//local : @recv @arg
+	ScalarBaseMult([]byte) (P, error)
+}
+
+-- crypto/internal/fips140/ecdsa --
+package ecdsa
+
+// Written by drfinfer from the code.
+
+type Point[P any] interface {
+	//local @recv
+	Bytes() []byte
+	//local @recv
+	BytesX() ([]byte, error)
+	//local : @recv @arg
+	SetBytes([]byte) (P, error)
+	//local : @recv @arg0 @arg1
+	ScalarMult(P, []byte) (P, error)
+	//local : @recv @arg
+	ScalarBaseMult([]byte) (P, error)
+	//local : @recv p1 p2
+	Add(p1, p2 P) P
+}
+
+-- crypto/internal/fips140/ed25519 --
+package ed25519
+
+-- crypto/internal/fips140/edwards25519 --
+package edwards25519
+
+-- crypto/internal/fips140/edwards25519/field --
+package field
+
+// Written by drfinfer from the code.
+
+//assume local : out a b
+func feMul(out *Element, a *Element, b *Element)
+
+-- crypto/internal/fips140/hkdf --
+package hkdf
+
+-- crypto/internal/fips140/hmac --
+package hmac
+
+-- crypto/internal/fips140/mldsa --
+package mldsa
+
+-- crypto/internal/fips140/mlkem --
+package mlkem
+
+-- crypto/internal/fips140/nistec --
+package nistec
+
+// Written by drfinfer from the code.
+
+//assume local : res in
+func p256FromMont(res, in *p256Element)
+
+//assume local : res a b
+func p256MovCond(res, a, b *P256Point, cond int)
+
+//assume local : res in1 in2
+func p256Mul(res, in1, in2 *p256Element)
+
+//assume local val
+func p256NegCond(val *p256Element, cond int)
+
+//assume local : res in1 in2
+func p256PointAddAffineAsm(res, in1 *P256Point, in2 *p256AffinePoint, sign, sel, zero int)
+
+//assume local : res in1 in2
+func p256PointAddAsm(res, in1, in2 *P256Point) int
+
+//assume local : res in
+func p256PointDoubleAsm(res, in *P256Point)
+
+//assume local : res table
+func p256Select(res *P256Point, table *p256Table, idx int)
+
+//assume local : res table
+func p256SelectAffine(res *p256AffinePoint, table *p256AffineTable, idx int)
+
+//assume local : res in
+func p256Sqr(res, in *p256Element, n int)
+
+-- crypto/internal/fips140/nistec/fiat --
+package fiat
+
+-- crypto/internal/fips140/pbkdf2 --
+package pbkdf2
+
+-- crypto/internal/fips140/rsa --
+package rsa
+
+-- crypto/internal/fips140/sha256 --
+package sha256
+
+// Written by drfinfer from the code.
+
+//assume local : dig p
+func blockAVX2(dig *Digest, p []byte)
+
+//assume local : dig p
+func blockSHANI(dig *Digest, p []byte)
+
+-- crypto/internal/fips140/sha3 --
+package sha3
+
+// Written by drfinfer from the code.
+
+//assume local a
+func keccakF1600(a *[200]byte)
+
+-- crypto/internal/fips140/sha512 --
+package sha512
+
+// Written by drfinfer from the code.
+
+//assume local : dig p
+func blockAVX2(dig *Digest, p []byte)
+
+-- crypto/internal/fips140/ssh --
+package ssh
+
+-- crypto/internal/fips140/subtle --
+package subtle
+
+// Written by drfinfer from the code.
+
+//assume local : dst a b
+func xorBytes(dst, a, b *byte, n int)
+
+-- crypto/internal/fips140/tls12 --
+package tls12
+
+-- crypto/internal/fips140/tls13 --
+package tls13
+
+-- crypto/internal/fips140cache --
+package fips140cache
+
+// The cache keeps only a weak pointer to k.
+//
+//local : new check
+//assume local k
+func (c *Cache[K, V]) Get(k *K, new func() (*V, error), check func(*V) bool) (*V, error)
+
+-- crypto/internal/fips140deps --
+package fipsdeps
+
+-- crypto/internal/fips140deps/byteorder --
+package byteorder
+
+-- crypto/internal/fips140deps/cpu --
+package cpu
+
+-- crypto/internal/fips140deps/godebug --
+package godebug
+
+-- crypto/internal/fips140deps/time --
+package time
+
+-- crypto/internal/fips140hash --
+package fips140hash
+
+// Written by drfinfer from the code.
+
+//assume local @arg
+//local @ret <-> @arg
+func sha3Unwrap(*sha3.SHA3) *fsha3.Digest
+
+-- crypto/internal/fips140only --
+package fips140only
+
+-- crypto/internal/fips140test --
+package fipstest
+
+-- crypto/internal/impl --
+package impl
+
+-- crypto/internal/rand --
+package rand
+
+-- crypto/internal/randutil --
+package randutil
+
+-- crypto/internal/sysrand --
+package sysrand
+
+-- crypto/internal/sysrand/internal/seccomp --
+package seccomp
+
+// Written by drfinfer from the code.
+
+//assume local @arg
+func _Cgo_keepalive(interface{})
+
+//assume local @arg
+func _Cgo_use(interface{})
+
+//assume local : @arg0 @arg1
+func _cgoCheckPointer(interface{}, interface{})
+
+//assume local @arg
+func _cgoCheckResult(interface{})
+
+//assume local @arg0
+func _cgo_runtime_cgocall(unsafe.Pointer, uintptr) int32
+
+-- crypto/tls/internal/fips140tls --
+package fips140tls
+
+-- database/sql/internal --
+package internal
+
+-- embed/internal/embedtest --
+package embedtest
+
+-- encoding/json/internal --
+package internal
+
+-- encoding/json/internal/jsonflags --
+package jsonflags
+
+-- encoding/json/internal/jsonopts --
+package jsonopts
+
+// Options don't change.
+//
+//global frozen
+type Options interface {
+}
+
+// These call function variables that package json sets once. A Struct keeps the options.
+
+//local setter
+//assume local opts
+//local @ret0 <-> opts
+func GetOption[T any](opts Options, setter func(T) Options) (T, bool)
+
+-- encoding/json/internal/jsontest --
+package jsontest
+
+-- encoding/json/internal/jsonwire --
+package jsonwire
+
+-- go/internal/gccgoimporter --
+package gccgoimporter
+
+-- go/internal/gcimporter --
+package gcimporter
+
+-- go/internal/srcimporter --
+package srcimporter
+
+// Written by drfinfer from the code.
+
+//assume local conf
+func setUsesCgo(conf *types.Config)
+
+-- image/internal/imageutil --
+package imageutil
+
+-- internal/abi --
+package abi
+
+type EmptyInterface struct {
+	// The compiler makes type descriptors, and they never change.
+	//
+	//global frozen
+	Type *Type
+}
+
+type NonEmptyInterface struct {
+	//global frozen
+	ITab *ITab
+}
+
+// The conversion through uintptr hides the pointer only from the compiler.
+//
+//assume local p
+//assert mode(p) == mode(@ret)
+func NoEscape(p unsafe.Pointer) unsafe.Pointer
+
+// Escape stores x only if a variable that is always false is true.
+//
+//assume local x
+//assert mode(x) == mode(@ret)
+func Escape[T any](x T) T
+
+// The compiler implements this. It makes sure that v is on the heap, and doesn't keep it.
+//
+//assume local v
+func EscapeNonString[T any](v T)
+
+-- internal/asan --
+package asan
+
+-- internal/bisect --
+package bisect
+
+-- internal/buildcfg --
+package buildcfg
+
+-- internal/bytealg --
+package bytealg
+
+// Written by drfinfer from the code.
+
+//assume local : a b
+func Compare(a, b []byte) int
+
+//assume local b
+func Count(b []byte, c byte) int
+
+//assume local : a b
+func Index(a, b []byte) int
+
+//assume local b
+func IndexByte(b []byte, c byte) int
+
+-- internal/byteorder --
+package byteorder
+
+-- internal/cfg --
+package cfg
+
+-- internal/cgrouptest --
+package cgrouptest
+
+-- internal/chacha8rand --
+package chacha8rand
+
+//assume local : seed blocks
+func block(seed *[4]uint64, blocks *[32]uint64, counter uint32)
+
+-- internal/copyright --
+package copyright
+
+-- internal/coverage --
+package coverage
+
+-- internal/coverage/calloc --
+package calloc
+
+-- internal/coverage/cfile --
+package cfile
+
+-- internal/coverage/cformat --
+package cformat
+
+-- internal/coverage/cmerge --
+package cmerge
+
+-- internal/coverage/decodecounter --
+package decodecounter
+
+-- internal/coverage/decodemeta --
+package decodemeta
+
+-- internal/coverage/encodecounter --
+package encodecounter
+
+// Written by drfinfer from the code.
+
+type CounterVisitor interface {
+	//local : @recv f
+	VisitFuncs(f CounterVisitorFn) error
+}
+
+-- internal/coverage/encodemeta --
+package encodemeta
+
+-- internal/coverage/pods --
+package pods
+
+-- internal/coverage/rtcov --
+package rtcov
+
+-- internal/coverage/slicereader --
+package slicereader
+
+-- internal/coverage/slicewriter --
+package slicewriter
+
+-- internal/coverage/stringtab --
+package stringtab
+
+-- internal/coverage/test --
+package test
+
+-- internal/coverage/uleb128 --
+package uleb128
+
+-- internal/cpu --
+package cpu
+
+-- internal/dag --
+package dag
+
+-- internal/diff --
+package diff
+
+-- internal/exportdata --
+package exportdata
+
+-- internal/filepathlite --
+package filepathlite
+
+-- internal/fmtsort --
+package fmtsort
+
+-- internal/fuzz --
+package fuzz
+
+// These pass a contextReader to a json.Decoder. Its Read method starts a goroutine, which
+// reads into the caller's buffer. If the context is canceled, Read returns without
+// waiting for the goroutine. That breaks the promise of io.Reader, but the
+// Decoder isn't used again after such an error.
+
+//local : c resp
+//assume
+func (wc *workerClient) callLocked(ctx context.Context, c call, resp any) (err error)
+
+//assume
+func (ws *workerServer) serve(ctx context.Context) error
+
+-- internal/gate --
+package gate
+
+-- internal/goarch --
+package goarch
+
+-- internal/godebug --
+package godebug
+
+-- internal/godebugs --
+package godebugs
+
+-- internal/goexperiment --
+package goexperiment
+
+-- internal/goos --
+package goos
+
+-- internal/goroot --
+package goroot
+
+-- internal/gover --
+package gover
+
+-- internal/goversion --
+package goversion
+
+-- internal/lazyregexp --
+package lazyregexp
+
+-- internal/lazytemplate --
+package lazytemplate
+
+-- internal/mediatype --
+package mediatype
+
+-- internal/msan --
+package msan
+
+-- internal/nettest --
+package nettest
+
+-- internal/nettrace --
+package nettrace
+
+-- internal/obscuretestdata --
+package obscuretestdata
+
+-- internal/oserror --
+package oserror
+
+-- internal/pkgbits --
+package pkgbits
+
+// Written by drfinfer from the code.
+
+type Code interface {
+	//local @recv
+	Marker() SyncMarker
+	//local @recv
+	Value() int
+}
+
+-- internal/platform --
+package platform
+
+-- internal/poll --
+package poll
+
+// The runtime forgets the address before returning.
+//
+//assume local sema
+func runtime_Semacquire(sema *uint32)
+
+// fn is one of syscall.Read, syscall.Write and syscall.ReadDirent.
+//
+//local fn
+//assume local p
+func ignoringEINTRIO(fn func(fd int, p []byte) (int, error), fd int, p []byte) (int, error)
+
+// Written by drfinfer from the code.
+
+//assume local sema
+func runtime_Semrelease(sema *uint32)
+
+-- internal/profile --
+package profile
+
+-- internal/profilerecord --
+package profilerecord
+
+-- internal/race --
+package race
+
+-- internal/reflectlite --
+package reflectlite
+
+// The function that Swapper returns keeps slice. The checker reports the store to the
+// slice, because that puts a part of slice in slice.
+//
+//assume local slice
+//local @ret <-> slice
+func Swapper(slice any) func(i, j int)
+
+// Written by drfinfer from the code.
+
+//assume local @arg
+func chanlen(unsafe.Pointer) int
+
+//assume local dst
+func ifaceE2I(t *abi.Type, src any, dst unsafe.Pointer)
+
+//assume local @arg
+func maplen(unsafe.Pointer) int
+
+//assume local ptrInModule
+//local @ret <-> ptrInModule
+func resolveNameOff(ptrInModule unsafe.Pointer, off int32) unsafe.Pointer
+
+//assume local rtype
+//local @ret <-> rtype
+func resolveTypeOff(rtype unsafe.Pointer, off int32) unsafe.Pointer
+
+//assume local : t dst src
+func typedmemmove(t *abi.Type, dst, src unsafe.Pointer)
+
+//assume local @arg
+//local @ret <-> @arg
+func unsafe_New(*abi.Type) unsafe.Pointer
+
+type Type interface {
+	//local @recv
+	Name() string
+	//local @recv
+	PkgPath() string
+	//local @recv
+	Size() uintptr
+	//local @recv
+	Kind() Kind
+	//local : @recv u
+	Implements(u Type) bool
+	//local : @recv u
+	AssignableTo(u Type) bool
+	//local @recv
+	Comparable() bool
+	//local @recv
+	String() string
+	//local @ret <-> @recv
+	Elem() Type
+}
+
+-- internal/runtime/atomic --
+package atomic
+
+// Written by drfinfer from the code.
+
+//assume local ptr
+func And(ptr *uint32, val uint32)
+
+//assume local ptr
+func And32(ptr *uint32, val uint32) uint32
+
+//assume local ptr
+func And64(ptr *uint64, val uint64) uint64
+
+//assume local ptr
+func And8(ptr *uint8, val uint8)
+
+//assume local ptr
+func Anduintptr(ptr *uintptr, val uintptr) uintptr
+
+//assume local ptr
+func Cas(ptr *uint32, old, new uint32) bool
+
+//assume local ptr
+func Cas64(ptr *uint64, old, new uint64) bool
+
+//assume local ptr
+func CasRel(ptr *uint32, old, new uint32) bool
+
+//assume local ptr
+func Casint32(ptr *int32, old, new int32) bool
+
+//assume local ptr
+func Casint64(ptr *int64, old, new int64) bool
+
+//assume local ptr
+func Casuintptr(ptr *uintptr, old, new uintptr) bool
+
+//assume local ptr
+func Loadint32(ptr *int32) int32
+
+//assume local ptr
+func Loadint64(ptr *int64) int64
+
+//assume local ptr
+func Loaduint(ptr *uint) uint
+
+//assume local ptr
+func Loaduintptr(ptr *uintptr) uintptr
+
+//assume local ptr
+func Or(ptr *uint32, val uint32)
+
+//assume local ptr
+func Or32(ptr *uint32, val uint32) uint32
+
+//assume local ptr
+func Or64(ptr *uint64, val uint64) uint64
+
+//assume local ptr
+func Or8(ptr *uint8, val uint8)
+
+//assume local ptr
+func Oruintptr(ptr *uintptr, val uintptr) uintptr
+
+//assume local ptr
+func Store(ptr *uint32, val uint32)
+
+//assume local ptr
+func Store64(ptr *uint64, val uint64)
+
+//assume local ptr
+func Store8(ptr *uint8, val uint8)
+
+//assume local ptr
+func StoreRel(ptr *uint32, val uint32)
+
+//assume local ptr
+func StoreRel64(ptr *uint64, val uint64)
+
+//assume local ptr
+func StoreReluintptr(ptr *uintptr, val uintptr)
+
+//assume local ptr
+func Storeint32(ptr *int32, new int32)
+
+//assume local ptr
+func Storeint64(ptr *int64, new int64)
+
+//assume local ptr
+func Storeuintptr(ptr *uintptr, new uintptr)
+
+//assume local ptr
+func Xadd(ptr *uint32, delta int32) uint32
+
+//assume local ptr
+func Xadd64(ptr *uint64, delta int64) uint64
+
+//assume local ptr
+func Xaddint32(ptr *int32, delta int32) int32
+
+//assume local ptr
+func Xaddint64(ptr *int64, delta int64) int64
+
+//assume local ptr
+func Xadduintptr(ptr *uintptr, delta uintptr) uintptr
+
+//assume local ptr
+func Xchg(ptr *uint32, new uint32) uint32
+
+//assume local ptr
+func Xchg64(ptr *uint64, new uint64) uint64
+
+//assume local ptr
+func Xchg8(ptr *uint8, new uint8) uint8
+
+//assume local ptr
+func Xchgint32(ptr *int32, new int32) int32
+
+//assume local ptr
+func Xchgint64(ptr *int64, new int64) int64
+
+//assume local ptr
+func Xchguintptr(ptr *uintptr, new uintptr) uintptr
+
+-- internal/runtime/cgobench --
+package cgobench
+
+// Written by drfinfer from the code.
+
+//assume local @arg
+func _Cgo_keepalive(interface{})
+
+//assume local @arg
+func _Cgo_use(interface{})
+
+//assume local : @arg0 @arg1
+func _cgoCheckPointer(interface{}, interface{})
+
+//assume local @arg
+func _cgoCheckResult(interface{})
+
+//assume local @arg0
+func _cgo_runtime_cgocall(unsafe.Pointer, uintptr) int32
+
+-- internal/runtime/cgroup --
+package cgroup
+
+-- internal/runtime/exithook --
+package exithook
+
+-- internal/runtime/gc --
+package gc
+
+-- internal/runtime/gc/internal/gen --
+package gen
+
+-- internal/runtime/gc/scan --
+package scan
+
+// Written by drfinfer from the code.
+
+//assume local : packed unpacked
+func ExpandAVX512(sizeClass int, packed *gc.ObjMask, unpacked *gc.PtrMask)
+
+//assume local : mem bufp objMarks ptrMask
+func scanSpanPackedAVX512(mem unsafe.Pointer, bufp *uintptr, objMarks *gc.ObjMask, sizeClass uintptr, ptrMask *gc.PtrMask) (count int32)
+
+-- internal/runtime/maps --
+package maps
+
+// Written by drfinfer from the code.
+
+//assume local p
+func memHashAES(p unsafe.Pointer, h, s uintptr) uintptr
+
+-- internal/runtime/math --
+package math
+
+-- internal/runtime/pprof/label --
+package label
+
+-- internal/runtime/startlinetest --
+package startlinetest
+
+-- internal/runtime/sys --
+package sys
+
+-- internal/runtime/syscall/linux --
+package linux
+
+// The kernel uses an address only during the call. The exceptions are calls such as
+// io_uring_setup, which the standard library doesn't make.
+//
+//assume local : a1 a2 a3 a4 a5 a6
+func Syscall6(num, a1, a2, a3, a4, a5, a6 uintptr) (r1, r2, errno uintptr)
+
+-- internal/runtime/wasitest --
+package wasi
+
+-- internal/saferio --
+package saferio
+
+-- internal/singleflight --
+package singleflight
+
+-- internal/strconv --
+package strconv
+
+-- internal/stringslite --
+package stringslite
+
+-- internal/sync --
+package sync
+
+// The functions that this stores come from the map type's descriptor. The compiler makes
+// them, and they don't keep the addresses that they get.
+//
+//local ht
+//assume
+func (ht *HashTrieMap[K, V]) initSlow()
+
+// The runtime uses the address to wait for the semaphore, and forgets it before returning.
+//
+//assume local s
+func runtime_SemacquireMutex(s *uint32, lifo bool, skipframes int)
+
+//local @arg0
+type hashFunc func(unsafe.Pointer, uintptr) uintptr
+
+//local : @arg0 @arg1
+type equalFunc func(unsafe.Pointer, unsafe.Pointer) bool
+
+// These store parts of ht in other parts of ht.
+
+//assume local ht
+func (ht *HashTrieMap[K, V]) LoadOrStore(key K, value V) (result V, loaded bool)
+
+//assume local ht
+func (ht *HashTrieMap[K, V]) expand(oldEntry, newEntry *entry[K, V], newHash uintptr, hashShift uint, parent *indirect[K, V]) *node[K, V]
+
+//assume local ht
+func (ht *HashTrieMap[K, V]) Swap(key K, new V) (previous V, loaded bool)
+
+// Written by drfinfer from the code.
+
+//assume local s
+func runtime_Semrelease(s *uint32, handoff bool, skipframes int)
+
+-- internal/synctest --
+package synctest
+
+//assume local p
+func associate(p unsafe.Pointer) int
+
+//assume local b
+func disassociate(b unsafe.Pointer)
+
+//assume local p
+func isAssociated(p unsafe.Pointer) bool
+
+// Written by drfinfer from the code.
+
+//assume local @arg1
+func inBubble(any, func())
+
+-- internal/syscall/execenv --
+package execenv
+
+-- internal/syscall/unix --
+package unix
+
+// Written by drfinfer from the code.
+
+//assume local : p from
+//local @ret1 <-> p
+//local @ret1 <-> from
+func RecvfromInet4(fd int, p []byte, flags int, from *syscall.SockaddrInet4) (int, error)
+
+//assume local : p from
+//local @ret1 <-> p
+//local @ret1 <-> from
+func RecvfromInet6(fd int, p []byte, flags int, from *syscall.SockaddrInet6) (n int, err error)
+
+//assume local : p oob from
+//local @ret3 <-> p
+//local @ret3 <-> oob
+//local @ret3 <-> from
+func RecvmsgInet4(fd int, p, oob []byte, flags int, from *syscall.SockaddrInet4) (n, oobn int, recvflags int, err error)
+
+//assume local : p oob from
+//local @ret3 <-> p
+//local @ret3 <-> oob
+//local @ret3 <-> from
+func RecvmsgInet6(fd int, p, oob []byte, flags int, from *syscall.SockaddrInet6) (n, oobn int, recvflags int, err error)
+
+//assume local : p oob to
+//local @ret1 <-> p
+//local @ret1 <-> oob
+//local @ret1 <-> to
+func SendmsgNInet4(fd int, p, oob []byte, to *syscall.SockaddrInet4, flags int) (n int, err error)
+
+//assume local : p oob to
+//local @ret1 <-> p
+//local @ret1 <-> oob
+//local @ret1 <-> to
+func SendmsgNInet6(fd int, p, oob []byte, to *syscall.SockaddrInet6, flags int) (n int, err error)
+
+//assume local : p to
+//local @ret <-> p
+//local @ret <-> to
+func SendtoInet4(fd int, p []byte, flags int, to *syscall.SockaddrInet4) (err error)
+
+//assume local : p to
+//local @ret <-> p
+//local @ret <-> to
+func SendtoInet6(fd int, p []byte, flags int, to *syscall.SockaddrInet6) (err error)
+
+//assume local times
+func Utimensat(dirfd int, path string, times *[2]syscall.Timespec, flag int) error
+
+//assume local p
+func vgetrandom(p []byte, flags uint32) (ret int, supported bool)
+
+-- internal/sysinfo --
+package sysinfo
+
+-- internal/syslist --
+package syslist
+
+-- internal/testenv --
+package testenv
+
+-- internal/testhash --
+package testhash
+
+-- internal/testlog --
+package testlog
+
+// Written by drfinfer from the code.
+
+type Interface interface {
+	//local @recv
+	Getenv(key string)
+	//local @recv
+	Stat(file string)
+	//local @recv
+	Open(file string)
+	//local @recv
+	Chdir(dir string)
+}
+
+-- internal/testpty --
+package testpty
+
+// Written by drfinfer from the code.
+
+//assume local @arg
+func _Cgo_keepalive(interface{})
+
+//assume local @arg
+func _Cgo_use(interface{})
+
+//assume local : @arg0 @arg1
+func _cgoCheckPointer(interface{}, interface{})
+
+//assume local @arg
+func _cgoCheckResult(interface{})
+
+//assume local @arg0
+func _cgo_runtime_cgocall(unsafe.Pointer, uintptr) int32
+
+-- internal/trace --
+package trace
+
+-- internal/trace/internal/testgen --
+package testgen
+
+-- internal/trace/internal/tracev1 --
+package tracev1
+
+-- internal/trace/raw --
+package raw
+
+-- internal/trace/testtrace --
+package testtrace
+
+-- internal/trace/tracev2 --
+package tracev2
+
+-- internal/trace/traceviewer --
+package traceviewer
+
+-- internal/trace/traceviewer/format --
+package format
+
+-- internal/trace/version --
+package version
+
+-- internal/txtar --
+package txtar
+
+-- internal/types/errors --
+package errors
+
+-- internal/unsafeheader --
+package unsafeheader
+
+-- internal/xcoff --
+package xcoff
+
+-- internal/zstd --
+package zstd
+
+-- log/internal --
+package internal
+
+-- log/slog/internal --
+package internal
+
+-- log/slog/internal/benchmarks --
+package benchmarks
+
+-- log/slog/internal/buffer --
+package buffer
+
+-- math/big/internal/asmgen --
+package asmgen
+
+-- net/http/internal --
+package internal
+
+-- net/http/internal/ascii --
+package ascii
+
+-- net/http/internal/http2 --
+package http2
+
+// These pass a frame to the goroutine that writes to the connection, and wait until it has
+// been written.
+//
+// That isn't quite true. If the client resets the stream or closes the connection, they
+// return an error without waiting, and the other goroutine may still read p.
+
+//assume local : w p
+func (w *responseWriter) Write(p []byte) (n int, err error)
+
+//assume local w
+func (w *responseWriter) WriteString(s string) (n int, err error)
+
+//assume local w
+func (w *responseWriter) WriteHeader(code int)
+
+//assume local w
+func (w *responseWriter) FlushError() error
+
+//assume local p
+func (cw chunkWriter) Write(p []byte) (n int, err error)
+
+// Written by drfinfer from the code.
+
+type Frame interface {
+	//local @recv
+	Header() FrameHeader
+}
+
+type Handler interface {
+	//local @arg0
+	ServeHTTP(*ResponseWriter, *ServerRequest)
+}
+
+type ServerConfig interface {
+	//local @recv
+	MaxHeaderBytes() int
+	//local @recv
+	MaxHeaderValueCount() int
+	//local @recv
+	ConnState(net.Conn, ConnState)
+	//local @recv
+	DoKeepAlives() bool
+	//local @recv
+	WriteTimeout() time.Duration
+	//local @recv
+	SendPingTimeout() time.Duration
+	//local @ret <-> @recv
+	ErrorLog() *log.Logger
+	//local @recv
+	ReadTimeout() time.Duration
+	//local @ret <-> @recv
+	HTTP2Config() Config
+	//local @recv
+	DisableClientPriority() bool
+	//local @recv
+	IdleTimeout() time.Duration
+}
+
+type TransportConfig interface {
+	//local @recv
+	MaxHeaderListSize() int64
+	//local @recv
+	MaxResponseHeaderBytes() int64
+	//local @recv
+	DisableCompression() bool
+	//local @recv
+	DisableKeepAlives() bool
+	//local @recv
+	ExpectContinueTimeout() time.Duration
+	//local @recv
+	ResponseHeaderTimeout() time.Duration
+	//local @recv
+	IdleConnTimeout() time.Duration
+	//local @ret <-> @recv
+	HTTP2Config() Config
+}
+
+type WriteScheduler interface {
+	//local @recv
+	Push(wr FrameWriteRequest)
+}
+
+-- net/http/internal/httpcommon --
+package httpcommon
+
+-- net/http/internal/httpsfv --
+package httpsfv
+
+-- net/http/internal/testcert --
+package testcert
+
+-- net/internal/cgotest --
+package cgotest
+
+-- net/internal/socktest --
+package socktest
+
+-- os/exec/internal/fdtest --
+package fdtest
+
+-- reflect/internal/example1 --
+package example1
+
+-- reflect/internal/example2 --
+package example2
+
+-- runtime/race/internal/amd64v1 --
+package amd64v1
+
+-- testing/internal/testdeps --
+package testdeps
+
+-- vendor/golang.org/x/crypto/chacha20 --
+package chacha20
+
+-- vendor/golang.org/x/crypto/chacha20poly1305 --
+package chacha20poly1305
+
+// Written by drfinfer from the code.
+
+//assume local : dst key src ad
+func chacha20Poly1305Open(dst []byte, key []uint32, src, ad []byte) bool
+
+//assume local : dst key src ad
+func chacha20Poly1305Seal(dst []byte, key []uint32, src, ad []byte)
+
+-- vendor/golang.org/x/crypto/cryptobyte --
+package cryptobyte
+
+// Written by drfinfer from the code.
+
+type MarshalingValue interface {
+	//local @recv
+	Marshal(b *Builder) error
+}
+
+-- vendor/golang.org/x/crypto/cryptobyte/asn1 --
+package asn1
+
+-- vendor/golang.org/x/crypto/hkdf --
+package hkdf
+
+-- vendor/golang.org/x/crypto/internal/alias --
+package alias
+
+-- vendor/golang.org/x/crypto/internal/poly1305 --
+package poly1305
+
+// Written by drfinfer from the code.
+
+//assume local : state msg
+func update(state *macState, msg []byte)
+
+-- vendor/golang.org/x/net/dns/dnsmessage --
+package dnsmessage
+
+// Written by drfinfer from the code.
+
+type ResourceBody interface {
+	//local @recv
+	GoString() string
+}
+
+-- vendor/golang.org/x/net/http/httpguts --
+package httpguts
+
+-- vendor/golang.org/x/net/http/httpproxy --
+package httpproxy
+
+-- vendor/golang.org/x/net/http2/hpack --
+package hpack
+
+-- vendor/golang.org/x/net/http3 --
+package http3
+
+-- vendor/golang.org/x/net/idna --
+package idna
+
+-- vendor/golang.org/x/net/internal/http3 --
+package http3
+
+-- vendor/golang.org/x/net/internal/httpcommon --
+package httpcommon
+
+-- vendor/golang.org/x/net/internal/quic/quicwire --
+package quicwire
+
+-- vendor/golang.org/x/net/nettest --
+package nettest
+
+-- vendor/golang.org/x/net/quic --
+package quic
+
+-- vendor/golang.org/x/sys/cpu --
+package cpu
+
+-- vendor/golang.org/x/text/secure/bidirule --
+package bidirule
+
+-- vendor/golang.org/x/text/transform --
+package transform
+
+// Written by drfinfer from the code.
+
+type SpanningTransformer interface {
+	//local : @recv src
+	Span(src []byte, atEOF bool) (n int, err error)
+}
+
+type Transformer interface {
+	//local @recv
+	Reset()
+}
+
+-- vendor/golang.org/x/text/unicode/bidi --
+package bidi
+
+-- vendor/golang.org/x/text/unicode/norm --
+package norm
+
+// This leaves data in w.rb.src, but nothing reads it from there after Write returns.
+//
+//assume local : w data
+func (w *normWriter) Write(data []byte) (n int, err error)
+
