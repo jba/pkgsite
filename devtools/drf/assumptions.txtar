@@ -811,19 +811,19 @@ package cases
 
 // The result is a new Caser, which doesn't refer to t.
 //
-//drf:local readonly t
-//drf:unique @ret
+//local readonly t
+//unique @ret
 func Title(t language.Tag, opts ...Option) Caser
 
 // String changes the state of c, so c can't be shared or contended.
 //
-//drf:local c
+//local c
 func (c Caser) String(s string) string
 
 -- golang.org/x/text/language --
 package language
 
-//drf:frozen
+//frozen
 var Und Tag
 
 -- google.golang.org/api/iterator --
