@@ -6,8 +6,11 @@ package frontend
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -165,6 +168,37 @@ func Test_aliasLinks(t *testing.T) {
 			got := aliasLinks(tt.args.e)
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("mismatch(-want, +got): %s", diff)
+			}
+		})
+	}
+}
+
+// Entries with no database_specific field should be displayed as reviewed.
+func TestServeVulnNoDatabaseSpecific(t *testing.T) {
+	const unreviewed = "nreviewed" // matches "Unreviewed" on lists and "unreviewed" on entry pages
+
+	s, handler := newTestServer(t, nil)
+	vc, err := vuln.NewInMemoryClient([]*osv.Entry{
+		{ID: "GO-1990-0001", Details: "a"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.vulnClient = vc
+
+	for _, path := range []string{"/vuln/", "/vuln/list", "/vuln/GO-1990-0001"} {
+		t.Run(path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+			if w.Code != http.StatusOK {
+				t.Fatalf("got status %d, want %d", w.Code, http.StatusOK)
+			}
+			body := w.Body.String()
+			if !strings.Contains(body, "GO-1990-0001") {
+				t.Error("page does not mention the entry")
+			}
+			if strings.Contains(body, unreviewed) {
+				t.Error("page says the entry is unreviewed")
 			}
 		})
 	}
