@@ -64,6 +64,7 @@ Versions reviewed:
 	github.com/jackc/pgx/v5                      v5.9.1 (the driver behind database/sql)
 	github.com/lib/pq                            v1.12.0
 	golang.org/x/net                             v0.65.0
+	golang.org/x/text                            v0.45.0
 	google.golang.org/api                        (iterator.Done only)
 
 -- builtin --
@@ -804,6 +805,26 @@ func Parse(r io.Reader) (*Node, error)
 //readonly context
 //unique @ret0
 func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
+
+-- golang.org/x/text/cases --
+package cases
+
+// The result is a new Caser, which doesn't refer to t.
+//
+//local readonly t
+//unique @ret
+func Title(t language.Tag, opts ...Option) Caser
+
+// String changes the state of c, so c can't be shared or contended.
+//
+//local c
+func (c Caser) String(s string) string
+
+-- golang.org/x/text/language --
+package language
+
+//frozen
+var Und Tag
 
 -- google.golang.org/api/iterator --
 package iterator
