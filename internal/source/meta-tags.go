@@ -38,6 +38,9 @@ type sourceMeta struct {
 // The discovery site only cares about linking to source, not fetching it (we
 // already have it in the module zip file). So we merge the go-import and
 // go-source meta tag information, preferring the latter.
+//
+//drf:local shared client
+//drf:unique @ret0
 func fetchMeta(ctx context.Context, client *Client, importPath string) (_ *sourceMeta, err error) {
 	defer derrors.Wrap(&err, "fetchMeta(ctx, client, %q)", importPath)
 
@@ -59,6 +62,7 @@ func fetchMeta(ctx context.Context, client *Client, importPath string) (_ *sourc
 	return parseMeta(importPath, resp.Body)
 }
 
+//drf:unique sm
 func parseMeta(importPath string, r io.Reader) (sm *sourceMeta, err error) {
 	errorMessage := "go-import and go-source meta tags not found"
 	// gddo uses an xml parser, and this code is adapted from it.
@@ -166,6 +170,7 @@ metaScan:
 	return sm, nil
 }
 
+//drf:readonly attrs
 func attrValue(attrs []xml.Attr, name string) string {
 	for _, a := range attrs {
 		if strings.EqualFold(a.Name.Local, name) {
