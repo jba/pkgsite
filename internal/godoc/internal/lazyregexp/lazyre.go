@@ -40,7 +40,8 @@ func (r *Regexp) build() {
 }
 
 //drf:local contended r
-//drf:readonly : s @ret
+//drf:readonly s
+//drf:assert mode(s) == mode(@ret)
 func (r *Regexp) FindSubmatch(s []byte) [][]byte {
 	return r.re().FindSubmatch(s)
 }

@@ -37,6 +37,9 @@ import (
 //	    // use p
 //	    return nil
 //	})
+//
+//drf:readonly @ret.@arg
+//drf:assert mode(@ret.@arg) == mode(@ret.@ret)
 func StructScanner[T any]() func(p *T) []any {
 	return structScannerForType[T]()
 }
@@ -46,6 +49,8 @@ type fieldInfo struct {
 	kind reflect.Kind
 }
 
+//drf:readonly @ret.@arg
+//drf:assert mode(@ret.@arg) == mode(@ret.@ret)
 func structScannerForType[T any]() func(p *T) []any {
 	var x T
 	t := reflect.TypeOf(x)
@@ -87,6 +92,9 @@ func structScannerForType[T any]() func(p *T) []any {
 // value that can be passed to a Scan function. If the corresponding column is
 // nil, the variable will be set to nil. Otherwise, it will be set to a newly
 // allocated pointer to the column value.
+//
+//drf:readonly p
+//drf:assert mode(p) == mode(@ret)
 func NullPtr(p any) nullPtr {
 	v := reflect.ValueOf(p)
 	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Pointer {
@@ -114,7 +122,8 @@ func (n nullPtr) Scan(value any) error {
 	return nil
 }
 
-//drf:readonly : n @ret0
+//drf:readonly n
+//drf:assert mode(n) == mode(@ret0)
 func (n nullPtr) Value() (driver.Value, error) {
 	if n.ptr.Elem().IsNil() {
 		return nil, nil

@@ -53,7 +53,8 @@ type selectorAtom interface {
 // query returns the first node in n that matches the given selector,
 // or nil if there are no nodes matching the selector.
 //
-//drf:readonly : n selector @ret
+//drf:readonly : n selector
+//drf:assert mode(n) == mode(@ret)
 func query(n *html.Node, selector *selector) *html.Node {
 	allMatch := true
 	for _, atom := range selector.atoms {
@@ -74,7 +75,8 @@ func query(n *html.Node, selector *selector) *html.Node {
 	return queryChildren(n, selector)
 }
 
-//drf:readonly : n selector @ret
+//drf:readonly : n selector
+//drf:assert mode(n) == mode(@ret)
 func queryChildren(n *html.Node, selector *selector) *html.Node {
 	child := n.FirstChild
 	for child != nil {

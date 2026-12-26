@@ -72,6 +72,9 @@ func failf(format string, args ...any) {
 }
 
 // Bytes returns the encoded byte slice.
+//
+//drf:writable uncontended e
+//drf:assert mode(e) == mode(@ret)
 func (e *Encoder) Bytes() []byte {
 	data := e.buf                 // remember the data
 	e.buf = nil                   // start with a fresh buffer
@@ -92,6 +95,8 @@ type Decoder struct {
 }
 
 // NewDecoder returns a Decoder for the given bytes.
+//
+//drf:assert mode(data) == mode(@ret)
 func NewDecoder(data []byte) *Decoder {
 	return &Decoder{buf: data, i: 0}
 }
@@ -139,6 +144,9 @@ func (e *Encoder) writeBytes(b []byte) {
 
 // readBytes reads and returns the given number of bytes.
 // It fails if there are not enough bytes in the input.
+//
+//drf:writable uncontended d
+//drf:assert mode(d) == mode(@ret)
 func (d *Decoder) readBytes(n int) []byte {
 	d.i += n
 	return d.buf[d.i-n : d.i]
@@ -149,6 +157,7 @@ func (e *Encoder) writeString(s string) {
 	e.buf = append(e.buf, s...)
 }
 
+//drf:local d
 func (d *Decoder) readString(len int) string {
 	return string(d.readBytes(len))
 }
@@ -160,6 +169,7 @@ func (e *Encoder) writeUint32(u uint32) {
 	e.writeBytes(buf[:])
 }
 
+//drf:local d
 func (d *Decoder) readUint32() uint32 {
 	return binary.LittleEndian.Uint32(d.readBytes(4))
 }
@@ -171,6 +181,7 @@ func (e *Encoder) writeUint64(u uint64) {
 	e.writeBytes(buf[:])
 }
 
+//drf:local d
 func (d *Decoder) readUint64() uint64 {
 	return binary.LittleEndian.Uint64(d.readBytes(8))
 }
@@ -221,6 +232,8 @@ func (e *Encoder) EncodeUint(u uint64) {
 }
 
 // DecodeUint decodes a uint64.
+//
+//drf:local d
 func (d *Decoder) DecodeUint() uint64 {
 	b := d.readByte()
 	switch {
@@ -257,6 +270,8 @@ func (e *Encoder) EncodeInt(i int64) {
 }
 
 // DecodeInt decodes a signed integer.
+//
+//drf:local d
 func (d *Decoder) DecodeInt() int64 {
 	u := d.DecodeUint()
 	if u&1 == 1 {
@@ -274,6 +289,8 @@ func (e *Encoder) encodeLen(n int) {
 }
 
 // decodeLen decodes the length of a byte sequence.
+//
+//drf:local d
 func (d *Decoder) decodeLen() int {
 	if b := d.readByte(); b != nBytesCode {
 		badcode(b)
@@ -292,6 +309,9 @@ func (e *Encoder) EncodeBytes(b []byte) {
 
 // DecodeBytes decodes a byte slice.
 // It does no copying.
+//
+//drf:writable uncontended d
+//drf:assert mode(d) == mode(@ret)
 func (d *Decoder) DecodeBytes() []byte {
 	return d.readBytes(d.decodeLen())
 }
@@ -305,6 +325,8 @@ func (e *Encoder) EncodeString(s string) {
 }
 
 // DecodeString decodes a string.
+//
+//drf:local d
 func (d *Decoder) DecodeString() string {
 	return d.readString(d.decodeLen())
 }
@@ -321,6 +343,8 @@ func (e *Encoder) EncodeBool(b bool) {
 }
 
 // DecodeBool decodes a bool.
+//
+//drf:local d
 func (d *Decoder) DecodeBool() bool {
 	b := d.readByte()
 	switch b {
@@ -342,6 +366,8 @@ func (e *Encoder) EncodeFloat(f float64) {
 }
 
 // DecodeFloat decodes a float64.
+//
+//drf:local d
 func (d *Decoder) DecodeFloat() float64 {
 	return math.Float64frombits(d.DecodeUint())
 }
@@ -363,6 +389,8 @@ func (e *Encoder) StartList(len int) {
 // StartList should be called before decoding any sequence of variable-length
 // values. It returns -1 if the encoded list was nil. Otherwise, it returns the
 // length of the sequence.
+//
+//drf:local d
 func (d *Decoder) StartList() int {
 	switch b := d.readByte(); b {
 	case nilCode:
@@ -405,6 +433,9 @@ func (e *Encoder) StartStruct(isNil bool, p any) bool {
 // false, decoding should not proceed. If it returns true and the second return
 // value is non-nil, it is a reference to a previous value and should be used
 // instead of proceeding with decoding.
+//
+//drf:writable uncontended d
+//drf:assert mode(d) == mode(@ret1)
 func (d *Decoder) StartStruct() (bool, any) {
 	b := d.readByte()
 	switch b {
@@ -439,6 +470,8 @@ func (e *Encoder) EndStruct() {
 // NextStructField should be called by a struct decoder in a loop.
 // It returns the field number of the next encoded field, or -1
 // if there are no more fields.
+//
+//drf:local d
 func (d *Decoder) NextStructField() int {
 	if d.curByte() == endCode {
 		d.readByte() // consume the end byte
@@ -449,11 +482,15 @@ func (d *Decoder) NextStructField() int {
 
 // UnknownField should be called by a struct decoder
 // when it sees a field number that it doesn't know.
+//
+//drf:local d
 func (d *Decoder) UnknownField(typeName string, num int) {
 	d.skip()
 }
 
 // skip reads past a value in the input.
+//
+//drf:local d
 func (d *Decoder) skip() {
 	b := d.readByte()
 	if b < endCode {
@@ -556,6 +593,8 @@ func (e *Encoder) encodeInitial() {
 
 // decodeInitial decodes metadata that appears at the start of the
 // encoded byte slice.
+//
+//drf:local d
 func (d *Decoder) decodeInitial() {
 	// Decode the list of type names. The number of a type is its position in
 	// the list.

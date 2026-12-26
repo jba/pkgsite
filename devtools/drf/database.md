@@ -100,20 +100,21 @@ methods or pass it on.
   mutex. A `recorder` is frozen even though stats are added to it, because all its
   data is protected.
 
+## Results with the mode of an argument
+
+`//drf:assert mode(p) == mode(@ret)` solved two problems here:
+
+- **`pq.Array(a)` returns a value that refers to `a`.** `BulkUpdate` passes it a
+  readonly slice and only reads the result. `StructScanner` passes it a pointer, and
+  its caller writes to the result. No single mark was right for both.
+- **`stdlib.Conn.Conn` returns part of its receiver.** So the connection that
+  `sql.Conn.Raw` gives its callback couldn't be marked local, and nothing stopped a
+  callback from keeping it. Now it is local.
+
+`StructScanner` returns a function, and its assert is about that function:
+`mode(@ret.@arg) == mode(@ret.@ret)`. The doc doesn't list such names yet.
+
 ## What the rules can't express
-
-**A result whose mode depends on an argument.** `pq.Array(a)` returns a value that
-refers to `a`. `BulkUpdate` passes it a readonly slice and only reads the result.
-`StructScanner` passes it a pointer, and the result is then written. `StructScanner`
-also returns the result, although readonly makes it local. One directive can't be
-right for both.
-
-**A result that is part of a local argument.** `stdlib.Conn.Conn` returns part of
-its receiver. So the connection that `sql.Conn.Raw` gives its callback can't be
-marked local, although it should be. That leaves a gap: `Raw` is assumed not to keep
-its receiver, but nothing stops a callback from keeping the driver connection, which
-is part of it. For the same reason, the `*sql.DB` that
-`ConnectAndExecute` gives its callback isn't marked local.
 
 **Arguments kept in a result.** A readonly parameter is also local, so the function
 can't keep it. But pgx keeps the arguments of a query in the `Rows` until the `Rows` is
