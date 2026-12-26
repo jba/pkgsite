@@ -34,8 +34,10 @@ use p: whatever it reads through p is protected by a mutex or an atomic, or was
 written before p was handed out.
 
 //readonly p means that the function doesn't change anything reached through
-p, not even atomics or data that a mutex protects. It doesn't lock a mutex reached
-through p either. Readonly implies local, unless the directive also says global.
+p, not even atomics or data that a mutex protects. It may lock a mutex reached
+through p and read what the mutex protects, if it unlocks exactly the mutexes that it
+locked before it returns or panics. Readonly implies local, unless the directive also
+says global.
 
 //assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
@@ -108,9 +110,9 @@ func WithValue(parent Context, key, val any) Context
 -- encoding/json --
 package json
 
-// Marshal can call MarshalJSON methods, which are assumed not to lock a mutex. There
-// is one exception: formatting a time.Time in the local zone loads that zone the first
-// time, under a sync.Once.
+// Marshal can call MarshalJSON methods, which are assumed not to change anything. They
+// may lock a mutex if they unlock it. There is one exception: formatting a time.Time in
+// the local zone loads that zone the first time, under a sync.Once.
 //
 //readonly v
 //unique @ret0
@@ -314,6 +316,9 @@ func (b *Builder) WriteString(s string) (int, error)
 -- sync --
 package sync
 
+// Lock and Unlock change the mutex, so m isn't readonly. But a function may call them on
+// a mutex in a readonly value, if it unlocks exactly the mutexes that it locked.
+//
 //local contended m
 func (m *Mutex) Lock()
 
@@ -523,8 +528,7 @@ package driver
 // The package sql uses a connection from one goroutine at a time.
 
 type Driver interface {
-	// Opening a connection may lock a mutex in the driver, as pgx's driver does. So
-	// the driver isn't readonly.
+	// The connection may keep the driver, as pgx's does. So the driver isn't readonly.
 	//
 	//shared @recv
 	Open(name string) (Conn, error)

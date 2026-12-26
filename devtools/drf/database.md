@@ -37,14 +37,14 @@ predeclared. See [Frozen errors](#frozen-errors). `context.Context` is marked
 Parameters and results that aren't modified are marked `readonly`. These stay
 `shared`:
 
-- **The receivers of 29 of the 32 `*DB` methods and functions that take a `*DB`.**
+- **The receivers of 28 of the 32 `*DB` methods and functions that take a `*DB`.**
   They don't change the `DB`'s own fields, but they use the `*sql.DB`, `*sql.Tx` or
   `*sql.Conn` in it, which changes protected data such as the connection pool.
-  `MaxRetries` only reads, but it locks a mutex. `InTransaction`, `IsRetryable` and
-  `logTransaction` do neither, so their receivers are readonly. Readonly implies
-  local, so they need no other mark.
-- **The receiver of `wrapOCDriver.Open`.** Opening a connection can lock a mutex in
-  the underlying driver. The one from pgx does.
+  `InTransaction`, `IsRetryable`, `logTransaction` and `MaxRetries` only read, so their
+  receivers are readonly. `MaxRetries` locks a mutex, but it unlocks it again, which
+  readonly allows. Readonly implies local, so they need no other mark.
+- **The receiver of `wrapOCDriver.Open`.** The connection it opens can keep the
+  underlying driver. The one from pgx does. Readonly implies local, so it doesn't fit.
 - **The options of `ocsql.WrapConn`**, in `assumptions.txtar`. They are functions, and
   `WrapConn` calls them. The rules should say whether a readonly function may be
   called, since the call could change variables that the function captured.

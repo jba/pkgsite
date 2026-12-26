@@ -412,7 +412,7 @@ func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB
 
 // MaxRetries returns the maximum number of times thata  serializable transaction was retried.
 //
-//drf:local shared db
+//drf:readonly db
 func (db *DB) MaxRetries() int {
 	db.mu.Lock()
 	defer db.mu.Unlock()
