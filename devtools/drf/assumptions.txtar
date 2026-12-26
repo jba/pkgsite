@@ -31,6 +31,8 @@ through p either. Readonly implies local, unless the directive also says global.
 
 //drf:assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
+//drf:assert locality(p) == locality(@ret) says that only about locality. It fits a
+result that holds p but has state of its own.
 
 A directive above a type, with no name, sets the default for every value of that
 type. The type error is frozen, so every function here is assumed to return frozen
@@ -119,9 +121,26 @@ func Marshal(v any) ([]byte, error)
 //drf:local unique v
 func Unmarshal(data []byte, v any) error
 
+// The result refers to w. It has its own state, so it is writable.
+//
+//drf:assert locality(w) == locality(@ret)
+func NewEncoder(w io.Writer) *Encoder
+
+//drf:local enc
+func (enc *Encoder) SetIndent(prefix, indent string)
+
 //drf:local enc
 //drf:readonly v
 func (enc *Encoder) Encode(v any) error
+
+//drf:assert locality(r) == locality(@ret)
+func NewDecoder(r io.Reader) *Decoder
+
+// Decode stores only new data in v, like Unmarshal.
+//
+//drf:local dec
+//drf:local unique v
+func (dec *Decoder) Decode(v any) error
 
 // Marshal copies the result of MarshalJSON.
 type Marshaler interface {
@@ -135,8 +154,33 @@ type Unmarshaler interface {
 	UnmarshalJSON([]byte) error
 }
 
+-- encoding/xml --
+package xml
+
+//drf:assert locality(r) == locality(@ret)
+func NewDecoder(r io.Reader) *Decoder
+
+// The bytes in a token can belong to d, which reuses them.
+//
+//drf:local d
+//drf:readonly @ret0
+func (d *Decoder) Token() (Token, error)
+
+-- bytes --
+package bytes
+
+// The result refers to b, but its methods only read b. The result itself can change,
+// because it has a position. So only its locality comes from b.
+//
+//drf:readonly b
+//drf:assert locality(b) == locality(@ret)
+func NewReader(b []byte) *Reader
+
 -- io --
 package io
+
+// Functions here that mark a Reader or Writer as local call its Read or Write method.
+// They assume that the method doesn't keep its receiver.
 
 //drf:frozen
 var EOF error
@@ -323,6 +367,10 @@ func As(err error, target any) bool
 
 -- fmt --
 package fmt
+
+//drf:local w
+//drf:readonly a
+func Fprint(w io.Writer, a ...any) (n int, err error)
 
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
 // frozen. It only reads the others.
@@ -711,17 +759,19 @@ package storage
 //drf:frozen
 var ErrObjectNotExist error
 
-// The result refers to c. An assert doesn't fit Object, because reading an object
-// changes the ObjectHandle, but a handle with the mode of a frozen Client couldn't be
-// changed. So neither method has one.
+// The results of Bucket, Object and Objects refer to the Client. They have their own
+// state, which can change, so only their locality comes from the receiver.
 //
 //drf:shared c
+//drf:assert locality(c) == locality(@ret)
 func (c *Client) Bucket(name string) *BucketHandle
 
 //drf:shared b
+//drf:assert locality(b) == locality(@ret)
 func (b *BucketHandle) Object(name string) *ObjectHandle
 
 //drf:shared b
+//drf:assert locality(b) == locality(@ret)
 func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 
 // Close isn't marked, because it sets fields of c, which its buckets read.

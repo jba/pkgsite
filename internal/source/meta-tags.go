@@ -62,6 +62,7 @@ func fetchMeta(ctx context.Context, client *Client, importPath string) (_ *sourc
 	return parseMeta(importPath, resp.Body)
 }
 
+//drf:local r
 //drf:unique sm
 func parseMeta(importPath string, r io.Reader) (sm *sourceMeta, err error) {
 	errorMessage := "go-import and go-source meta tags not found"

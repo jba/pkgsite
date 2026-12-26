@@ -180,7 +180,7 @@ func (e *Error) Error() string {
 // get fetches url and decodes the JSON response into dst.
 //
 //drf:local c
-//drf:local dst
+//drf:local unique dst
 func (c *Client) get(ctx context.Context, url string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
