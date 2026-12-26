@@ -280,6 +280,12 @@ func (re *Regexp) SubexpNames() []string
 -- slices --
 package slices
 
+// Clone copies the elements of s, but not what they refer to. So this is right
+// only if the elements are pure, or global and frozen.
+//
+//readonly s
+func Clone[S ~[]E, E any](s S) S
+
 //readonly s
 func Contains[S ~[]E, E comparable](s S, v E) bool
 

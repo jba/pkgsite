@@ -10,6 +10,8 @@ import (
 	"hash"
 	"hash/fnv"
 	"net/http"
+	"slices"
+	"sync"
 	"time"
 )
 
@@ -22,7 +24,7 @@ func Stats() func(http.Handler) http.Handler {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			sw := newStatsResponseWriter()
-			ctx := context.WithValue(r.Context(), statsKey{}, sw.stats.Other)
+			ctx := context.WithValue(r.Context(), statsKey{}, sw.other)
 			h.ServeHTTP(sw, r.WithContext(ctx))
 			sw.WriteStats(ctx, w)
 		})
@@ -31,20 +33,57 @@ func Stats() func(http.Handler) http.Handler {
 
 // set sets a stat named key in the current context. If key already has a
 // value, the old and new value are both stored in a slice.
+// It is safe to call set from several goroutines with the same context.
+//
+//drf:frozen value
 func set(ctx context.Context, key string, value any) {
-	x := ctx.Value(statsKey{})
-	if x == nil {
-		return
+	if r, ok := ctx.Value(statsKey{}).(*recorder); ok {
+		r.add(key, value)
 	}
-	m := x.(map[string]any)
-	v, ok := m[key]
-	if !ok {
-		m[key] = value
-	} else if s, ok := v.([]any); ok {
-		m[key] = append(s, value)
-	} else {
-		m[key] = []any{v, value}
+}
+
+// A recorder collects the stats that are set during a request.
+// Its methods can be called concurrently, because a handler may
+// use its context in several goroutines.
+type recorder struct {
+	mu sync.Mutex
+	//drf:guard mu
+	values map[string][]any // all the values set for each key
+}
+
+//drf:frozen @ret
+func newRecorder() *recorder {
+	return &recorder{values: map[string][]any{}}
+}
+
+// add adds value to the values for key.
+//
+//drf:local contended r
+//drf:frozen value
+func (r *recorder) add(key string, value any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.values[key] = append(r.values[key], value)
+}
+
+// snapshot returns a copy of the stats recorded so far. A key that was set once
+// maps to its value; a key that was set more than once maps to a slice of its
+// values, of type []any.
+//
+//drf:contended r
+//drf:frozen @ret
+func (r *recorder) snapshot() map[string]any {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	m := make(map[string]any, len(r.values))
+	for key, vals := range r.values {
+		if len(vals) == 1 {
+			m[key] = vals[0]
+		} else {
+			m[key] = slices.Clone(vals)
+		}
 	}
+	return m
 }
 
 // Elapsed records as a stat the elapsed time for a
@@ -67,7 +106,9 @@ type statsResponseWriter struct {
 	header http.Header // required for a ResponseWriter; ignored
 	start  time.Time   // start time of request
 	hasher hash.Hash64
-	stats  PageStats
+	stats  PageStats // Other is set by WriteStats
+	//drf:global frozen
+	other *recorder // collects the values for stats.Other
 }
 
 type PageStats struct {
@@ -76,7 +117,8 @@ type PageStats struct {
 	Hash              uint64 // hash of page contents
 	Size              int    // total size of data written
 	StatusCode        int    // HTTP status
-	Other             map[string]any
+	//drf:frozen
+	Other map[string]any
 }
 
 func newStatsResponseWriter() *statsResponseWriter {
@@ -84,7 +126,7 @@ func newStatsResponseWriter() *statsResponseWriter {
 		header: http.Header{},
 		start:  time.Now(),
 		hasher: fnv.New64a(),
-		stats:  PageStats{Other: map[string]any{}},
+		other:  newRecorder(),
 	}
 }
 
@@ -121,6 +163,7 @@ func (s *statsResponseWriter) Write(data []byte) (int, error) {
 func (s *statsResponseWriter) WriteStats(ctx context.Context, w http.ResponseWriter) {
 	s.stats.MillisToLastByte = time.Since(s.start).Milliseconds()
 	s.stats.Hash = s.hasher.Sum64()
+	s.stats.Other = s.other.snapshot()
 	data, err := json.Marshal(s.stats)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
