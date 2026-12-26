@@ -52,6 +52,9 @@ if p is. It fits a result that holds p but has state of its own. It is short for
 //assume local p above a function means that nothing checks the mark, even when the
 checker looks at the function's body. The comment says why it is right.
 //assume with no mode or name means that nothing in the function's body is checked.
+//assume x.(T) is about the type assertion x.(T) in the function's body, or about a type
+switch on x with a case for T. It means that the methods of the type found there keep the
+marks of the interface T. Go code can say //drf:assume x.(T) above the assertion.
 
 A directive above a type, with no name, sets the mode for every value of that type.
 With //default, as in //default frozen, it sets only the default: a mark on a parameter,

@@ -169,6 +169,30 @@ package hkdf
 -- crypto/internal/fips140/hmac --
 package hmac
 
+// Written by drfinfer from the code.
+
+//local @ret0 <-> h
+//assume h.inner.(hash.Cloner)
+//assume h.outer.(hash.Cloner)
+func (h *HMAC) Clone() (hash.Cloner, error)
+
+//local h
+//assume h.inner.(marshalable)
+//assume h.outer.(marshalable)
+func (h *HMAC) Reset()
+
+//local h
+//local @ret <-> in
+//assume h.outer.(marshalable)
+func (h *HMAC) Sum(in []byte) []byte
+
+type marshalable interface {
+	//local @recv
+	MarshalBinary() ([]byte, error)
+	//local : @recv @arg
+	UnmarshalBinary([]byte) error
+}
+
 -- crypto/internal/fips140/mldsa --
 package mldsa
 
@@ -365,6 +389,17 @@ type Options interface {
 //local @ret0 <-> opts
 func GetOption[T any](opts Options, setter func(T) Options) (T, bool)
 
+// Written by drfinfer from the code.
+
+//local srcs
+//assume src.(experimentalFormatTagSupporter)
+func (dst *Struct) Join(srcs ...Options)
+
+type experimentalFormatTagSupporter interface {
+	//local @recv
+	ExperimentalSupportFormatTag() bool
+}
+
 -- encoding/json/internal/jsontest --
 package jsontest
 
@@ -373,6 +408,21 @@ package jsonwire
 
 -- go/internal/gccgoimporter --
 package gccgoimporter
+
+// Written by drfinfer from the code.
+
+//local @ret <-> searchpaths
+//local @ret <-> initmap
+//assume rc.(io.ReadSeeker)
+func GetImporter(searchpaths []string, initmap map[*types.Package]InitData) Importer
+
+//local @ret <-> rs
+//assume rs.(io.ReaderAt)
+func readerAtFromSeeker(rs io.ReadSeeker) io.ReaderAt
+
+//local p
+//assume err.(error)
+func (p *parser) error(err any)
 
 -- go/internal/gcimporter --
 package gcimporter
@@ -860,6 +910,17 @@ package gc
 -- internal/runtime/gc/internal/gen --
 package gen
 
+// Written by drfinfer from the code.
+
+type loc interface {
+	//local @recv
+	LocString() string
+	//local @recv
+	Deref(off int) (loc, error)
+	//local @recv
+	Reg() (locReg, bool)
+}
+
 -- internal/runtime/gc/scan --
 package scan
 
@@ -1019,6 +1080,11 @@ package testenv
 -- internal/testhash --
 package testhash
 
+// Written by drfinfer from the code.
+
+//assume mh().(hash.Cloner)
+func TestHash(t *testing.T, mh MakeHash)
+
 -- internal/testlog --
 package testlog
 
@@ -1064,6 +1130,12 @@ package testgen
 -- internal/trace/internal/tracev1 --
 package tracev1
 
+// Written by drfinfer from the code.
+
+//local r
+//assume r.(io.Seeker)
+func newParser(r io.Reader, ver version.Version) (*parser, error)
+
 -- internal/trace/raw --
 package raw
 
@@ -1097,6 +1169,12 @@ package xcoff
 -- internal/zstd --
 package zstd
 
+// Written by drfinfer from the code.
+
+//local r
+//assume r.r.(io.Seeker)
+func (r *Reader) skipFrame() error
+
 -- log/internal --
 package internal
 
@@ -1105,6 +1183,12 @@ package internal
 
 -- log/slog/internal/benchmarks --
 package benchmarks
+
+// Written by drfinfer from the code.
+
+//local : h buf
+//assume a.(error)
+func (h *fastTextHandler) appendValue(buf *buffer.Buffer, v slog.Value)
 
 -- log/slog/internal/buffer --
 package buffer
@@ -1149,10 +1233,18 @@ type Frame interface {
 	Header() FrameHeader
 }
 
+//local wr
+//assume wr.write.(fmt.Stringer)
+func (wr FrameWriteRequest) String() string
+
 type Handler interface {
 	//local @arg0
 	ServeHTTP(*ResponseWriter, *ServerRequest)
 }
+
+//local newf
+//assume c.(connectionStater)
+func (s *Server) serveConn(c net.Conn, opts *ServeConnOpts, newf func(*serverConn))
 
 type ServerConfig interface {
 	//local @recv
@@ -1179,6 +1271,9 @@ type ServerConfig interface {
 	IdleTimeout() time.Duration
 }
 
+//assume c.(connectionStater)
+func (t *Transport) newClientConn(c net.Conn, singleUse bool, internalStateHook func()) (*ClientConn, error)
+
 type TransportConfig interface {
 	//local @recv
 	MaxHeaderListSize() int64
@@ -1201,6 +1296,39 @@ type TransportConfig interface {
 type WriteScheduler interface {
 	//local @recv
 	Push(wr FrameWriteRequest)
+}
+
+type connectionStater interface {
+	//local @ret <-> @recv
+	ConnectionState() tls.ConnectionState
+}
+
+type headersEnder interface {
+	//local @recv
+	HeadersEnded() bool
+}
+
+type headersOrContinuation interface {
+	//local @ret <-> @recv
+	HeaderBlockFragment() []byte
+}
+
+type pipeBuffer interface {
+	//local @recv
+	Len() int
+}
+
+type streamEnder interface {
+	//local @recv
+	StreamEnded() bool
+}
+
+type writeContext interface {
+	//local @ret <-> @recv
+	Framer() *Framer
+	//local @ret0 <-> @recv
+	//local @ret1 <-> @recv
+	HeaderEncoder() (*hpack.Encoder, *bytes.Buffer)
 }
 
 -- net/http/internal/httpcommon --
@@ -1302,6 +1430,25 @@ package idna
 -- vendor/golang.org/x/net/internal/http3 --
 package http3
 
+// Written by drfinfer from the code.
+
+//local s
+//assume h.(netHTTPHandler)
+func RegisterServer(s *http.Server, opts ServerOpts)
+
+type netHTTPHandler interface {
+	//local @recv
+	TLSConfig() *tls.Config
+	//local @recv
+	BaseContext() context.Context
+	//local @recv
+	Addr() string
+	//local @recv
+	ListenErrHook(err error)
+	//local @recv
+	ShutdownContext() context.Context
+}
+
 -- vendor/golang.org/x/net/internal/httpcommon --
 package httpcommon
 
@@ -1311,11 +1458,41 @@ package quicwire
 -- vendor/golang.org/x/net/nettest --
 package nettest
 
+// Written by drfinfer from the code.
+
+//assume err.(net.Error)
+func checkForTimeoutError(t *testing.T, err error)
+
 -- vendor/golang.org/x/net/quic --
 package quic
 
+// Written by drfinfer from the code.
+
+type debugFrame interface {
+	//local @recv
+	String() string
+	//local @recv
+	LogValue() slog.Value
+}
+
+type packetConn interface {
+	//local @ret <-> @recv
+	LocalAddr() netip.AddrPort
+	//local f
+	Read(f func(*datagram))
+}
+
 -- vendor/golang.org/x/sys/cpu --
 package cpu
+
+// Written by drfinfer from the code.
+
+type byteOrder interface {
+	//local : @recv @arg
+	Uint32([]byte) uint32
+	//local : @recv @arg
+	Uint64([]byte) uint64
+}
 
 -- vendor/golang.org/x/text/secure/bidirule --
 package bidirule
