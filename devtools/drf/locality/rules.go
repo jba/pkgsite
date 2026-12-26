@@ -615,14 +615,7 @@ func (a *flow) builtin(instr ssa.CallInstruction, b *ssa.Builtin, args []ssa.Val
 	}
 	// elems returns what the elements of a slice or string refer to.
 	elems := func(x ssa.Value) objset {
-		t, ok := x.Type().Underlying().(*types.Slice)
-		if !ok {
-			if isTypeParam(x.Type()) {
-				return a.load(a.value(x))
-			}
-			return nil
-		}
-		switch a.c.kind(t.Elem()) {
+		switch a.c.elemKind(x.Type()) {
 		case pure:
 			return nil
 		case global:

@@ -381,6 +381,23 @@ func returnErr(err error, b bool) error {
 //drf:readonly err
 func returnReadonly(err error) error { return err }
 
+type point struct {
+	_ [0]func() // makes the type incomparable, but holds nothing
+	x int
+}
+
+var origin point
+
+//drf:local p
+func setOrigin(p *point) { origin = *p }
+
+var text []byte
+
+// Only bytes are copied, whatever B is.
+//
+//drf:local b
+func addText[B ~[]byte | ~string](b B) { text = append(text, b...) }
+
 type nodeError struct{ n *Node }
 
 func (nodeError) Error() string { return "bad node" }

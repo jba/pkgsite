@@ -486,7 +486,7 @@ func (c *Checker) kind1(t types.Type) kind {
 		}
 	}
 	if tp, ok := t.(*types.TypeParam); ok {
-		return c.constraintKind(tp.Constraint().Underlying().(*types.Interface), 0)
+		return constraintKind(tp.Constraint().Underlying().(*types.Interface), c.kind, 0)
 	}
 	switch t := t.Underlying().(type) {
 	case *types.Basic:
@@ -495,6 +495,9 @@ func (c *Checker) kind1(t types.Type) kind {
 		}
 		return pure
 	case *types.Array:
+		if t.Len() == 0 {
+			return pure // such as [0]func(), which makes a struct incomparable
+		}
 		return c.kind(t.Elem())
 	case *types.Struct:
 		k := pure
@@ -524,8 +527,22 @@ func (c *Checker) holds(t types.Type) bool {
 	return true
 }
 
-// constraintKind returns pure if only pure types satisfy the constraint t.
-func (c *Checker) constraintKind(t *types.Interface, depth int) kind {
+// elemKind returns the kind of the elements of t, a slice or a string.
+func (c *Checker) elemKind(t types.Type) kind {
+	if tp, ok := types.Unalias(t).(*types.TypeParam); ok {
+		return constraintKind(tp.Constraint().Underlying().(*types.Interface), c.elemKind, 0)
+	}
+	switch t := t.Underlying().(type) {
+	case *types.Basic:
+		return pure
+	case *types.Slice:
+		return c.kind(t.Elem())
+	}
+	return reference
+}
+
+// constraintKind returns pure if kindOf is pure for all types that satisfy the constraint t.
+func constraintKind(t *types.Interface, kindOf func(types.Type) kind, depth int) kind {
 	if depth > 10 {
 		return reference
 	}
@@ -537,17 +554,17 @@ func (c *Checker) constraintKind(t *types.Interface, depth int) kind {
 			for term := range e.Terms() {
 				tk := reference
 				if i, ok := term.Type().Underlying().(*types.Interface); ok {
-					tk = c.constraintKind(i, depth+1)
+					tk = constraintKind(i, kindOf, depth+1)
 				} else {
-					tk = c.kind(term.Type())
+					tk = kindOf(term.Type())
 				}
 				k = max(k, tk)
 			}
 		default:
 			if i, ok := e.Underlying().(*types.Interface); ok {
-				k = c.constraintKind(i, depth+1)
+				k = constraintKind(i, kindOf, depth+1)
 			} else {
-				k = c.kind(e)
+				k = kindOf(e)
 			}
 		}
 		if k == pure {
