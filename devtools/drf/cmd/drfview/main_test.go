@@ -1,0 +1,263 @@
+// Copyright 2026 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package main
+
+import (
+	"fmt"
+	"go/build"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"golang.org/x/tools/txtar"
+)
+
+const testTree = `
+-- a/a.go --
+package a
+
+import (
+	"fmt"
+
+	"dep.example/v"
+	"example.com/m/b"
+)
+
+// F has a doc comment.
+func F(p *b.T) string {
+	x := p.Field.Name("é😀") + v.V
+	return fmt.Sprint(x, plat)
+}
+
+type I interface {
+	M(p []int)
+}
+
+type S struct {
+	x, y int
+	next *S
+}
+-- a/plat_GOOS.go --
+package a
+
+const plat = 1
+-- a/plat_plan9.go --
+package a
+
+const plat = 2
+
+func G() int { return plat }
+-- a/gen.go --
+//go:build ignore
+
+package main
+
+import "example.com/m/b"
+
+func main() { println(b.T{}) }
+-- b/b.go --
+package b
+
+type T struct {
+	Field U
+}
+
+type U int
+
+func (U) Name(string) string { return "" }
+-- vendor/dep.example/v/v.go --
+package v
+
+var V string
+-- testdata/x.go --
+package x
+-- marks.txtar --
+%% example.com/m/a %%
+package a
+
+// This is why.
+//
+//assume local p
+//local @ret <-> p
+func F(p *b.T) string
+
+type I interface {
+	//local : @recv p
+	M(p []int)
+}
+
+type S struct {
+	//frozen
+	next *S
+}
+
+//local q
+func G() int
+
+func Missing()
+
+//local x
+func Gone(x *int)
+
+%% other.example/p %%
+package p
+
+//local x
+func F(x *int)
+`
+
+func loadTest(t *testing.T) (*tree, []string) {
+	t.Helper()
+	dir := t.TempDir()
+	for _, f := range txtar.Parse([]byte(testTree)).Files {
+		name := filepath.Join(dir, strings.ReplaceAll(f.Name, "GOOS", build.Default.GOOS))
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		data := string(f.Data)
+		if f.Name == "marks.txtar" {
+			data = strings.NewReplacer("%% ", "-- ", " %%", " --").Replace(data)
+		}
+		if err := os.WriteFile(name, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tr, err := load(dir, options{path: "example.com/m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	warnings, err := tr.addMarks([]string{filepath.Join(dir, "marks.txtar")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tr, warnings
+}
+
+func findFile(t *testing.T, tr *tree, pkg, name string) *file {
+	t.Helper()
+	if p := tr.byPath("example.com/m/" + pkg); p != nil {
+		for _, f := range p.files {
+			if f.name == name {
+				return f
+			}
+		}
+	}
+	t.Fatalf("no file %s/%s", pkg, name)
+	return nil
+}
+
+// word returns the text at the start of a link.
+func word(f *file, l link) string {
+	s := string(f.src[l.offset:])
+	if s[0] == '"' {
+		return s[:strings.Index(s[1:], `"`)+2]
+	}
+	return s[:strings.IndexFunc(s, func(r rune) bool { return !('a' <= r && r <= 'z' || 'A' <= r && r <= 'Z') })]
+}
+
+func TestLinks(t *testing.T) {
+	tr, _ := loadTest(t)
+	plat := "a/plat_" + build.Default.GOOS + ".go:3"
+	for _, test := range []struct {
+		pkg, file, build string
+		want             []string
+	}{
+		{"a", "a.go", "", []string{
+			`"dep.example/v" vendor/dep.example/v`, `"example.com/m/b" b`,
+			"b b", "T b/b.go:3",
+			"p a/a.go:11", "Field b/b.go:4", "Name b/b.go:9",
+			"v vendor/dep.example/v", "V vendor/dep.example/v/v.go:3",
+			"x a/a.go:12", "plat " + plat,
+			"S a/a.go:20",
+		}},
+		{"a", "plat_plan9.go", "plan9/amd64", []string{"plat a/plat_plan9.go:3"}},
+		{"a", "gen.go", "ignore", []string{`"example.com/m/b" b`, "b b", "T b/b.go:3"}},
+	} {
+		f := findFile(t, tr, test.pkg, test.file)
+		if f.build != test.build {
+			t.Errorf("%s: got build %q, want %q", test.file, f.build, test.build)
+		}
+		var got []string
+		for _, l := range f.links {
+			to := ""
+			if l.pkg != nil {
+				to = l.pkg.rel
+			} else {
+				to = fmt.Sprintf("%s/%s:%d", l.file.pkg.rel, l.file.name, l.line)
+			}
+			got = append(got, word(f, l)+" "+to)
+		}
+		if !slices.Equal(got, test.want) {
+			t.Errorf("%s:\ngot  %q\nwant %q", test.file, got, test.want)
+		}
+	}
+	if tr.dirs["testdata"] != nil {
+		t.Error("testdata is in the tree")
+	}
+}
+
+func TestMarks(t *testing.T) {
+	tr, warnings := loadTest(t)
+	var got []string
+	for _, m := range findFile(t, tr, "a", "a.go").marks {
+		for _, s := range m.text {
+			got = append(got, fmt.Sprintf("%d:%s%s", m.line, m.indent, s))
+		}
+	}
+	want := []string{
+		"11:// This is why.", "11://", "11://drf:assume local p", "11://drf:local @ret <-> p",
+		"17:\t//drf:local : @recv p",
+		"22:\t//drf:frozen",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	// Plan 9 isn't the default build.
+	if ms := findFile(t, tr, "a", "plat_plan9.go").marks; len(ms) > 0 {
+		t.Errorf("plat_plan9.go has marks %v", ms)
+	}
+	if len(warnings) != 2 || !strings.Contains(warnings[0], "a.G is not in the tree") || !strings.Contains(warnings[1], "a.Gone is not in the tree") {
+		t.Errorf("got warnings %q, want ones about G and Gone", warnings)
+	}
+}
+
+func TestRender(t *testing.T) {
+	tr, _ := loadTest(t)
+	f := findFile(t, tr, "a", "a.go")
+	src := f.render()
+	// The string has a two-byte letter, and an emoji that takes two UTF-16 units.
+	i := slices.IndexFunc(f.links, func(l link) bool { return word(f, l) == "V" })
+	if got, want := utf16Len(f.src[:f.links[i].offset]), f.links[i].offset-3; got != want {
+		t.Errorf("got UTF-16 offset %d, want %d", got, want)
+	}
+	if len(src.Marks) != 3 || src.Marks[1][1] != "\t//drf:local : @recv p" {
+		t.Errorf("got marks %v", src.Marks)
+	}
+
+	for _, test := range []struct {
+		n    int
+		want string
+	}{{0, "A"}, {31, "f"}, {32, "gB"}, {1000, "of"}} {
+		if got := string(vlq(nil, test.n)); got != test.want {
+			t.Errorf("vlq(%d) = %q, want %q", test.n, got, test.want)
+		}
+	}
+
+	s, err := tr.render("<Title>")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := s.write(dir); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"index.html", "index.js", "view.js", "style.css", "packs/0.js"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Error(err)
+		}
+	}
+}

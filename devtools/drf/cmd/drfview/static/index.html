@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{.Title}}</title>
+<meta name="claude:search" content="Go source code browser. Shows the Go files of a directory tree with drf mode marks, such as //drf:local, highlighted above declarations. Pick a package and a file, and click a name to go to its definition. Similar to pkg.go.dev or a code search site.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a id="home" href="#">{{.Title}}</a>
+<nav id="crumbs"></nav>
+<div id="tools" hidden>
+<span id="count"></span>
+<button id="prev" title="Previous mark (p)">Previous</button>
+<button id="next" title="Next mark (n)">Next</button>
+</div>
+</header>
+<main id="main"><p>Loading…</p></main>
+<script src="view.js"></script>
+<script src="index.js"></script>
+</body>
+</html>
