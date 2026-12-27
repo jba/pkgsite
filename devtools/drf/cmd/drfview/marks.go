@@ -20,11 +20,19 @@ import (
 	"golang.org/x/tools/txtar"
 )
 
-// A mark is a comment from an assumption file that is shown above a line.
+// A mark holds the marks of one declaration.
 type mark struct {
 	line   int
 	indent string
-	text   []string
+	text   []string // the lines to show above the declaration
+	inline []inlineMark
+}
+
+// An inlineMark is a list of modes that is shown before a name or type, such as
+// "@local @readonly".
+type inlineMark struct {
+	offset int // in bytes, from the start of the file
+	text   string
 }
 
 // A section is the part of an assumption file about one package.
@@ -85,8 +93,7 @@ func (t *tree) addMarks(names []string) (warnings []string, err error) {
 			} {
 				m := kind(assumed)
 				for _, key := range slices.Sorted(maps.Keys(m)) {
-					text := markText(syntax, m[key], assumed.Errors)
-					if len(text) == 0 {
+					if len(m[key].Directives) == 0 {
 						continue
 					}
 					found := false
@@ -101,7 +108,8 @@ func (t *tree) addMarks(names []string) (warnings []string, err error) {
 								fset.Position(m[key].Pos), key, got, want))
 						}
 						line := t.line(d.Pos)
-						fd.file.marks = append(fd.file.marks, mark{line, fd.file.indent(t, line), text})
+						text, inline := t.markText(syntax, m[key], assumed.Errors, d)
+						fd.file.marks = append(fd.file.marks, mark{line, fd.file.indent(t, line), text, inline})
 					}
 					// The cgo tool generates some declarations that drfinfer sees.
 					if !found && !strings.HasPrefix(strings.ToLower(key), "_cgo") {
@@ -126,35 +134,166 @@ func (f *file) indent(t *tree, line int) string {
 	return string(s[:len(s)-len(bytes.TrimLeft(s, " \t"))])
 }
 
-// markText returns the comments of d, a declaration in an assumption file, with
-// directives as they are written in Go code. It returns nil if there are no directives.
-func markText(syntax *ast.File, d *marks.Decl, errs []error) []string {
-	directives := map[token.Pos]bool{}
-	for _, dir := range d.Directives {
-		directives[dir.Pos] = true
+// markText returns the marks of assumed, a declaration in an assumption file. The basic
+// ones go inline in source, the same declaration in the tree. The text has the comments of
+// assumed without those, and with directives as they are written in Go code.
+func (t *tree) markText(syntax *ast.File, assumed *marks.Decl, errs []error, source *marks.Decl) (text []string, inline []inlineMark) {
+	directives := map[token.Pos]marks.Directive{}
+	for _, dir := range assumed.Directives {
+		directives[dir.Pos] = dir
 	}
 	// A directive with a mistake is shown too, next to the good ones.
 	for _, err := range errs {
 		if e, ok := err.(*marks.Error); ok {
-			directives[e.Pos] = true
+			directives[e.Pos] = marks.Directive{Pos: e.Pos}
 		}
 	}
-	var text []string
+	add := func(pos token.Pos, modes []string) {
+		offset := t.offset(pos)
+		s := "@" + strings.Join(modes, " @")
+		for i := range inline {
+			if inline[i].offset == offset {
+				inline[i].text += " " + s
+				return
+			}
+		}
+		inline = append(inline, inlineMark{offset, s})
+	}
 	for _, g := range syntax.Comments {
 		if !slices.ContainsFunc(g.List, func(c *ast.Comment) bool {
-			return slices.ContainsFunc(d.Directives, func(dir marks.Directive) bool { return dir.Pos == c.Pos() })
+			return slices.ContainsFunc(assumed.Directives, func(dir marks.Directive) bool { return dir.Pos == c.Pos() })
 		}) {
 			continue
 		}
+		var lines []string
 		for _, c := range g.List {
 			s := c.Text
-			if directives[c.Pos()] && !strings.HasPrefix(s, "//drf:") {
-				s = "//drf:" + strings.TrimPrefix(s, "//")
+			dir, ok := directives[c.Pos()]
+			if !ok {
+				lines = append(lines, strings.Split(s, "\n")...)
+				continue
 			}
-			text = append(text, strings.Split(s, "\n")...)
+			s = strings.TrimPrefix(strings.TrimPrefix(s, "//"), "drf:")
+			if isBasic(dir, s) {
+				names := dir.Names
+				if len(names) == 0 {
+					add(source.Pos, dir.Modes)
+					continue
+				}
+				names = slices.DeleteFunc(slices.Clone(names), func(name string) bool {
+					pos := findName(source, name)
+					if pos.IsValid() {
+						add(pos, dir.Modes)
+					}
+					return pos.IsValid()
+				})
+				if len(names) == 0 {
+					continue
+				}
+				colon := " "
+				if len(names) > 1 {
+					colon = " : "
+				}
+				s = strings.Join(dir.Modes, " ") + colon + strings.Join(names, " ")
+			}
+			lines = append(lines, "//drf:"+s)
+		}
+		// Drop the empty comments that were between the text and the directives.
+		for len(lines) > 0 && lines[len(lines)-1] == "//" {
+			lines = lines[:len(lines)-1]
+		}
+		text = append(text, lines...)
+	}
+	slices.SortFunc(inline, func(a, b inlineMark) int { return a.offset - b.offset })
+	return text, inline
+}
+
+// isBasic reports whether dir, whose text is s, only gives modes to names or to the
+// declaration that it is above. Other directives have more words, or have a comment at the
+// end that would be lost.
+func isBasic(dir marks.Directive, s string) bool {
+	if len(dir.Modes) == 0 {
+		return false
+	}
+	words := slices.DeleteFunc(strings.Fields(s), func(w string) bool { return w == ":" })
+	return slices.Equal(words, slices.Concat(dir.Modes, dir.Names))
+}
+
+// findName returns the position of a parameter, a result or the receiver of a function.
+// The name is as in a directive, so it can be @arg0 or f.p. FindName returns NoPos if
+// there is no place in the declaration that stands for the name, as for the receiver of a
+// method in an interface.
+func findName(d *marks.Decl, name string) token.Pos {
+	ft, ok := d.Type.(*ast.FuncType)
+	if !ok {
+		return token.NoPos
+	}
+	if d.Func != nil && d.Func.Recv != nil && len(d.Func.Recv.List) > 0 {
+		recv := flatten(d.Func.Recv)[0]
+		if name == "@recv" || name == recv.name {
+			return recv.pos
 		}
 	}
-	return text
+	for {
+		first, rest, dotted := strings.Cut(name, ".")
+		v, ok := findParam(ft, first)
+		if !ok {
+			return token.NoPos
+		}
+		if !dotted {
+			return v.pos
+		}
+		if ft, ok = ast.Unparen(v.typ).(*ast.FuncType); !ok {
+			return token.NoPos
+		}
+		name = rest
+	}
+}
+
+// A param is a parameter or a result.
+type param struct {
+	name string    // empty if it has none
+	pos  token.Pos // of the name, or else of the type
+	typ  ast.Expr
+}
+
+func flatten(fl *ast.FieldList) []param {
+	var ps []param
+	if fl == nil {
+		return nil
+	}
+	for _, f := range fl.List {
+		for _, n := range f.Names {
+			ps = append(ps, param{n.Name, n.Pos(), f.Type})
+		}
+		if len(f.Names) == 0 {
+			ps = append(ps, param{"", f.Type.Pos(), f.Type})
+		}
+	}
+	return ps
+}
+
+func findParam(ft *ast.FuncType, name string) (param, bool) {
+	params, results := flatten(ft.Params), flatten(ft.Results)
+	for _, x := range []struct {
+		prefix string
+		ps     []param
+	}{{"@arg", params}, {"@ret", results}} {
+		if name == x.prefix && len(x.ps) == 1 {
+			return x.ps[0], true
+		}
+		for i, p := range x.ps {
+			if name == fmt.Sprint(x.prefix, i) {
+				return p, true
+			}
+		}
+	}
+	for _, p := range slices.Concat(params, results) {
+		if name == p.name && name != "" && name != "_" {
+			return p, true
+		}
+	}
+	return param{}, false
 }
 
 // paramNames returns the names of the parameters and results of a function type. It returns

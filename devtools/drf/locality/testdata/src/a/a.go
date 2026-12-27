@@ -543,8 +543,8 @@ func toError(x any) error {
 	return x.(error) // want `local value is converted to error` `nothing shows that the methods of this error`
 }
 
-// The result of tar.NewReader is local if and only if its argument is. The mark is
-// "local @ret <-> r", in stdlib.txtar.
+// The result of tar.NewReader is local if its argument is. The mark is
+// "local r ==> @ret", in stdlib.txtar.
 
 var savedReader *tar.Reader
 

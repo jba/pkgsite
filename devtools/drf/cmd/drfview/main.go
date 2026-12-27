@@ -16,10 +16,16 @@
 // Then open /tmp/std/index.html in a browser. No server is needed, but -http serves
 // the pages instead of writing them.
 //
-// Each mark is shown above its declaration as it would be written in the Go code, so
-// //local p in an assumption file becomes //drf:local p. A comment that explains
-// a mark comes along with it. The lines that are added have no line numbers. The page of a
-// package shows its section of the assumption files unchanged.
+// A mark that only gives modes to a name is shown before the name, so with //local p in an
+// assumption file, the parameter is shown as @local p. If p has no name in the code, the
+// mark is before its type. A mark of a type, a variable or a field is before its name.
+//
+// The other marks are shown above the declaration as they would be written in the Go code,
+// such as //drf:local x if fmt.Println(x). They are the ones that relate two values, have a
+// condition, or begin with a verb like assume, and those of things that aren't in the
+// declaration, like the receiver of an interface method. A comment that explains a mark is
+// there too. These lines have no line numbers. The page of a package shows its section of
+// the assumption files unchanged.
 //
 // The marks describe the build for GOOS and GOARCH, so files that aren't part of that build
 // don't get any. Links in them follow a build that they are part of.
