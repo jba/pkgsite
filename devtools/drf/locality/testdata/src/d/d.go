@@ -1,4 +1,4 @@
-// want package:"15 marks"
+// want package:"19 marks"
 // Package d tests conditional marks (T21).
 package d
 
@@ -232,3 +232,21 @@ func mistake2(x any) {}
 
 //drf:local x if fmt.Println(y) // want `no parameter named y` `no condition is about x`
 func mistake3(x any) {}
+
+type Logger interface {
+	//drf:local x
+	Log(x any)
+
+	//drf:local x if fmt.Println(x)
+	Print(x any)
+}
+
+type printer struct{}
+
+//drf:local x if fmt.Println(x)
+func (printer) Log(x any) { fmt.Println(x) }
+
+//drf:local x if fmt.Println(x)
+func (printer) Print(x any) { fmt.Println(x) }
+
+var logger Logger = printer{} // want `Log doesn't keep the marks of .*Log: its parameter x is local only on a condition`

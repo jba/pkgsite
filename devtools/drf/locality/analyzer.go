@@ -298,6 +298,12 @@ func run(pass *analysis.Pass) (any, error) {
 			fails = append(fails, conversionFailure(conv))
 		}
 	}
+	if src.covered || hasDirectives(src.own) {
+		// The initializers of package variables are in the function init.
+		for _, conv := range c.CheckConversions(bs.Pkg.Func("init")) {
+			fails = append(fails, conversionFailure(conv))
+		}
+	}
 	if src.covered {
 		for f := range inferred.Assumes {
 			for i, cs := range inferred.NeedsAssume(f) {
@@ -307,9 +313,6 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		for _, f := range bs.Pkg.Func("init").AnonFuncs {
 			fails = append(fails, c.CheckFunc(f, nil)...)
-		}
-		for _, conv := range c.CheckConversions(bs.Pkg.Func("init")) {
-			fails = append(fails, conversionFailure(conv))
 		}
 		checkSection(pass, files, section, src)
 		for key, d := range section.Funcs {
@@ -401,6 +404,16 @@ func (n *Inferred) checkClaims(c *Checker, f *ssa.Function, fn *types.Func, clai
 		}
 	}
 	return fails
+}
+
+// hasDirectives reports whether a function in p has a directive.
+func hasDirectives(p *marks.Decls) bool {
+	for _, d := range p.Funcs {
+		if len(d.Directives) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // paramName returns the name of a parameter of f, counting the receiver.
