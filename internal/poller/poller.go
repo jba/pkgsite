@@ -80,7 +80,7 @@ func (p *Poller) Poll(ctx context.Context) {
 // After each successful poll, the value is updated.
 // If a poll fails, the value remains unchanged.
 //
-//drf:readonly contended p
+//drf:local readonly contended p
 //drf:global readonly frozen @ret
 func (p *Poller) Current() any {
 	p.mu.Lock()

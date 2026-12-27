@@ -50,7 +50,7 @@ type Info struct {
 
 // RepoURL returns a URL for the home page of the repository.
 //
-//drf:readonly i
+//drf:local readonly i
 func (i *Info) RepoURL() string {
 	if i == nil {
 		return ""
@@ -66,14 +66,14 @@ func (i *Info) RepoURL() string {
 
 // ModuleURL returns a URL for the home page of the module.
 //
-//drf:readonly i
+//drf:local readonly i
 func (i *Info) ModuleURL() string {
 	return i.DirectoryURL("")
 }
 
 // DirectoryURL returns a URL for a directory relative to the module's home directory.
 //
-//drf:readonly i
+//drf:local readonly i
 func (i *Info) DirectoryURL(dir string) string {
 	if i == nil {
 		return ""
@@ -88,7 +88,7 @@ func (i *Info) DirectoryURL(dir string) string {
 
 // FileURL returns a URL for a file whose pathname is relative to the module's home directory.
 //
-//drf:readonly i
+//drf:local readonly i
 func (i *Info) FileURL(pathname string) string {
 	if i == nil {
 		return ""
@@ -106,7 +106,7 @@ func (i *Info) FileURL(pathname string) string {
 
 // LineURL returns a URL referring to a line in a file relative to the module's home directory.
 //
-//drf:readonly i
+//drf:local readonly i
 func (i *Info) LineURL(pathname string, line int) string {
 	if i == nil {
 		return ""
@@ -126,7 +126,7 @@ func (i *Info) LineURL(pathname string, line int) string {
 // RawURL returns a URL referring to the raw contents of a file relative to the
 // module's home directory.
 //
-//drf:readonly i
+//drf:local readonly i
 func (i *Info) RawURL(pathname string) string {
 	if i == nil {
 		return ""
@@ -174,7 +174,7 @@ type jsonInfo struct {
 
 // MarshalJSON returns the Info encoded for storage in the database.
 //
-//drf:readonly i
+//drf:local readonly i
 //drf:unique @ret0
 func (i *Info) MarshalJSON() (_ []byte, err error) {
 	defer derrors.Wrap(&err, "MarshalJSON")
@@ -198,7 +198,7 @@ func (i *Info) MarshalJSON() (_ []byte, err error) {
 }
 
 //drf:local i
-//drf:readonly data
+//drf:local readonly data
 func (i *Info) UnmarshalJSON(data []byte) (err error) {
 	defer derrors.Wrap(&err, "UnmarshalJSON(data)")
 
@@ -578,7 +578,7 @@ var legacyTemplateMatches = []struct {
 // small replacements. These will not be version-aware but will still serve
 // source at a fixed commit, which is better than nothing.
 //
-//drf:readonly sm
+//drf:local readonly sm
 //drf:frozen transformCommit
 func matchLegacyTemplates(ctx context.Context, sm *sourceMeta) (_ urlTemplates, transformCommit transformCommitFunc) {
 	if sm.fileTemplate == "" {
@@ -949,7 +949,7 @@ func trimVCSSuffix(repoURL string) string {
 
 // expand rewrites s to replace {k} with match[k] for each key k in match.
 //
-//drf:readonly match
+//drf:local readonly match
 func expand(s string, match map[string]string) string {
 	// We want to replace each match exactly once, and the result of expansion
 	// must not depend on the iteration order through the map.

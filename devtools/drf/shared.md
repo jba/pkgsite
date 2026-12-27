@@ -31,8 +31,11 @@ separates the modes from the names: `//drf:readonly : columns values`.
 If a function doesn't change an argument at all, mark it `readonly` instead of
 `shared`. Readonly also rules out changing protected data. The function may lock a
 mutex to read what it protects, if it unlocks exactly the mutexes that it locked, even
-when it panics. Readonly implies `local`, so a function that keeps the argument needs
-`global readonly`.
+when it panics.
+
+Readonly is only a permission. It doesn't imply `local` or `shared`: the function may
+keep the argument, and other code may still change it. If the function doesn't keep the
+argument either, mark it `local readonly`. Then callers can also pass a shared value.
 
 ## Meaning
 

@@ -17,7 +17,7 @@ import (
 
 // A Checker is a function from an HTML node to an error describing a failure.
 //
-//drf:readonly @arg
+//drf:local readonly @arg
 type Checker func(*html.Node) error
 
 // Run is a convenience function to run the checker against HTML read from
@@ -76,7 +76,7 @@ func NotIn(selector string) Checker {
 
 // check calls all the Checkers on n, returning the error of the first one to fail.
 //
-//drf:readonly n
+//drf:local readonly n
 //drf:local shared Checkers
 func check(n *html.Node, Checkers []Checker) error {
 	for _, m := range Checkers {
@@ -145,7 +145,7 @@ func HasExactTextCollapsed(want string) Checker {
 // nodeText appends the text of n's subtree to b. This is the concatenated
 // contents of all text nodes, visited depth-first.
 //
-//drf:readonly n
+//drf:local readonly n
 //drf:local b
 func nodeText(n *html.Node, b *strings.Builder) {
 	if n == nil {
@@ -202,7 +202,7 @@ func Dump() Checker {
 	}
 }
 
-//drf:readonly n
+//drf:local readonly n
 func dump(n *html.Node, depth int) {
 	for range depth {
 		fmt.Print("  ")

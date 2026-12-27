@@ -102,7 +102,7 @@ func (s *statsResponseWriter) WriteHeader(statusCode int) {
 // tracking statistics about the data being written.
 //
 //drf:local s
-//drf:readonly data
+//drf:local readonly data
 func (s *statsResponseWriter) Write(data []byte) (int, error) {
 	if s.stats.Size == 0 {
 		s.stats.MillisToFirstByte = time.Since(s.start).Milliseconds()

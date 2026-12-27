@@ -40,8 +40,9 @@ written before p was handed out.
 //readonly p means that the function doesn't change anything reached through
 p, not even atomics or data that a mutex protects. It may lock a mutex reached
 through p and read what the mutex protects, if it unlocks exactly the mutexes that it
-locked before it returns or panics. Readonly implies local, unless the directive also
-says global.
+locked before it returns or panics. Readonly says nothing about whether the function
+keeps p or whether other code changes it. So most directives here say local readonly.
+A parameter that is both can be given a shared value.
 
 //assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
@@ -99,7 +100,7 @@ var ErrNoChange error
 package pgx
 
 //local c
-//readonly arguments
+//local readonly arguments
 func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 
 // CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
@@ -108,7 +109,7 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 // goroutines use different parts of c.
 //
 //local c
-//readonly : tableName columnNames
+//local readonly : tableName columnNames
 //unique rowSrc
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 
@@ -117,7 +118,7 @@ package stdlib
 
 // The result is part of c.
 //
-//readonly c
+//local readonly c
 //assert mode(c) == mode(@ret)
 func (c *Conn) Conn() *pgx.Conn
 
@@ -138,7 +139,7 @@ package errorreporting
 
 // Report copies what it needs from e into a request before it returns.
 //
-//readonly e
+//local readonly e
 func (c *Client) Report(e Entry)
 
 -- cloud.google.com/go/logging --
@@ -157,7 +158,7 @@ type Entry struct {
 // another goroutine reads it later, so it must be global and frozen. Nothing in this
 // repo logs those types.
 //
-//readonly e
+//local readonly e
 func (l *Logger) Log(e Entry)
 
 -- cloud.google.com/go/storage --
@@ -203,7 +204,7 @@ func Parse(r io.Reader) (*Node, error)
 // context is only read.
 //
 //local r
-//readonly context
+//local readonly context
 //unique @ret0
 func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
 

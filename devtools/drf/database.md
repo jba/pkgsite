@@ -34,7 +34,7 @@ predeclared. See [Frozen errors](#frozen-errors). `context.Context` is marked
 
 ## Readonly and shared
 
-Parameters and results that aren't modified are marked `readonly`. These stay
+Parameters that are neither modified nor kept are marked `local readonly`. These stay
 `shared`:
 
 - **The receivers of 28 of the 32 `*DB` methods and functions that take a `*DB`.**
@@ -42,9 +42,9 @@ Parameters and results that aren't modified are marked `readonly`. These stay
   `*sql.Conn` in it, which changes protected data such as the connection pool.
   `InTransaction`, `IsRetryable`, `logTransaction` and `MaxRetries` only read, so their
   receivers are readonly. `MaxRetries` locks a mutex, but it unlocks it again, which
-  readonly allows. Readonly implies local, so they need no other mark.
+  readonly allows.
 - **The receiver of `wrapOCDriver.Open`.** The connection it opens can keep the
-  underlying driver. The one from pgx does. Readonly implies local, so it doesn't fit.
+  underlying driver. The one from pgx does. So `local` doesn't fit.
 - **The options of `ocsql.WrapConn`**, in `assumptions.txtar`. They are functions, and
   `WrapConn` calls them. The rules should say whether a readonly function may be
   called, since the call could change variables that the function captured.
@@ -117,9 +117,9 @@ methods or pass it on.
 
 ## What the rules can't express
 
-**Arguments kept in a result.** A readonly parameter is also local, so the function
-can't keep it. But pgx keeps the arguments of a query in the `Rows` until the `Rows` is
-closed. So the readonly mark on `args` of `QueryContext` and `QueryRowContext` in
+**Arguments kept in a result.** The parameters are `local readonly`, so the function
+can't keep them. But pgx keeps the arguments of a query in the `Rows` until the `Rows` is
+closed. So the local mark on `args` of `QueryContext` and `QueryRowContext` in
 `assumptions.txtar` promises slightly too much. It can't cause a race here, because
 nothing reads the arguments again. Marking `args` as `global readonly` would be
 accurate, but then every function here that passes its own `args` to a query would
@@ -159,7 +159,7 @@ if it panics, and L11 requires that.
 
 Marking two types removed 55 of the 147 directives: 25 for `error` and 30 for
 `context.Context`. Of the 92 that are left, 32 are `local shared db` or
-`readonly db`. That is also a fact about a type, but a mark on `DB` can't
+`local readonly db`. That is also a fact about a type, but a mark on `DB` can't
 replace the first kind, because `local` isn't one of the modes that a type can have.
 
 ## Problems in the code
