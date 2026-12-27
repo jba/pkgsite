@@ -26,7 +26,7 @@
 //   - The result of fmt.Errorf keeps only the arguments that are errors, and only if the
 //     format may have a %w. The others may be local.
 //   - A type such as error can be global by default. Then only an explicit local replaces the
-//     default. The local that readonly implies doesn't.
+//     default.
 //   - In a package that is in an assumption file, the result of a type assertion to an
 //     interface is trusted to have methods that keep the interface's marks. In a package
 //     with directives it isn't.

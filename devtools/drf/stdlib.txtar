@@ -322,7 +322,7 @@ package bytes
 // because it has a position. So only its locality comes from b.
 //
 //local @ret <-> b
-//readonly b
+//local readonly b
 func NewReader(b []byte) *Reader
 
 // Written by drfinfer from the code.
@@ -2220,21 +2220,21 @@ package sql
 // closed, but reads them again only for a batch tracer, which this repo doesn't
 // configure. So the Rows is not marked shared.
 //
-// TODO: readonly implies local, and that isn't strictly true of args in QueryContext
+// TODO: local isn't strictly true of args in QueryContext
 // and QueryRowContext, here and in the driver package, because the Rows keeps them.
 // It can't cause a race, since nothing reads them again.
 
 //local ctx
 //contended db
-//readonly args
+//local readonly args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //contended db
-//readonly args
+//local readonly args
 func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
 //contended db
-//readonly args
+//local readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
 //local ctx
@@ -2244,15 +2244,15 @@ func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 //local ctx
 //local @ret0 <-> tx
 //contended tx
-//readonly args
+//local readonly args
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //contended tx
-//readonly args
+//local readonly args
 func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
 
 //contended tx
-//readonly args
+//local readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
 //local ctx
@@ -2308,7 +2308,7 @@ func (tx *Tx) Rollback() error
 func (c *Conn) Close() error
 
 //contended c
-//readonly opts
+//local readonly opts
 func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 
 // Raw calls f once, before it returns and in the same goroutine, and doesn't keep
@@ -2322,11 +2322,11 @@ func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
 //local ctx
 //contended s
-//readonly args
+//local readonly args
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
 
 //contended s
-//readonly args
+//local readonly args
 func (s *Stmt) QueryContext(ctx context.Context, args ...any) (*Rows, error)
 
 //local s
@@ -2586,20 +2586,20 @@ type Driver interface {
 type Valuer interface {
 	// The driver gets the result, and may keep it.
 	//
-	//readonly @recv
-	//global readonly @ret0
+	//local readonly @recv
+	//readonly @ret0
 	Value() (Value, error)
 }
 
 type ExecerContext interface {
 	//local : @recv ctx
-	//readonly args
+	//local readonly args
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
 	//local : @recv ctx
-	//readonly args
+	//local readonly args
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
 }
 
@@ -3255,7 +3255,7 @@ package base64
 //frozen
 var StdEncoding *Encoding
 
-//readonly : enc src
+//local readonly : enc src
 func (enc *Encoding) EncodeToString(src []byte) string
 
 // Written by drfinfer from the code.
@@ -3294,10 +3294,10 @@ func (enc *Encoding) EncodedLen(n int) int
 -- encoding/binary --
 package binary
 
-//readonly b
+//local readonly b
 func (littleEndian) Uint32(b []byte) uint32
 
-//readonly b
+//local readonly b
 func (littleEndian) Uint64(b []byte) uint64
 
 // Written by drfinfer from the code.
@@ -3486,14 +3486,14 @@ package json
 // may lock a mutex if they unlock it. There is one exception: formatting a time.Time in
 // the local zone loads that zone the first time, under a sync.Once.
 //
-//readonly v
+//local readonly v
 //unique @ret0
 func Marshal(v any) ([]byte, error)
 
 // Unmarshal copies what it needs from data, so what it stores in v is new. An
 // UnmarshalJSON method that it calls must copy too, as its documentation says.
 //
-//readonly data
+//local readonly data
 //local unique v
 func Unmarshal(data []byte, v any) error
 
@@ -3504,7 +3504,7 @@ func NewEncoder(w io.Writer) *Encoder
 
 // This copies enc.opts to an Encoder that comes from a pool. The options don't change.
 //
-//readonly v
+//local readonly v
 //assume local enc
 func (enc *Encoder) Encode(v any) error
 
@@ -3745,7 +3745,7 @@ package json
 // Marshal copies the result of MarshalJSON.
 type Marshaler interface {
 	//local @recv
-	//readonly @ret0
+	//local readonly @ret0
 	MarshalJSON() ([]byte, error)
 }
 
@@ -3753,7 +3753,7 @@ type Marshaler interface {
 type Unmarshaler interface {
 	//local @recv
 	//local @ret <-> @arg
-	//readonly @arg
+	//local readonly @arg
 	UnmarshalJSON([]byte) error
 }
 
@@ -3860,7 +3860,7 @@ package xml
 // The bytes in a token can belong to d, which reuses them.
 //
 //local d
-//readonly @ret0
+//local readonly @ret0
 func (d *Decoder) Token() (Token, error)
 
 // If d.CharsetReader is set, it gets a reader that refers to d, and the reader that it
@@ -4221,16 +4221,16 @@ func (v textValue) String() string
 package fmt
 
 //local w
-//readonly a
+//local readonly a
 func Fprint(w io.Writer, a ...any) (n int, err error)
 
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
 // global and frozen. It only reads the others. The checker has a rule for that.
 
-//readonly a
+//local readonly a
 func Sprint(a ...any) string
 
-//readonly a
+//local readonly a
 func Sprintf(format string, a ...any) string
 
 // The address is only printed.
@@ -6632,7 +6632,7 @@ type Writer interface {
 	//
 	//local @ret1 <-> @recv
 	//local @recv
-	//readonly p
+	//local readonly p
 	Write(p []byte) (n int, err error)
 }
 
@@ -6674,7 +6674,7 @@ type WriterAt interface {
 	// The documentation says that WriteAt must not modify p or keep it.
 	//
 	//local @recv
-	//readonly p
+	//local readonly p
 	WriteAt(p []byte, off int64) (n int, err error)
 }
 
@@ -6994,7 +6994,7 @@ type Seq2[K, V any] func(yield func(K, V) bool)
 -- log --
 package log
 
-//readonly v
+//local readonly v
 func Printf(format string, v ...any)
 
 // Written by drfinfer from the code.
@@ -7285,7 +7285,7 @@ package maps
 func clone(m any) any
 
 //local eq
-//readonly : m1 m2
+//local readonly : m1 m2
 //local : eq.@arg0 eq.@arg1
 func EqualFunc[M1 ~map[K]V1, M2 ~map[K]V2, K comparable, V1, V2 any](m1 M1, m2 M2, eq func(V1, V2) bool) bool
 
@@ -9642,7 +9642,7 @@ package url
 
 //local elem
 //local @ret <-> u
-//readonly u
+//local readonly u
 //unique @ret
 func (u *URL) JoinPath(elem ...string) *URL
 
@@ -9986,7 +9986,7 @@ package exec
 
 // Only strings are kept.
 //
-//readonly arg
+//local readonly arg
 //unique @ret
 func Command(name string, arg ...string) *Cmd
 
@@ -10136,7 +10136,7 @@ type Type interface {
 
 // TypeOf looks only at the type of i.
 //
-//readonly i
+//local readonly i
 func TypeOf(i any) Type
 
 // A Value refers to what it was made from, and so do the Values and interfaces that
@@ -10145,26 +10145,26 @@ func TypeOf(i any) Type
 //assert mode(i) == mode(@ret)
 func ValueOf(i any) Value
 
-//readonly v
+//local readonly v
 //assert mode(v) == mode(@ret)
 func (v Value) Elem() Value
 
-//readonly v
+//local readonly v
 //assert mode(v) == mode(@ret)
 func (v Value) Field(i int) Value
 
-//readonly v
+//local readonly v
 //assert mode(v) == mode(@ret)
 func (v Value) Addr() Value
 
-//readonly v
+//local readonly v
 //assert mode(v) == mode(i)
 func (v Value) Interface() (i any)
 
-//readonly v
+//local readonly v
 func (v Value) IsNil() bool
 
-//readonly v
+//local readonly v
 func (v Value) Kind() Kind
 
 type Value struct {
@@ -10535,14 +10535,14 @@ func (e *ValueError) Error() string
 -- regexp --
 package regexp
 
-//readonly re
+//local readonly re
 //unique @ret
 func (re *Regexp) FindStringSubmatch(s string) []string
 
-//readonly re
+//local readonly re
 func (re *Regexp) MatchString(s string) bool
 
-//readonly re
+//local readonly re
 func (re *Regexp) ReplaceAllLiteralString(src, repl string) string
 
 // A Regexp doesn't change once it is compiled. (Longest changes it, but this repo
@@ -10553,32 +10553,32 @@ func MustCompile(str string) *Regexp
 
 // The result refers to b.
 //
-//readonly : re b
+//local readonly : re b
 //assert mode(b) == mode(@ret)
 func (re *Regexp) FindSubmatch(b []byte) [][]byte
 
-//readonly : re b
+//local readonly : re b
 //unique m
 func (re *Regexp) FindIndex(b []byte) (m []int)
 
-//readonly re
+//local readonly re
 //unique @ret
 func (re *Regexp) FindStringSubmatchIndex(s string) []int
 
-//readonly re
+//local readonly re
 //unique @ret
 func (re *Regexp) FindAllString(s string, n int) []string
 
-//readonly re
+//local readonly re
 func (re *Regexp) FindString(s string) string
 
-//readonly re
+//local readonly re
 func (re *Regexp) ReplaceAllString(src, repl string) string
 
 // The documentation says that the caller must not modify the result.
 //
 //local @ret <-> re
-//readonly re
+//local readonly re
 //frozen @ret
 func (re *Regexp) SubexpNames() []string
 
@@ -10597,8 +10597,8 @@ func (re *Regexp) find(r io.RuneReader, b []byte, s string, pos int, ncap int, d
 //local @ret <-> b
 func (re *Regexp) FindAll(b []byte, n int) [][]byte
 
-//readonly re
-//assume readonly b
+//local readonly re
+//assume local readonly b
 //assert mode(b) == mode(@ret)
 func (re *Regexp) FindAllSubmatch(b []byte, n int) [][][]byte
 
@@ -11130,21 +11130,21 @@ func SortedStableFunc[E any](seq iter.Seq[E], cmp func(E, E) int) []E
 func Concat[S ~[]E, E any](slices ...S) S
 
 //local v
-//readonly s
+//local readonly s
 func Contains[S ~[]E, E comparable](s S, v E) bool
 
 // The functions passed to these must not keep elements of the slices.
 
 //local f
-//readonly : s f.@arg
+//local readonly : s f.@arg
 func ContainsFunc[S ~[]E, E any](s S, f func(E) bool) bool
 
 //local f
-//readonly : s f.@arg
+//local readonly : s f.@arg
 func IndexFunc[S ~[]E, E any](s S, f func(E) bool) int
 
 //local cmp
-//readonly x
+//local readonly x
 //local : cmp.a cmp.b
 func IsSortedFunc[S ~[]E, E any](x S, cmp func(a, b E) int) bool
 
@@ -11158,28 +11158,28 @@ func SortStableFunc[S ~[]E, E any](x S, cmp func(a, b E) int)
 
 //local cmp
 //local @ret <-> x
-//readonly x
+//local readonly x
 //local : cmp.a cmp.b
 func MinFunc[S ~[]E, E any](x S, cmp func(a, b E) int) E
 
 //local cmp
 //local @ret <-> x
-//readonly x
+//local readonly x
 //local : cmp.a cmp.b
 func MaxFunc[S ~[]E, E any](x S, cmp func(a, b E) int) E
 
 //local : target cmp
-//readonly x
+//local readonly x
 //local : cmp.@arg0 cmp.@arg1
 func BinarySearchFunc[S ~[]E, E, T any](x S, target T, cmp func(E, T) int) (int, bool)
 
 //local eq
-//readonly : s1 s2
+//local readonly : s1 s2
 //local : eq.@arg0 eq.@arg1
 func EqualFunc[S1 ~[]E1, S2 ~[]E2, E1, E2 any](s1 S1, s2 S2, eq func(E1, E2) bool) bool
 
 //local cmp
-//readonly : s1 s2
+//local readonly : s1 s2
 //local : cmp.@arg0 cmp.@arg1
 func CompareFunc[S1 ~[]E1, S2 ~[]E2, E1, E2 any](s1 S1, s2 S2, cmp func(E1, E2) int) int
 
@@ -11481,7 +11481,7 @@ func (e *NumError) Unwrap() error
 -- strings --
 package strings
 
-//readonly elems
+//local readonly elems
 func Join(elems []string, sep string) string
 
 // A Replacer builds its tables on first use, under a sync.Once.
@@ -12367,7 +12367,7 @@ func (o *outputWriter) write(p []byte, isErr bool) (int, error)
 //
 //contended
 type TB interface {
-	//readonly args
+	//local readonly args
 	Skipf(format string, args ...any)
 	//local args
 	Error(args ...any)
@@ -12952,15 +12952,15 @@ package time
 
 // Since reads only the numbers in t, not the Location it refers to.
 //
-//readonly contended t
+//local readonly contended t
 func Since(t Time) Duration
 
 // Equal also reads only the numbers.
 //
-//readonly contended : t u
+//local readonly contended : t u
 func (t Time) Equal(u Time) bool
 
-//readonly contended : t u
+//local readonly contended : t u
 func (t Time) After(u Time) bool
 
 //unique @ret

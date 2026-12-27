@@ -383,10 +383,10 @@ func returnErr(err error, b bool) error {
 	return e // want `local value is returned`
 }
 
-// Readonly implies local, but that doesn't replace the default.
+// Readonly doesn't imply local.
 //
-//drf:readonly err
-func returnReadonly(err error) error { return err }
+//drf:readonly p
+func returnReadonly(p *int) *int { return p }
 
 type point struct {
 	_ [0]func() // makes the type incomparable, but holds nothing

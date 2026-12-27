@@ -33,8 +33,8 @@ type Func struct {
 // A Param holds the marks of a parameter.
 type Param struct {
 	Local bool // the function doesn't let the parameter escape
-	// Explicit means that a directive says local. It is false if readonly implies it.
-	// Only an explicit mark replaces the default mode of a type (T17).
+	// Explicit means that a directive says local, and not just that a result has the
+	// locality of the parameter. Only an explicit mark replaces the default mode of a type (T17).
 	Explicit bool
 	// Assumed means that Local comes from an assume directive, so it isn't checked.
 	Assumed bool
@@ -140,7 +140,7 @@ var axes = map[string]string{
 	"unique": "uniqueness", "aliased": "uniqueness",
 	"once": "affinity", "many": "affinity",
 	"uncontended": "contention", "shared": "contention", "contended": "contention", "frozen": "contention",
-	"readonly": "visibility", "writable": "visibility",
+	"readonly": "visibility", "immutable": "visibility", "writable": "visibility",
 }
 
 // verbs are the words other than modes that can begin a directive.
@@ -242,8 +242,8 @@ func parseDirective(text string) (d Directive, err error) {
 		switch axes[fs[0]] {
 		case "":
 			return d, fmt.Errorf("unknown mode %q", fs[0])
-		case "contention":
-			return d, fmt.Errorf("<-> can't be used for contention, which has more than two modes")
+		case "contention", "visibility":
+			return d, fmt.Errorf("<-> can't be used for %s, which has more than two modes", axes[fs[0]])
 		case "locality":
 			d.Equal = [2]string{fs[1], y}
 		}
@@ -295,10 +295,8 @@ func parseModeOf(s string) (axis, name string, err error) {
 
 func (d *Directive) has(mode string) bool { return slices.Contains(d.Modes, mode) }
 
-// local reports whether d makes a parameter or result local. Readonly implies local (V8).
-func (d *Directive) local() bool {
-	return d.has("local") || d.has("readonly") && !d.has("global")
-}
+// local reports whether d makes a parameter or result local.
+func (d *Directive) local() bool { return d.has("local") }
 
 // ResolveFunc applies directives to a function with the given signature.
 // It returns nil if there are no directives.
