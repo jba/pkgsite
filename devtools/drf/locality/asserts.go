@@ -89,6 +89,22 @@ func used(ta *ssa.TypeAssert) bool {
 // passedOn reports whether the value that ta gives is used for more than calling its
 // methods. Then other code relies on the marks of the interface.
 func passedOn(ta *ssa.TypeAssert) bool {
+	return otherUse(ta, func(*ssa.CallCommon) bool { return true })
+}
+
+// onlyCalled reports whether the value that ta gives is used only to call methods that
+// keep their receiver local, and whose results can't refer to it.
+func (c *Checker) onlyCalled(ta *ssa.TypeAssert) bool {
+	return !otherUse(ta, func(call *ssa.CallCommon) bool {
+		m := c.invokeMarks(call)
+		return m != nil && m.Params[0].Local &&
+			!slices.ContainsFunc(m.Results, func(r marks.Result) bool { return r.Local || slices.Contains(r.From, 0) })
+	})
+}
+
+// otherUse reports whether the value that ta gives is used for more than comparisons, other
+// assertions and method calls for which ok is true.
+func otherUse(ta *ssa.TypeAssert, okCall func(*ssa.CallCommon) bool) bool {
 	seen := map[ssa.Value]bool{}
 	var passed func(v ssa.Value) bool
 	passed = func(v ssa.Value) bool {
@@ -105,8 +121,11 @@ func passedOn(ta *ssa.TypeAssert) bool {
 			case *ssa.Phi:
 				return passed(r)
 			case ssa.CallInstruction:
+				if _, ok := r.(*ssa.Go); ok {
+					return true
+				}
 				c := r.Common()
-				return !c.IsInvoke() || slices.Contains(c.Args, v)
+				return !c.IsInvoke() || slices.Contains(c.Args, v) || !okCall(c)
 			}
 			return true
 		})

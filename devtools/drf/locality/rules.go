@@ -172,9 +172,10 @@ func (a *flow) instr(instr ssa.Instruction) {
 		a.set(i, a.value(i.X))
 	case *ssa.TypeAssert:
 		s := a.value(i.X)
-		if a.c.kind(i.AssertedType) == global && types.IsInterface(i.AssertedType) {
+		if a.c.kind(i.AssertedType) == global && types.IsInterface(i.AssertedType) && !a.c.onlyCalled(i) {
 			// The value might not have been converted to the type before, so it isn't
-			// necessarily global (T13).
+			// necessarily global (T13). That doesn't matter if the code only calls methods
+			// that keep the value local, as in arg.(error).Error().
 			a.sink(s, Failure{Pos: position(i), Result: -1, Msg: fmt.Sprintf("converted to %s, which is global", typeString(i.AssertedType))})
 		}
 		if i.CommaOk {

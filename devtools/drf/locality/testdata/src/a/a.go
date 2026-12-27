@@ -409,3 +409,19 @@ func (nodeError) Error() string { return "bad node" }
 
 //drf:local p
 func visitWith(v Visitor, p *Node) { v.Visit(p) }
+
+// Calling Error on a local value is fine, but the value can't be used as an error.
+//
+//drf:local x
+func errorText(x any) string {
+	if _, ok := x.(error); !ok {
+		return ""
+	}
+	//drf:assume x.(error)
+	return x.(error).Error()
+}
+
+//drf:local x
+func toError(x any) error {
+	return x.(error) // want `local value is converted to error` `nothing shows that the methods of this error`
+}
