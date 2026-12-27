@@ -21,6 +21,7 @@ import (
 // FS is an [fs.ReadDirFS] backed by a GCS bucket.
 // It implements only what is needed for reading download data.
 type FS struct {
+	//drf:global contended
 	ctx context.Context
 	//drf:global frozen
 	client *storage.Client
@@ -161,13 +162,13 @@ type fileInfo struct {
 	isDir   bool
 }
 
-//drf:readonly fi
+//drf:local readonly fi
 func (fi *fileInfo) Name() string { return fi.name }
 
-//drf:readonly fi
+//drf:local readonly fi
 func (fi *fileInfo) Size() int64 { return fi.size }
 
-//drf:readonly fi
+//drf:local readonly fi
 func (fi *fileInfo) Mode() fs.FileMode {
 	if fi.isDir {
 		return fs.ModeDir | 0555
@@ -179,8 +180,8 @@ func (fi *fileInfo) Mode() fs.FileMode {
 //drf:frozen @ret
 func (fi *fileInfo) ModTime() time.Time { return fi.modTime }
 
-//drf:readonly fi
+//drf:local readonly fi
 func (fi *fileInfo) IsDir() bool { return fi.isDir }
 
-//drf:readonly fi
+//drf:local readonly fi
 func (fi *fileInfo) Sys() any { return nil }

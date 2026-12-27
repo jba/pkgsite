@@ -38,7 +38,7 @@ import (
 //	    return nil
 //	})
 //
-//drf:readonly @ret.@arg
+//drf:local readonly @ret.@arg
 //drf:assert mode(@ret.@arg) == mode(@ret.@ret)
 func StructScanner[T any]() func(p *T) []any {
 	return structScannerForType[T]()
@@ -49,7 +49,7 @@ type fieldInfo struct {
 	kind reflect.Kind
 }
 
-//drf:readonly @ret.@arg
+//drf:local readonly @ret.@arg
 //drf:assert mode(@ret.@arg) == mode(@ret.@ret)
 func structScannerForType[T any]() func(p *T) []any {
 	var x T
@@ -93,7 +93,7 @@ func structScannerForType[T any]() func(p *T) []any {
 // nil, the variable will be set to nil. Otherwise, it will be set to a newly
 // allocated pointer to the column value.
 //
-//drf:readonly p
+//drf:local readonly p
 //drf:assert mode(p) == mode(@ret)
 func NullPtr(p any) nullPtr {
 	v := reflect.ValueOf(p)
@@ -122,7 +122,7 @@ func (n nullPtr) Scan(value any) error {
 	return nil
 }
 
-//drf:readonly n
+//drf:local readonly n
 //drf:assert mode(n) == mode(@ret0)
 func (n nullPtr) Value() (driver.Value, error) {
 	if n.ptr.Elem().IsNil() {
@@ -139,7 +139,7 @@ func (n nullPtr) Value() (driver.Value, error) {
 //	err := db.CollectStructs(ctx, &players, "SELECT name, score FROM players")
 //
 //drf:local shared db
-//drf:readonly args
+//drf:local readonly args
 func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...any) ([]T, error) {
 	scanner := structScannerForType[T]()
 	var ts []T
@@ -158,7 +158,7 @@ func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...an
 }
 
 //drf:local shared db
-//drf:readonly args
+//drf:local readonly args
 func CollectStructPtrs[T any](ctx context.Context, db *DB, query string, args ...any) ([]*T, error) {
 	scanner := structScannerForType[T]()
 	var ts []*T

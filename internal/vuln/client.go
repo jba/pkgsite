@@ -54,7 +54,7 @@ func NewClient(src string) (*Client, error) {
 // NewInMemoryClient creates an in-memory vulnerability client for use
 // in tests.
 //
-//drf:readonly entries
+//drf:local readonly entries
 //drf:frozen @ret0
 func NewInMemoryClient(entries []*osv.Entry) (*Client, error) {
 	inMemory, err := newInMemorySource(entries)
@@ -90,7 +90,7 @@ type PackageRequest struct {
 //
 //drf:frozen c
 //drf:frozen @ret0.@elem
-//drf:readonly req
+//drf:local readonly req
 func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.Entry, err error) {
 	defer derrors.Wrap(&err, "ByPackage(%v)", req)
 
@@ -128,7 +128,7 @@ func (c *Client) ByPackage(ctx context.Context, req *PackageRequest) (_ []*osv.E
 //
 //drf:shared c
 //drf:local filter
-//drf:readonly filter.@arg
+//drf:local readonly filter.@arg
 //drf:frozen @ret0.@elem
 func (c *Client) modulesFilter(ctx context.Context, filter func(*ModuleMeta) bool, n int) ([]*ModuleMeta, error) {
 	if n == 0 {
@@ -148,7 +148,7 @@ func (c *Client) modulesFilter(ctx context.Context, filter func(*ModuleMeta) boo
 	return ms, nil
 }
 
-//drf:readonly : e req
+//drf:local readonly : e req
 func isAffected(e *osv.Entry, req *PackageRequest) bool {
 	if e.Withdrawn != nil {
 		return false
@@ -277,7 +277,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 		return s == prefix || strings.HasPrefix(s, prefixPath)
 	}
 
-	//drf:readonly moduleMatch.@arg
+	//drf:local readonly moduleMatch.@arg
 	moduleMatch := func(m *ModuleMeta) bool {
 		// If the prefix possibly refers to a standard library package,
 		// always look at the stdlib and toolchain modules.
@@ -292,7 +292,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 		return prefixMatch(m.Path) || strings.HasPrefix(prefix, m.Path)
 	}
 
-	//drf:readonly entryMatch.@arg
+	//drf:local readonly entryMatch.@arg
 	entryMatch := func(e *osv.Entry) bool {
 		for _, aff := range e.Affected {
 			if prefixMatch(aff.Module.Path) {
@@ -330,7 +330,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 
 //drf:frozen c
 //drf:frozen @ret0.@elem
-//drf:readonly : ids filter.@arg
+//drf:local readonly : ids filter.@arg
 //drf:local filter
 func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv.Entry) bool) (_ []*osv.Entry, err error) {
 	entries, err := c.byIDs(ctx, ids)
@@ -355,7 +355,7 @@ func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv
 //
 //drf:frozen c
 //drf:frozen @ret0.@elem
-//drf:readonly ids
+//drf:local readonly ids
 func (c *Client) byIDs(ctx context.Context, ids []string) (_ []*osv.Entry, err error) {
 	entries := make([]*osv.Entry, len(ids))
 	g, gctx := errgroup.WithContext(ctx)

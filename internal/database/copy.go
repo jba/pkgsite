@@ -29,7 +29,7 @@ import (
 // original table.
 //
 //drf:local shared db
-//drf:readonly columns
+//drf:local readonly columns
 //drf:unique src
 func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyInsert(%q)", table)
@@ -50,7 +50,7 @@ func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, sr
 // rows into the original table.
 //
 //drf:local shared db
-//drf:readonly : columns conflictColumns
+//drf:local readonly : columns conflictColumns
 //drf:unique src
 func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, conflictColumns []string, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyUpsert(%q)", table)
@@ -58,7 +58,7 @@ func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, sr
 }
 
 //drf:local shared db
-//drf:readonly columns
+//drf:local readonly columns
 //drf:unique src
 func (db *DB) copy(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, dropColumn, conflictAction string) (err error) {
 	if !db.InTransaction() {
@@ -153,7 +153,7 @@ func (cs *chanCopySource) Next() bool {
 
 // Values implements CopyFromSource.Values.
 //
-//drf:readonly cs
+//drf:local readonly cs
 //drf:assert mode(cs) == mode(@ret0)
 func (cs *chanCopySource) Values() ([]any, error) {
 	return cs.next.Values, cs.next.Err

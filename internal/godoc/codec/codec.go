@@ -137,7 +137,7 @@ func (d *Decoder) curByte() byte {
 }
 
 //drf:local e
-//drf:readonly b
+//drf:local readonly b
 func (e *Encoder) writeBytes(b []byte) {
 	e.buf = append(e.buf, b...)
 }
@@ -301,7 +301,7 @@ func (d *Decoder) decodeLen() int {
 // EncodeBytes encodes a byte slice.
 //
 //drf:local e
-//drf:readonly b
+//drf:local readonly b
 func (e *Encoder) EncodeBytes(b []byte) {
 	e.encodeLen(len(b))
 	e.writeBytes(b)
@@ -637,7 +637,7 @@ var (
 
 // Register records the type of x for use by Encoders and Decoders.
 //
-//drf:readonly x
+//drf:local readonly x
 //drf:frozen : enc dec
 func Register(x any, enc encodeFunc, dec decodeFunc) {
 	t := reflect.TypeOf(x)

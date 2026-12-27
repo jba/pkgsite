@@ -58,7 +58,7 @@ func newRecorder() *recorder {
 
 // add adds value to the values for key.
 //
-//drf:local contended r
+//drf:contended r
 //drf:frozen value
 func (r *recorder) add(key string, value any) {
 	r.mu.Lock()
@@ -144,7 +144,7 @@ func (s *statsResponseWriter) WriteHeader(statusCode int) {
 // tracking statistics about the data being written.
 //
 //drf:local s
-//drf:readonly data
+//drf:local readonly data
 func (s *statsResponseWriter) Write(data []byte) (int, error) {
 	if s.stats.Size == 0 {
 		s.stats.MillisToFirstByte = time.Since(s.start).Milliseconds()

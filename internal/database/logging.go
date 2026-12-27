@@ -37,7 +37,7 @@ type queryEndLogEntry struct {
 	Error           string `json:",omitempty"`
 }
 
-//drf:readonly args
+//drf:local readonly args
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}
@@ -131,7 +131,7 @@ func logQuery(ctx context.Context, query string, args []any, instanceID string, 
 	}
 }
 
-//drf:readonly db
+//drf:local readonly db
 func (db *DB) logTransaction(ctx context.Context) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}

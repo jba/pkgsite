@@ -44,7 +44,7 @@ func DBConnURI(dbName string) string {
 // MultiErr can be used to combine one or more errors into a single error.
 type MultiErr []error
 
-//drf:readonly m
+//drf:local readonly m
 func (m MultiErr) Error() string {
 	var sb strings.Builder
 	for _, err := range m {

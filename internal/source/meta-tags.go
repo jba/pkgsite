@@ -171,7 +171,7 @@ metaScan:
 	return sm, nil
 }
 
-//drf:readonly attrs
+//drf:local readonly attrs
 func attrValue(attrs []xml.Attr, name string) string {
 	for _, a := range attrs {
 		if strings.EqualFold(a.Name.Local, name) {

@@ -26,7 +26,7 @@ type selector struct {
 
 // String returns a string used for debugging test failures.
 //
-//drf:readonly s
+//drf:local readonly s
 func (s *selector) String() string {
 	if s == nil {
 		return "nil"
@@ -46,14 +46,14 @@ func (s *selector) String() string {
 // selectorAtom represents a part of a selector that individually
 // matches a single element name, id, class, or attribute value.
 type selectorAtom interface {
-	//drf:readonly : @recv n
+	//drf:local readonly : @recv n
 	match(n *html.Node) bool
 }
 
 // query returns the first node in n that matches the given selector,
 // or nil if there are no nodes matching the selector.
 //
-//drf:readonly : n selector
+//drf:local readonly : n selector
 //drf:assert mode(n) == mode(@ret)
 func query(n *html.Node, selector *selector) *html.Node {
 	allMatch := true
@@ -75,7 +75,7 @@ func query(n *html.Node, selector *selector) *html.Node {
 	return queryChildren(n, selector)
 }
 
-//drf:readonly : n selector
+//drf:local readonly : n selector
 //drf:assert mode(n) == mode(@ret)
 func queryChildren(n *html.Node, selector *selector) *html.Node {
 	child := n.FirstChild
@@ -281,7 +281,7 @@ type elementSelector struct {
 	name string
 }
 
-//drf:readonly : s n
+//drf:local readonly : s n
 func (s *elementSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -295,7 +295,7 @@ type attributeSelector struct {
 
 // attributeSelector matches a node with an attribute that has a given value.
 //
-//drf:readonly : s n
+//drf:local readonly : s n
 func (s *attributeSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -313,7 +313,7 @@ type idSelector struct {
 	id string
 }
 
-//drf:readonly : s n
+//drf:local readonly : s n
 func (s *idSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -331,7 +331,7 @@ type classSelector struct {
 	class string
 }
 
-//drf:readonly : s n
+//drf:local readonly : s n
 func (s *classSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -352,7 +352,7 @@ type nthOfType struct {
 	n int
 }
 
-//drf:readonly : s n
+//drf:local readonly : s n
 func (s *nthOfType) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || n.Parent == nil {
 		return false
@@ -383,7 +383,7 @@ type nthChild struct {
 	n int
 }
 
-//drf:readonly : s n
+//drf:local readonly : s n
 func (s *nthChild) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || n.Parent == nil {
 		return false

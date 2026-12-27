@@ -121,7 +121,7 @@ func (t Bool) MarshalJSON() ([]byte, error) {
 }
 
 //drf:local t
-//drf:readonly data
+//drf:local readonly data
 func (t *Bool) UnmarshalJSON(data []byte) error {
 	var s string
 	if err := json.Unmarshal(data, &s); err != nil {
