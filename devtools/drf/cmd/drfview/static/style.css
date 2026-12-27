@@ -8,7 +8,7 @@
   --comment: light-dark(#56713f, #93b179);
   --string: light-dark(#9a4a1c, #dfa27c);
   --keyword: light-dark(#5b3a9c, #b9a2ec);
-  --mark: light-dark(#0b4a1b, #45b35c);
+  --mark: light-dark(#9a6b00, #f0cf3c);
   --target: light-dark(#fff3b8, #4a4216);
   --code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
