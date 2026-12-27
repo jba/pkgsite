@@ -27,6 +27,18 @@
 // there too. These lines have no line numbers. The page of a package shows its section of
 // the assumption files unchanged.
 //
+// Above a function, drfview also shows the marks of interface methods that the function's
+// own marks rely on. For example,
+//
+//	//drf:assume w.Write(@local)
+//
+// means that the marks are right only if w.Write keeps its argument local. These lines
+// aren't in the assumption files. The checker for locality works them out from the calls in
+// the function's body; see needs.go in package locality for what they can say. They don't
+// include what the functions that it calls rely on. This takes most of the time, and the
+// flag -needs=false turns it off. The checker needs every assumption file that has marks for
+// the packages or for what they import.
+//
 // The marks describe the build for GOOS and GOARCH, so files that aren't part of that build
 // don't get any. Links in them follow a build that they are part of.
 //
@@ -55,6 +67,7 @@ func main() {
 	addr := flag.String("http", "", "serve the pages at `address`, such as localhost:8080")
 	title := flag.String("title", "", "title of the pages (default the import path)")
 	skip := flag.String("skip", "", "comma-separated `list` of subdirectories to leave out")
+	needs := flag.Bool("needs", true, "show the marks of interface methods that each function relies on")
 	flag.StringVar(&opts.path, "path", "", "import path of the directory; empty for the standard library")
 	flag.BoolVar(&opts.tests, "tests", false, "include _test.go files")
 	flag.Usage = func() {
@@ -86,6 +99,11 @@ func main() {
 	}
 	for _, w := range warnings {
 		log.Print(w)
+	}
+	if *needs {
+		if err := t.addNeeds(flag.Arg(0), flag.Args()[1:]); err != nil {
+			log.Fatal(err)
+		}
 	}
 	site, err := t.render(*title)
 	if err != nil {

@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -15,8 +16,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"testing/fstest"
 
+	"golang.org/x/pkgsite/devtools/drf/locality"
 	"golang.org/x/pkgsite/devtools/drf/marks"
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/checker"
+	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/txtar"
 )
 
@@ -125,6 +131,90 @@ func (t *tree) addMarks(names []string) (warnings []string, err error) {
 		}
 	}
 	return warnings, nil
+}
+
+// addNeeds shows above each function the marks of interface methods that its own marks rely
+// on, such as //drf:assume w.Write(@local). It gets them from the checker for locality. The
+// names are those of the assumption files.
+func (t *tree) addNeeds(root string, names []string) error {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	fsys := fstest.MapFS{}
+	for _, name := range names {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		fsys[filepath.Base(name)] = &fstest.MapFile{Data: data}
+	}
+	files, err := marks.ReadFiles(fsys)
+	if err != nil {
+		return err
+	}
+	locality.UseFiles(files)
+	if err := locality.Analyzer.Flags.Set("needs", "true"); err != nil {
+		return err
+	}
+
+	// The checker needs only the packages with marks. It also looks at what they import.
+	type place struct {
+		file string
+		line int
+	}
+	at := map[place]*mark{}
+	var paths []string
+	for _, p := range t.pkgs {
+		marked := false
+		for _, f := range p.files {
+			name, err := filepath.Abs(f.filename())
+			if err != nil {
+				return err
+			}
+			for i := range f.marks {
+				at[place{name, f.marks[i].line}] = &f.marks[i]
+				marked = true
+			}
+		}
+		if marked && p.path != "builtin" {
+			paths = append(paths, p.path)
+		}
+	}
+	if len(paths) == 0 {
+		return nil
+	}
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: root}, paths...)
+	if err != nil {
+		return err
+	}
+	if packages.PrintErrors(pkgs) > 0 {
+		return errors.New("the packages have errors")
+	}
+	graph, err := checker.Analyze([]*analysis.Analyzer{locality.Analyzer}, pkgs, nil)
+	if err != nil {
+		return err
+	}
+	for _, act := range graph.Roots {
+		if act.Err != nil {
+			return act.Err
+		}
+		for _, d := range act.Diagnostics {
+			if d.Category != locality.NeedsCategory {
+				continue
+			}
+			pos := act.Package.Fset.Position(d.Pos)
+			m := at[place{pos.Filename, pos.Line}]
+			if m == nil {
+				return fmt.Errorf("%s: no marks here, but the checker says %s", pos, d.Message)
+			}
+			if n := len(m.text); n > 0 && !strings.HasPrefix(m.text[n-1], "//drf:") {
+				m.text = append(m.text, "//") // after an explanation
+			}
+			m.text = append(m.text, "//drf:"+d.Message)
+		}
+	}
+	return nil
 }
 
 // indent returns the white space at the start of a line.

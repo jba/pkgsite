@@ -295,3 +295,61 @@ func TestRender(t *testing.T) {
 		}
 	}
 }
+
+func TestNeeds(t *testing.T) {
+	dir := t.TempDir()
+	for name, data := range map[string]string{
+		"go.mod": "module example.com/n\n\ngo 1.26\n",
+		"n.go": `package n
+
+type W interface{ Write(p []byte) }
+
+type R struct{ b []byte }
+
+func (r *R) WriteTo(w W) { w.Write(r.b) }
+
+func (r *R) Len() int { return len(r.b) }
+`,
+		"marks.txtar": `-- example.com/n --
+package n
+
+type W interface {
+	//local : @recv p
+	Write(p []byte)
+}
+
+// Why.
+//
+//local : r w
+func (r *R) WriteTo(w W)
+
+//local r
+func (r *R) Len() int
+`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tr, err := load(dir, options{path: "example.com/n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := []string{filepath.Join(dir, "marks.txtar")}
+	if _, err := tr.addMarks(names); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.addNeeds(dir, names); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range tr.pkgs[0].files[0].marks {
+		for _, s := range m.text {
+			got = append(got, fmt.Sprintf("%d:%s", m.line, s))
+		}
+	}
+	want := []string{"3://drf:local @recv", "7:// Why.", "7://", "7://drf:assume (@local w).Write(@local)"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
