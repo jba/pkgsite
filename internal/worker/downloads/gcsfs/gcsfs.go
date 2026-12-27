@@ -21,6 +21,7 @@ import (
 // FS is an [fs.ReadDirFS] backed by a GCS bucket.
 // It implements only what is needed for reading download data.
 type FS struct {
+	//drf:global contended
 	ctx context.Context
 	//drf:global frozen
 	client *storage.Client
