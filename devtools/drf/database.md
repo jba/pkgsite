@@ -115,6 +115,14 @@ methods or pass it on.
 `StructScanner` returns a function, and its assert is about that function:
 `mode(@ret.@arg) == mode(@ret.@ret)`. The doc doesn't list such names yet.
 
+## Slices of readonly values
+
+`BulkUpdate` puts parts of its readonly parameter `values` in a new slice, `args`. The
+rules allow that because elements can be readonly (E3), and because `Exec` marks its own
+`args` as `local readonly` (E2). The checker can work out the mode of the elements, so
+`args` needs no directive. But `values` has to be `uncontended` as well, because the
+elements of a slice can't be shared.
+
 ## What the rules can't express
 
 **Arguments kept in a result.** The parameters are `local readonly`, so the function
@@ -140,9 +148,6 @@ they don't settle this. Two goroutines use the connection at once, which U8 allo
 only if both just read it. U8 would let the row source be lent (`local unique`)
 rather than given up. But `CopyFrom` doesn't wait in a `defer`, so it might not wait
 if it panics, and L11 requires that.
-
-**Building a slice of readonly values.** `BulkUpdate` appends readonly slices to `args`.
-[vuln.md](vuln.md) explains why the rules reject that.
 
 ## What the rules leave open
 

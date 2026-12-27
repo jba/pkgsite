@@ -112,7 +112,10 @@ func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error)
 // Create a new in-memory source for testing.
 // Adapted from x/vulndb/internal/database.go.
 //
-//drf:local readonly entries
+// The directive says uncontended because the new VulnMetas refer to parts of entries. So
+// the caller can't pass shared entries, as it could if the directive said only local readonly.
+//
+//drf:local uncontended readonly entries
 //drf:frozen @ret0
 func newInMemorySource(entries []*osv.Entry) (*inMemorySource, error) {
 	data := make(map[string][]byte)

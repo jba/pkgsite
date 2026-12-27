@@ -66,5 +66,7 @@ type VulnMeta struct {
 	Modified time.Time `json:"modified"`
 	// Aliases is a list of IDs for the same vulnerability in other
 	// databases.
+	//
+	//drf:readonly
 	Aliases []string `json:"aliases,omitempty"`
 }

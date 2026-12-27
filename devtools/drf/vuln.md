@@ -50,9 +50,6 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## What the rules reject although it is safe
 
-- **Copying part of a readonly value into a new object.** `newInMemorySource` stores the
-  `Modified` time and the `Aliases` of its readonly entries in new structs. See
-  [Readonly and shared](#readonly-and-shared).
 - **Goroutines that write different elements of a slice.** `byIDs` does this, using an
   `errgroup`. It needs an `//drf:assume` directive for the writes. The doc has this
   problem on its to-do list.
@@ -78,7 +75,7 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 65 directives. No error or context needs one, because the types `error` and
+- There are 66 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
@@ -100,11 +97,15 @@ protected data:
   connection pool. So the receiver of `source.get` is shared in the interface too.
   `localSource` and `inMemorySource` promise more: theirs are readonly.
 
-Readonly doesn't fit `newInMemorySource` well. It never changes `entries`, but it
-copies `Modified` and `Aliases` from them into new structs, and a readonly value can't
-be stored in an unmarked field (V6). `Aliases` was already a problem when `entries`
-was shared. `Modified` wasn't, because that field is marked `frozen`, but readonly is
-a separate axis, and a field can't be marked readonly.
+`newInMemorySource` never changes `entries`, but it copies `Modified` and `Aliases`
+from them into new structs:
+
+- `VulnMeta.Aliases` is marked readonly, because a readonly value can be stored only in
+  a readonly field (V6).
+- `Modified` is marked frozen. Nothing in a `time.Time` is protected, so frozen means the
+  same as immutable for it (V11), and it needs no other mark.
+- `entries` is `local uncontended readonly`. A parameter that is only `local readonly`
+  can be shared (V10), and a field can't hold a shared value.
 
 ## Assumed
 
