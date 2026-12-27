@@ -32,6 +32,14 @@
 //     with directives it isn't.
 //   - An assume directive with no names, above a function in an assumption file, means that
 //     nothing in the function's body is checked.
+//   - A conditional mark, such as "local x if fmt.Println(x)", covers whatever follows from
+//     it by putting the conditions of a function in place of a call of the function. It
+//     speaks of the value that the parameter has at entry, so it doesn't cover a call after
+//     something may have changed the memory that x refers to.
+//   - The conditions are checked for locality only. That a clause covers the readonly part
+//     of "local readonly x if ..." isn't checked.
+//   - Converting a value to an interface is checked against the conditions of its methods
+//     only if the value is local.
 //   - If an unexported function without marks stores one parameter in another, the callers
 //     in its package see that. There is no directive for it, so other packages can't.
 package locality

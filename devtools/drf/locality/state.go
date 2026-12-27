@@ -157,6 +157,14 @@ type flow struct {
 	taint objset
 
 	failures []Failure
+
+	// conds holds the conditions on the local value, and trusted those that an assume says
+	// are met. usedTrust has the indexes of the ones in trusted that were needed.
+	conds, trusted []marks.Cond
+	usedTrust      map[int]bool
+	changes        []change // see findChanges
+	changesDone    bool
+	metCache       map[*ssa.TypeAssert]bool
 }
 
 // A Failure is a way that a local value can escape.
@@ -173,6 +181,9 @@ type Failure struct {
 	// Into lists the parameters that the value is stored in, if that is the only way it
 	// escapes here.
 	Into []int
+	// Conds is set if the value is passed to a parameter with conditions that aren't known
+	// to be met. It holds the conditions on the value that would make this right.
+	Conds []marks.Cond
 }
 
 // value returns what the pointers in v may refer to.
@@ -582,4 +593,12 @@ type Source interface {
 	Type(*types.TypeName) *marks.Type
 	// GlobalField reports whether a field of a struct type is marked global.
 	GlobalField(owner *types.TypeName, field string) bool
+	// Lookup is like Func, but finds the function by the path of its package and its key,
+	// as in [marks.Decls]. It might not be loaded, so sig is a signature that has the same
+	// parameters and results. It can be nil if they don't matter.
+	Lookup(pkg, key string, sig *types.Signature) *marks.Func
+	// Conds returns the conditions on a parameter of a function.
+	Conds(pkg, key string, param int) []marks.Cond
+	// Shape returns the shape of a function.
+	Shape(pkg, key string) (marks.Shape, bool)
 }

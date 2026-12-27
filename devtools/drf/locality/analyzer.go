@@ -75,6 +75,9 @@ type passSource struct {
 	facts map[*types.Package]*pkgFact
 	funcs map[*types.Func]*marks.Func
 	types map[*types.TypeName]*marks.Type
+	conds map[string]map[int][]marks.Cond // by the path of the package, a space and the key
+	names *marks.Resolver
+	deps  map[string]*types.Package
 	errs  []error
 	// covered reports whether the package is in an assumption file.
 	covered bool
@@ -115,15 +118,76 @@ func (s *passSource) Func(f *types.Func) *marks.Func {
 	if key == "" {
 		return nil
 	}
-	if d := s.decl(f, key, func(d *marks.Decls) map[string]*marks.Decl { return d.Funcs }); d != nil {
+	if d, _ := s.names.Decl(marks.PkgPath(f), key); d != nil {
 		var errs []error
-		m, errs = marks.ResolveFunc(f.Signature(), d.Directives)
+		m, errs = s.names.Func(marks.PkgPath(f), key, f.Signature())
 		s.errs = append(s.errs, errs...)
 	} else if f.Pkg() != nil && f.Pkg() != s.pass.Pkg {
 		m = s.fact(f.Pkg()).Funcs[key]
 	}
 	s.funcs[f] = m
 	return m
+}
+
+// Lookup implements [Source].
+func (s *passSource) Lookup(pkg, key string, sig *types.Signature) *marks.Func {
+	if pkg == s.pass.Pkg.Path() {
+		if f := marks.FindFunc(s.pass.Pkg.Scope(), key); f != nil {
+			return s.Func(f)
+		}
+	}
+	if d, _ := s.names.Decl(pkg, key); d != nil {
+		if sig == nil {
+			return nil
+		}
+		m, _ := s.names.Func(pkg, key, sig)
+		return m
+	}
+	if p := s.imported()[pkg]; p != nil {
+		return s.fact(p).Funcs[key]
+	}
+	return nil
+}
+
+// Conds implements [Source].
+func (s *passSource) Conds(pkg, key string, param int) []marks.Cond {
+	k := pkg + " " + key
+	m, ok := s.conds[k]
+	if !ok {
+		if d, _ := s.names.Decl(pkg, key); d != nil {
+			m = s.names.Conds(pkg, key)
+		} else if p := s.imported()[pkg]; p != nil {
+			if f := s.fact(p).Funcs[key]; f != nil {
+				m = map[int][]marks.Cond{}
+				for i, p := range f.Params {
+					m[i] = p.If
+				}
+			}
+		}
+		s.conds[k] = m
+	}
+	return m[param]
+}
+
+// Shape implements [Source].
+func (s *passSource) Shape(pkg, key string) (marks.Shape, bool) { return s.names.Shape(pkg, key) }
+
+// imported returns the packages that this one depends on.
+func (s *passSource) imported() map[string]*types.Package {
+	if s.deps == nil {
+		s.deps = map[string]*types.Package{}
+		var visit func(p *types.Package)
+		visit = func(p *types.Package) {
+			for _, q := range p.Imports() {
+				if s.deps[q.Path()] == nil {
+					s.deps[q.Path()] = q
+					visit(q)
+				}
+			}
+		}
+		visit(s.pass.Pkg)
+	}
+	return s.deps
 }
 
 func (s *passSource) Type(t *types.TypeName) *marks.Type {
@@ -165,7 +229,14 @@ func run(pass *analysis.Pass) (any, error) {
 		facts: map[*types.Package]*pkgFact{},
 		funcs: map[*types.Func]*marks.Func{},
 		types: map[*types.TypeName]*marks.Type{},
+		conds: map[string]map[int][]marks.Cond{},
 	}
+	src.names = &marks.Resolver{Files: files, Own: src.own, OwnPath: pass.Pkg.Path(), Syntax: pass.Files, Package: func(path string) *types.Package {
+		if path == pass.Pkg.Path() {
+			return pass.Pkg
+		}
+		return src.imported()[path]
+	}}
 	src.errs = append(src.errs, src.own.Errors...)
 	section := files.Pkgs[pass.Pkg.Path()]
 	src.covered = section != nil
@@ -200,6 +271,12 @@ func run(pass *analysis.Pass) (any, error) {
 		inferred.Seed = func(f *types.Func) *marks.Func { return SeedOf(f, src.Func(f)) }
 		inferred.Infer(c, fns, unexportedImpls(c, pass.Pkg, fns))
 	}
+	trusted := map[string]bool{} // key of the function, a space, and the ID of the condition
+	c.trustUsed = func(f *types.Func, cond marks.Cond) {
+		if f != nil {
+			trusted[marks.FuncKey(f)+" "+cond.ID()] = true
+		}
+	}
 
 	var fails []Failure
 	for _, f := range fns {
@@ -212,7 +289,7 @@ func run(pass *analysis.Pass) (any, error) {
 			continue
 		}
 		if src.covered {
-			fails = append(fails, inferred.checkClaims(f, fn, src.Func(fn))...)
+			fails = append(fails, inferred.checkClaims(c, f, fn, src.Func(fn))...)
 		} else {
 			fails = append(fails, c.checkPassedOn(f)...)
 		}
@@ -222,6 +299,12 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 	}
 	if src.covered {
+		for f := range inferred.Assumes {
+			for i, cs := range inferred.NeedsAssume(f) {
+				fails = append(fails, Failure{Pos: f.Pos(), Full: true, Msg: fmt.Sprintf("the assumption file must have //assume %s above %s",
+					marks.FormatConds(cs, paramName(f, i), pass.Pkg.Path(), src.names.PackageName, src.Shape), marks.FuncKey(f))})
+			}
+		}
 		for _, f := range bs.Pkg.Func("init").AnonFuncs {
 			fails = append(fails, c.CheckFunc(f, nil)...)
 		}
@@ -229,6 +312,18 @@ func run(pass *analysis.Pass) (any, error) {
 			fails = append(fails, conversionFailure(conv))
 		}
 		checkSection(pass, files, section, src)
+		for key, d := range section.Funcs {
+			for _, dir := range d.Directives {
+				if !dir.Assume || len(dir.Conds) == 0 {
+					continue
+				}
+				one := *d
+				one.Directives = []marks.Directive{dir}
+				if !slices.ContainsFunc(src.names.Assumed(pass.Pkg.Path(), key, &one), func(c marks.Cond) bool { return trusted[key+" "+c.ID()] }) {
+					src.errs = append(src.errs, fmt.Errorf("%s: %s doesn't need the assumption %s", files.Fset.Position(dir.Pos), key, dir.Text))
+				}
+			}
+		}
 		fails = append(fails, checkAsserts(pass, c, fns, files, section, src)...)
 	}
 
@@ -283,7 +378,7 @@ func run(pass *analysis.Pass) (any, error) {
 
 // checkClaims compares the marks that fn has in an assumption file with what the code
 // supports.
-func (n *Inferred) checkClaims(f *ssa.Function, fn *types.Func, claim *marks.Func) []Failure {
+func (n *Inferred) checkClaims(c *Checker, f *ssa.Function, fn *types.Func, claim *marks.Func) []Failure {
 	have := n.Marks[fn]
 	if claim == nil || have == nil {
 		return nil
@@ -292,6 +387,9 @@ func (n *Inferred) checkClaims(f *ssa.Function, fn *types.Func, claim *marks.Fun
 	for i, p := range claim.Params {
 		if !p.Local || p.Assumed {
 			continue
+		}
+		if !c.condsCover(p.If, have.Params[i].If) {
+			fails = append(fails, Failure{Pos: f.Pos(), Full: true, Msg: fmt.Sprintf("the mark on %s in the assumption file needs \"if %s\"", f.Params[i].Name(), c.formatConds(have.Params[i].If, f.Params[i].Name(), f))})
 		}
 		if why, ok := n.Why[fn][i]; ok {
 			fails = append(fails, Failure{Pos: why.Pos, Full: true, Msg: fmt.Sprintf("%s is marked local in the assumption file, but it is %s", f.Params[i].Name(), why.Msg)})
@@ -303,6 +401,17 @@ func (n *Inferred) checkClaims(f *ssa.Function, fn *types.Func, claim *marks.Fun
 		}
 	}
 	return fails
+}
+
+// paramName returns the name of a parameter of f, counting the receiver.
+func paramName(f *types.Func, i int) string {
+	if r := f.Signature().Recv(); r != nil {
+		if i == 0 {
+			return r.Name()
+		}
+		i--
+	}
+	return f.Signature().Params().At(i).Name()
 }
 
 func conversionFailure(c Conversion) Failure {
@@ -468,10 +577,11 @@ func exportFact(pass *analysis.Pass, src *passSource, inferred *Inferred) {
 	section := src.files.Pkgs[pass.Pkg.Path()]
 	add := func(f *types.Func) {
 		key := marks.FuncKey(f)
-		if section != nil && section.Funcs[key] != nil || !ast.IsExported(f.Name()) || key == "" {
+		if section != nil && section.Funcs[key] != nil || key == "" {
 			return
 		}
-		if m := inferred.Func(f); !m.Empty() {
+		m := inferred.Func(f)
+		if !m.Empty() && (ast.IsExported(f.Name()) || slices.ContainsFunc(m.Params, func(p marks.Param) bool { return len(p.If) > 0 })) {
 			fact.Funcs[key] = m
 		}
 	}

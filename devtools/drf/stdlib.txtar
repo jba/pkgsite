@@ -1915,6 +1915,10 @@ func X509KeyPair(certPEMBlock, keyPEMBlock []byte) (Certificate, error)
 //assume in.(hash.Cloner)
 func cloneHash(in hash.Hash, h crypto.Hash) hash.Hash
 
+//local pub
+//assume fmt.Sprintf(_, _)
+func legacyTypeAndHashFromPublicKey(pub crypto.PublicKey) (sigType uint8, hash crypto.Hash, err error)
+
 //local @ret <-> h
 //assume h().(constantTimeHash)
 func newConstantTimeHash(h func() hash.Hash) func() hash.Hash
@@ -1927,9 +1931,22 @@ func selectSignatureScheme(vers uint16, c *Certificate, peerAlgs []SignatureSche
 //assume msg.(handshakeMessageWithOriginalBytes)
 func transcriptMsg(msg handshakeMessage, h transcriptHash) error
 
+//local readonly wanted if fmt.Sprintf(_, wanted)
+//local readonly got if fmt.Sprintf(_, got)
+func unexpectedMessageError(wanted, got any) error
+
 //local cert
+//assume fmt.Sprintf(_, _)
 //assume cert.PrivateKey.(crypto.Signer)
 func unsupportedCertificateError(cert *Certificate) error
+
+//local : pubkey signed
+//assume fmt.Sprintf(_, _)
+func verifyHandshakeSignature(sigType uint8, pubkey crypto.PublicKey, hashFunc crypto.Hash, signed, sig []byte) error
+
+//local : pubkey hashed
+//assume fmt.Sprintf(_, _)
+func verifyLegacyHandshakeSignature(sigType uint8, pubkey crypto.PublicKey, hashFunc crypto.Hash, hashed, sig []byte) error
 
 //local @ret <-> c
 func (c *CertificateRequestInfo) Context() context.Context
@@ -2034,6 +2051,7 @@ type constantTimeHash interface {
 }
 
 //local : ka cert clientHello hello
+//assume fmt.Sprintf(_, _)
 //assume cert.PrivateKey.(crypto.Signer)
 func (ka *ecdheKeyAgreement) generateServerKeyExchange(config *Config, cert *Certificate, clientHello *clientHelloMsg, hello *serverHelloMsg) (*serverKeyExchangeMsg, error)
 
@@ -2129,6 +2147,20 @@ func OIDFromASN1OID(asn1OID asn1.ObjectIdentifier) (OID, error)
 //local oid
 func OIDFromInts(oid []uint64) (OID, error)
 
+//local readonly p if fmt.Sprintf(_, p)
+func checkConstraints[T string | *net.IPNet, V any, P string | net.IP | parsedURI | rfc2821Mailbox](c constraints[T, V], s V, p P) error
+
+//local signed
+//local publicKey if signaturePublicKeyAlgoMismatchError(_, publicKey.(*ecdsa.PublicKey))
+func checkSignature(algo SignatureAlgorithm, signed, signature []byte, publicKey crypto.PublicKey, allowSHA1 bool) (err error)
+
+//local : tbs key rand
+//assume checkSignature(_, _, _, _, _)
+func signTBS(tbs []byte, key crypto.Signer, sigAlg SignatureAlgorithm, rand io.Reader) ([]byte, error)
+
+//local readonly pubKey if fmt.Sprintf(_, pubKey)
+func signaturePublicKeyAlgoMismatchError(expectedPubKeyAlgo PublicKeyAlgorithm, pubKey any) error
+
 //local pemCerts
 func (s *CertPool) AppendCertsFromPEM(pemCerts []byte) (ok bool)
 
@@ -2145,9 +2177,11 @@ func (s *CertPool) Subjects() [][]byte
 func (c *Certificate) CheckCRLSignature(crl *pkix.CertificateList) error
 
 //local : c signed
+//assume checkSignature(_, _, _, _, _)
 func (c *Certificate) CheckSignature(algo SignatureAlgorithm, signed, signature []byte) error
 
 //local parent
+//assume checkSignature(_, _, _, _, _)
 func (c *Certificate) CheckSignatureFrom(parent *Certificate) error
 
 //local : rand priv
@@ -2406,6 +2440,9 @@ func Named(name string, value any) NamedArg
 //assume driveri.(driver.DriverContext)
 func Open(driverName, dataSourceName string) (*DB, error)
 
+//local readonly src if fmt.Sprintf(_, src)
+func asString(src any) string
+
 //assume src.(decimalDecompose)
 //assume dest.(decimalCompose)
 //assume src.(driver.Rows)
@@ -2427,6 +2464,10 @@ func ctxDriverStmtExec(ctx context.Context, si driver.Stmt, nvdargs []driver.Nam
 //local : ctx si nvdargs
 //assume si.(driver.StmtQueryContext)
 func ctxDriverStmtQuery(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Rows, error)
+
+//local nv
+//assume driver.defaultConverter.ConvertValue(_, _)
+func defaultCheckNamedValue(nv *driver.NamedValue) (err error)
 
 //local rowsi
 //assume rowsi.(driver.RowsColumnTypeScanType)
@@ -2489,7 +2530,19 @@ func (db *DB) Stats() DBStats
 //assume dc.ci.(driver.Pinger)
 func (db *DB) pingDC(ctx context.Context, dc *driverConn, release func(error)) error
 
+//local db
+//local readonly x if (*DB).removeDepLocked(_, x, _)
+//local readonly dep if (*DB).removeDepLocked(_, _, dep)
+func (db *DB) removeDep(x finalCloser, dep any) error
+
+//local db
+//local x if fmt.Sprintf(_, x)
+//local readonly dep if fmt.Sprintf(_, dep)
+//local @ret <-> x
+func (db *DB) removeDepLocked(x finalCloser, dep any) func() error
+
 //local @ret0 <-> n
+//assume driver.defaultConverter.ConvertValue(_, _)
 //assume v.(driver.Valuer)
 func (n Null[T]) Value() (driver.Value, error)
 
@@ -2549,6 +2602,7 @@ func (tx *Tx) QueryRow(query string, args ...any) *Row
 func (tx *Tx) StmtContext(ctx context.Context, stmt *Stmt) *Stmt
 
 //local : c nv
+//assume fmt.Sprintf(_, _)
 //assume nv.Value.(driver.Valuer)
 func (c ccChecker) CheckNamedValue(nv *driver.NamedValue) error
 
@@ -2771,15 +2825,26 @@ type ValueConverter interface {
 	ConvertValue(v any) (Value, error)
 }
 
+//local readonly src if fmt.Sprintf(_, src)
+func (boolType) ConvertValue(src any) (Value, error)
+
 type decimalDecompose interface {
 	//local : @recv buf
 	Decompose(buf []byte) (form byte, negative bool, coefficient []byte, exponent int32)
 }
 
+//local v if fmt.Sprintf(_, v)
 //local @ret0 <-> v
 //assume v.(Valuer)
 //assume v.(decimalDecompose)
 func (defaultConverter) ConvertValue(v any) (Value, error)
+
+//local readonly v if fmt.Sprintf(_, v)
+func (int32Type) ConvertValue(v any) (Value, error)
+
+//local v if fmt.Sprintf(_, v)
+//local @ret0 <-> v
+func (stringType) ConvertValue(v any) (Value, error)
 
 -- debug/buildinfo --
 package buildinfo
@@ -2950,6 +3015,7 @@ func (f *File) Section(name string) *Section
 func (f *File) SectionByType(typ SectionType) *Section
 
 //local e
+//assume fmt.Sprintf(_, e.val)
 func (e *FormatError) Error() string
 
 //local @ret <-> p
@@ -2964,6 +3030,7 @@ package gosym
 func NewLineTable(data []byte, text uint64) *LineTable
 
 //local e
+//assume fmt.Sprintf(_, e.val)
 func (e *DecodingError) Error() string
 
 //local t
@@ -3032,6 +3099,7 @@ func (f *File) Section(name string) *Section
 func (f *File) Segment(name string) *Segment
 
 //local e
+//assume fmt.Sprintf(_, e.val)
 func (e *FormatError) Error() string
 
 type Load interface {
@@ -3111,6 +3179,10 @@ func (s *Section) Data() ([]byte, error)
 
 //local @ret <-> s
 func (s *Section) Open() io.ReadSeeker
+
+//local e
+//assume fmt.Sprintf(_, e.val)
+func (e *formatError) Error() string
 
 -- embed --
 package embed
@@ -4193,8 +4265,15 @@ func (f *FlagSet) Visit(fn func(*Flag))
 //local fn
 func (f *FlagSet) VisitAll(fn func(*Flag))
 
+//local readonly a if (*FlagSet).sprintf(_, _, a...)
+func (f *FlagSet) failf(format string, a ...any) error
+
 //assume flag.Value.(boolFlag)
 func (f *FlagSet) parseOne() (bool, error)
+
+//local f
+//local readonly a if fmt.Sprintf(_, a...)
+func (f *FlagSet) sprintf(format string, a ...any) string
 
 type Getter interface {
 	//local @recv
@@ -4221,22 +4300,45 @@ func (v textValue) String() string
 package fmt
 
 //local w
-//local readonly a
+//local readonly a if (*pp).doPrint(_, a)
 func Fprint(w io.Writer, a ...any) (n int, err error)
 
 // Errorf keeps only the arguments formatted with %w. Those are errors, so they are
 // global and frozen. It only reads the others. The checker has a rule for that.
 
-//local readonly a
+//local readonly a if (*pp).doPrint(_, a)
 func Sprint(a ...any) string
 
-//local readonly a
+//local readonly a if (*pp).doPrintf(_, _, a)
 func Sprintf(format string, a ...any) string
+
+// If arg has one of these methods, handleMethods calls it. We rely on the methods not to
+// change anything that is printed. Whether they keep arg is a condition, so the checker
+// looks at that wherever a local value is printed. One assumption is about the State that
+// Format gets. The other is that Error and String don't change what arg refers to.
+//
+//assume (*pp).fmtString(_, _, _, _, _)
+//assume arg.(Formatter)
+//local readonly arg if (*pp).badVerb(_, arg, _, _), (*pp).fmtString(_, arg, _, _, _)
+//local readonly value if (*pp).badVerb(_, _, value, _), (*pp).fmtString(_, _, value, _, _)
+//local readonly arg if arg.(Formatter), arg.(GoStringer), arg.(error), arg.(Stringer)
+func (p *pp) handleMethods(arg any, value reflect.Value, verb rune) (handled bool)
+
+// Besides the value itself, printValue prints its fields and elements. It gets the keys and
+// values of a map from fmtsort.Sort.
+//
+//local readonly value if (*pp).handleMethods(_, value.Interface(), _, _)
+//local readonly value if (*pp).printValue(_, value.Elem(), _, _)
+//local readonly value if (*pp).printValue(_, value.Field(_), _, _)
+//local readonly value if (*pp).printValue(_, value.Index(_), _, _)
+//local readonly value if (*pp).printValue(_, value.MapKeys().@elem, _, _)
+//local readonly value if (*pp).printValue(_, value.MapIndex(_), _, _)
+func (p *pp) printValue(value reflect.Value, verb rune, depth int)
 
 // The address is only printed.
 //
-//local arg
-//assume local value
+//local readonly arg if (*pp).badVerb(_, arg, _, _), (*pp).fmtInteger(_, arg, _, _, _, _)
+//assume local readonly value
 func (p *pp) fmtPointer(arg any, value reflect.Value, verb rune)
 
 type Stringer interface {
@@ -4267,25 +4369,27 @@ type Formatter interface {
 
 // Written by drfinfer from the code.
 
-//local a
+//local readonly a if (*pp).doPrint(_, a)
 //local @ret <-> b
 func Append(b []byte, a ...any) []byte
 
-//local a
+//local readonly a if (*pp).doPrintf(_, _, a)
 //local @ret <-> b
 func Appendf(b []byte, format string, a ...any) []byte
 
-//local a
+//local readonly a if (*pp).doPrintln(_, a)
 //local @ret <-> b
 func Appendln(b []byte, a ...any) []byte
 
 //local state
 func FormatString(state State, verb rune) string
 
-//local : w a
+//local w
+//local readonly a if (*pp).doPrintf(_, _, a)
 func Fprintf(w io.Writer, format string, a ...any) (n int, err error)
 
-//local : w a
+//local w
+//local readonly a if (*pp).doPrintln(_, a)
 func Fprintln(w io.Writer, a ...any) (n int, err error)
 
 //local a
@@ -4297,13 +4401,13 @@ func Fscanf(r io.Reader, format string, a ...any) (n int, err error)
 //local a
 func Fscanln(r io.Reader, a ...any) (n int, err error)
 
-//local a
+//local readonly a if Fprint(_, a...)
 func Print(a ...any) (n int, err error)
 
-//local a
+//local readonly a if Fprintf(_, _, a...)
 func Printf(format string, a ...any) (n int, err error)
 
-//local a
+//local readonly a if Fprintln(_, a...)
 func Println(a ...any) (n int, err error)
 
 //local a
@@ -4315,7 +4419,7 @@ func Scanf(format string, a ...any) (n int, err error)
 //local a
 func Scanln(a ...any) (n int, err error)
 
-//local a
+//local readonly a if (*pp).doPrintln(_, a)
 func Sprintln(a ...any) string
 
 //local a
@@ -4359,12 +4463,41 @@ type Scanner interface {
 	Scan(state ScanState, verb rune) error
 }
 
-//local : arg value
-//assume arg.(Formatter)
-//assume arg.(GoStringer)
-//assume arg.(error)
-//assume arg.(Stringer)
-func (p *pp) handleMethods(arg any, value reflect.Value, verb rune) (handled bool)
+//local readonly arg if (*pp).printArg(_, arg, _)
+//local readonly value if (*pp).printValue(_, value, _, _)
+func (p *pp) badVerb(arg any, value reflect.Value, verb rune)
+
+//local readonly a if (*pp).printArg(_, a.@elem, _)
+func (p *pp) doPrint(a []any)
+
+//local readonly a if (*pp).printArg(_, a.@elem, _)
+func (p *pp) doPrintf(format string, a []any)
+
+//local readonly a if (*pp).printArg(_, a.@elem, _)
+func (p *pp) doPrintln(a []any)
+
+//local readonly arg if (*pp).badVerb(_, arg, _, _)
+//local readonly value if (*pp).badVerb(_, _, value, _)
+func (p *pp) fmtBool(arg any, value reflect.Value, v bool, verb rune)
+
+//local readonly arg if (*pp).fmtFloat(_, arg, _, _, _, _), (*pp).badVerb(_, arg, _, _)
+//local readonly value if (*pp).fmtFloat(_, _, value, _, _, _), (*pp).badVerb(_, _, value, _)
+func (p *pp) fmtComplex(arg any, value reflect.Value, v complex128, size int, verb rune)
+
+//local readonly arg if (*pp).badVerb(_, arg, _, _)
+//local readonly value if (*pp).badVerb(_, _, value, _)
+func (p *pp) fmtFloat(arg any, value reflect.Value, v float64, size int, verb rune)
+
+//local readonly arg if (*pp).badVerb(_, arg, _, _)
+//local readonly value if (*pp).badVerb(_, _, value, _)
+func (p *pp) fmtInteger(arg any, value reflect.Value, v uint64, isSigned bool, verb rune)
+
+//local readonly arg if (*pp).badVerb(_, arg, _, _)
+//local readonly value if (*pp).badVerb(_, _, value, _)
+func (p *pp) fmtString(arg any, value reflect.Value, v string, verb rune)
+
+//local readonly arg if (*pp).handleMethods(_, arg, _, _), (*pp).handleMethods(_, arg.(reflect.Value).Interface(), _, _), (*pp).printValue(_, arg.(reflect.Value), _, _), (*pp).printValue(_, reflect.ValueOf(arg), _, _)
+func (p *pp) printArg(arg any, verb rune)
 
 //local : s arg
 //assume arg.(Scanner)
@@ -4517,6 +4650,8 @@ func (cmap CommentMap) Comments() []*CommentGroup
 func (cmap CommentMap) Filter(node Node) CommentMap
 
 //local cmap
+//assume fmt.Fprintf(_, _, _)
+//assume fmt.Sprintf(_, _)
 func (cmap CommentMap) String() string
 
 //local old
@@ -4731,6 +4866,7 @@ func (s *Scope) Insert(obj *Object) (alt *Object)
 func (s *Scope) Lookup(name string) *Object
 
 //local s
+//assume fmt.Fprintf(_, _, s)
 func (s *Scope) String() string
 
 //local s
@@ -4805,6 +4941,13 @@ func (s *ValueSpec) End() token.Pos
 //local s
 func (s *ValueSpec) Pos() token.Pos
 
+//local readonly args if fmt.Sprintf(_, args...)
+func (p *pkgBuilder) errorf(pos token.Pos, format string, args ...any)
+
+//local p
+//local readonly args if fmt.Fprintf(_, _, args...)
+func (p *printer) printf(format string, args ...any)
+
 -- go/build --
 package build
 
@@ -4878,35 +5021,45 @@ package constant
 
 // Written by drfinfer from the code.
 
+//local x_ if fmt.Sprintf(_, x_)
+//local y_ if fmt.Sprintf(_, y_)
 //local @ret <-> x_
 //local @ret <-> y_
+//assume fmt.Sprintf(_, _)
+//assume add(_, _)
+//assume sub(_, _)
+//assume mul(_, _)
+//assume quo(_, _)
 func BinaryOp(x_ Value, op token.Token, y_ Value) Value
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func BitLen(x Value) int
 
-//local x
+//local readonly x if fmt.Sprintf(_, x)
 func BoolVal(x Value) bool
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func Bytes(x Value) []byte
 
 //local : x_ y_
+//assume fmt.Sprintf(_, _)
 func Compare(x_ Value, op token.Token, y_ Value) bool
 
+//local x if fmt.Sprintf(_, x)
 //local @ret <-> x
 func Denom(x Value) Value
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func Float32Val(x Value) (float32, bool)
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func Float64Val(x Value) (float64, bool)
 
+//local x if fmt.Sprintf(_, x)
 //local @ret <-> x
 func Imag(x Value) Value
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func Int64Val(x Value) (int64, bool)
 
 //local @ret <-> x
@@ -4915,44 +5068,76 @@ func Make(x any) Value
 //local bytes
 func MakeFromBytes(bytes []byte) Value
 
+//local x if fmt.Sprintf(_, x)
 //local @ret <-> x
 func MakeImag(x Value) Value
 
+//local x if fmt.Sprintf(_, x)
 //local @ret <-> x
 func Num(x Value) Value
 
+//local x if fmt.Sprintf(_, x)
 //local @ret <-> x
 func Real(x Value) Value
 
+//local x if fmt.Sprintf(_, x)
 //local @ret <-> x
 func Shift(x Value, op token.Token, s uint) Value
 
-//local x
+//local x if fmt.Sprintf(_, x)
+//assume Sign(_)
 func Sign(x Value) int
 
-//local x
+//local readonly x if fmt.Sprintf(_, x)
 func StringLen(x Value) int64
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func StringVal(x Value) string
 
 //local @ret <-> x
 func ToComplex(x Value) Value
 
 //local @ret <-> x
+//assume Sign(_)
 func ToFloat(x Value) Value
 
 //local @ret <-> x
 func ToInt(x Value) Value
 
-//local x
+//local x if fmt.Sprintf(_, x)
 func Uint64Val(x Value) (uint64, bool)
 
+//local y if fmt.Sprintf(_, y)
 //local @ret <-> y
+//assume UnaryOp(_, _, _)
 func UnaryOp(op token.Token, y Value, prec uint) Value
 
 //local @ret <-> x
 func Val(x Value) any
+
+//local x if BinaryOp(x, _, _)
+//local y if BinaryOp(_, _, y)
+//local @ret <-> x
+//local @ret <-> y
+func add(x, y Value) Value
+
+//local x if BinaryOp(x, _, _)
+//local y if BinaryOp(_, _, y)
+//local @ret <-> x
+//local @ret <-> y
+func mul(x, y Value) Value
+
+//local x if BinaryOp(x, _, _)
+//local y if BinaryOp(_, _, y)
+//local @ret <-> x
+//local @ret <-> y
+func quo(x, y Value) Value
+
+//local x if BinaryOp(x, _, _)
+//local y if BinaryOp(_, _, y)
+//local @ret <-> x
+//local @ret <-> y
+func sub(x, y Value) Value
 
 type Value interface {
 	//local @recv
@@ -4962,6 +5147,10 @@ type Value interface {
 	//local @recv
 	ExactString() string
 }
+
+//local x
+//assume fmt.Sprintf(_, _)
+func (x complexVal) String() string
 
 -- go/doc --
 package doc
@@ -5003,7 +5192,8 @@ func (l *List) BlankBefore() bool
 //local l
 func (l *List) BlankBetween() bool
 
-//local : p d
+//local p
+//local readonly d if (*commentPrinter).block(_, _, d.Content.@elem)
 func (p *Printer) Comment(d *Doc) []byte
 
 //local p
@@ -5012,8 +5202,17 @@ func (p *Printer) HTML(d *Doc) []byte
 //local p
 func (p *Printer) Markdown(d *Doc) []byte
 
-//local : p d
+//local p
+//local readonly d if (*textPrinter).block(_, _, d.Content.@elem)
 func (p *Printer) Text(d *Doc) []byte
+
+//local : p out
+//local readonly x if fmt.Fprintf(_, _, x)
+func (p *commentPrinter) block(out *bytes.Buffer, x Block)
+
+//local : p out
+//local readonly x if fmt.Fprintf(_, _, x)
+func (p *textPrinter) block(out *bytes.Buffer, x Block)
 
 -- go/format --
 package format
@@ -5042,6 +5241,18 @@ func ParseDir(fset *token.FileSet, path string, filter func(fs.FileInfo) bool, m
 //assume src.(io.Reader)
 func readSource(filename string, src any) ([]byte, error)
 
+//local p
+//local readonly a if fmt.Println(a...)
+func (p *parser) printTrace(a ...any)
+
+//local r
+//local args if fmt.Sprintf(_, args...)
+func (r *resolver) sprintf(format string, args ...any) string
+
+//local r
+//local args if (*resolver).sprintf(_, _, args...)
+func (r *resolver) trace(format string, args ...any)
+
 -- go/printer --
 package printer
 
@@ -5049,6 +5260,13 @@ package printer
 
 //local cfg
 func (cfg *Config) Fprint(output io.Writer, fset *token.FileSet, node any) error
+
+//local p
+//local readonly msg if fmt.Println(msg...)
+func (p *printer) internalError(msg ...any)
+
+//local readonly args if fmt.Fprintf(_, _, args.@elem)
+func (p *printer) print(args ...any)
 
 //assume node.(ast.Node)
 //assume node.(ast.Expr)
@@ -5094,6 +5312,10 @@ func (s *Scanner) Init(file *token.File, src []byte, err ErrorHandler, mode Mode
 
 //local s
 func (s *Scanner) Scan() (pos token.Pos, tok token.Token, lit string)
+
+//local s
+//local readonly args if fmt.Sprintf(_, args...)
+func (s *Scanner) errorf(offs int, format string, args ...any)
 
 -- go/token --
 package token
@@ -5190,7 +5412,7 @@ func identicalInstance(xorig Type, xargs []Type, yorig Type, yargs []Type) bool
 //local @ret <-> t
 func Default(t Type) Type
 
-//local x
+//local x if WriteExpr(_, x)
 func ExprString(x ast.Expr) string
 
 //local pkg
@@ -5293,7 +5515,9 @@ func TypeString(typ Type, qf Qualifier) string
 //local @ret <-> t
 func Unalias(t Type) Type
 
-//local : buf x
+//local buf
+//local x if fmt.Fprintf(_, _, x), WriteExpr(_, x.(*ast.Ellipsis).Elt), WriteExpr(_, x.(*ast.FuncLit).Type), WriteExpr(_, x.(*ast.CompositeLit).Type), WriteExpr(_, x.(*ast.ParenExpr).X), WriteExpr(_, x.(*ast.SelectorExpr).X), WriteExpr(_, x.(*ast.SliceExpr).X), WriteExpr(_, x.(*ast.TypeAssertExpr).X), WriteExpr(_, x.(*ast.CallExpr).Fun), WriteExpr(_, x.(*ast.StarExpr).X), WriteExpr(_, x.(*ast.UnaryExpr).X), WriteExpr(_, x.(*ast.BinaryExpr).X), WriteExpr(_, x.(*ast.ArrayType).Len), WriteExpr(_, x.(*ast.MapType).Key), WriteExpr(_, x.(*ast.ChanType).Value)
+//assume WriteExpr(_, _)
 func WriteExpr(buf *bytes.Buffer, x ast.Expr)
 
 //local : buf qf
@@ -5306,6 +5530,41 @@ func WriteType(buf *bytes.Buffer, typ Type, qf Qualifier)
 //assume d.(dependency)
 func dependencyGraph(objMap map[Object]*declInfo) []*graphNode
 
+//local x if constant.Float32Val(x)
+func fitsFloat32(x constant.Value) bool
+
+//local x if constant.Float64Val(x)
+func fitsFloat64(x constant.Value) bool
+
+//local readonly typ if fmt.Sprintf(_, typ)
+func goTypeName(typ Type) string
+
+//local val
+//assume constant.Int64Val(_)
+//assume constant.Float64Val(_)
+//assume constant.Uint64Val(_)
+//assume constant.StringVal(_)
+func goVal(val constant.Value) any
+
+//local @ret <-> x
+//assume constant.Real(_)
+//assume constant.Float64Val(_)
+//assume constant.Imag(_)
+//assume constant.Int64Val(_)
+//assume constant.StringVal(_)
+//assume constant.Uint64Val(_)
+//assume constant.BoolVal(_)
+func keyVal(x constant.Value) any
+
+//local readonly obj if fmt.Sprintf(_, obj)
+func objectKind(obj Object) string
+
+//local x if constant.Float32Val(x)
+func roundFloat32(x constant.Value) constant.Value
+
+//local x if constant.Float64Val(x)
+func roundFloat64(x constant.Value) constant.Value
+
 //local at
 //assume at.(ast.Node)
 func spanOf(at positioner) posSpan
@@ -5314,6 +5573,18 @@ func spanOf(at positioner) posSpan
 //assume arg.(ast.Expr)
 //assume arg.(Object)
 func sprintf(fset *token.FileSet, qf Qualifier, tpSubscripts bool, format string, args ...any) string
+
+//local : buf list
+//assume WriteExpr(_, _)
+func writeExprList(buf *bytes.Buffer, list []ast.Expr)
+
+//local : buf list
+//assume WriteExpr(_, _)
+func writeFieldList(buf *bytes.Buffer, list []*ast.Field, sep string, iface bool)
+
+//local : buf sig
+//assume WriteExpr(_, _)
+func writeSigExpr(buf *bytes.Buffer, sig *ast.FuncType)
 
 //local @ret <-> a
 func (a *Alias) Obj() *TypeName
@@ -5378,6 +5649,9 @@ func (check *Checker) initOrder()
 //local @ret <-> obj
 func (obj *Const) Val() constant.Value
 
+//local readonly targs if fmt.Sprintf(_, targs)
+func (ctxt *Context) lookup(h string, orig Type, targs []Type) Type
+
 //local @ret <-> obj
 func (obj *Func) Origin() *Func
 
@@ -5414,10 +5688,8 @@ func (info *Info) PkgNameOf(imp *ast.ImportSpec) *PkgName
 func (info *Info) TypeOf(e ast.Expr) Type
 
 //local init
+//assume WriteExpr(_, init.Rhs)
 func (init *Initializer) String() string
-
-//local inst
-func (inst Instance) String() string
 
 //local @ret <-> t
 func (t *Interface) Embedded(i int) *Named
@@ -5461,9 +5733,6 @@ func (s *MethodSet) Len() int
 //local pkg
 //local @ret <-> s
 func (s *MethodSet) Lookup(pkg *Package, name string) *Selection
-
-//local s
-func (s *MethodSet) String() string
 
 //local @ret <-> t
 func (t *Named) Obj() *TypeName
@@ -5960,9 +6229,22 @@ func ParseFiles(filenames ...string) (*Template, error)
 //local args
 func URLQueryEscaper(args ...any) string
 
+//local readonly args if fmt.Sprintf(_, args...)
+//local @ret <-> node
+func errorf(k ErrorCode, node parse.Node, line int, f string, args ...any) *Error
+
 //local args
+//assume fmt.Sprint(_)
+func evalArgs(args ...any) string
+
+//local args
+//assume fmt.Sprint(_)
 //assume a.(fmt.Stringer)
 func jsValEscaper(args ...any) string
+
+//local args
+//assume fmt.Sprint(_)
+func stringify(args ...any) (string, contentType)
 
 //local e
 func (e *Error) Error() string
@@ -6994,45 +7276,49 @@ type Seq2[K, V any] func(yield func(K, V) bool)
 -- log --
 package log
 
+//local readonly v if fmt.Appendf(_, _, v...)
 //local readonly v
 func Printf(format string, v ...any)
 
 // Written by drfinfer from the code.
 
-//local v
+//local readonly v if fmt.Append(_, v...)
 func Fatal(v ...any)
 
-//local v
+//local readonly v if fmt.Appendf(_, _, v...)
 func Fatalf(format string, v ...any)
 
-//local v
+//local readonly v if fmt.Appendln(_, v...)
 func Fatalln(v ...any)
 
 //local @ret <-> out
 func New(out io.Writer, prefix string, flag int) *Logger
 
-//local v
+//local readonly v if fmt.Sprint(v...)
 func Panic(v ...any)
 
-//local v
+//local readonly v if fmt.Sprintf(_, v...)
 func Panicf(format string, v ...any)
 
-//local v
+//local readonly v if fmt.Sprintln(v...)
 func Panicln(v ...any)
 
-//local v
+//local readonly v if fmt.Append(_, v...)
 func Print(v ...any)
 
-//local v
+//local readonly v if fmt.Appendln(_, v...)
 func Println(v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Append(_, v...)
 func (l *Logger) Fatal(v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Appendf(_, _, v...)
 func (l *Logger) Fatalf(format string, v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Appendln(_, v...)
 func (l *Logger) Fatalln(v ...any)
 
 //local l
@@ -7041,25 +7327,31 @@ func (l *Logger) Flags() int
 //local l
 func (l *Logger) Output(calldepth int, s string) error
 
-//local : l v
+//local l
+//local readonly v if fmt.Sprint(v...)
 func (l *Logger) Panic(v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Sprintf(_, v...)
 func (l *Logger) Panicf(format string, v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Sprintln(v...)
 func (l *Logger) Panicln(v ...any)
 
 //local l
 func (l *Logger) Prefix() string
 
-//local : l v
+//local l
+//local readonly v if fmt.Append(_, v...)
 func (l *Logger) Print(v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Appendf(_, _, v...)
 func (l *Logger) Printf(format string, v ...any)
 
-//local : l v
+//local l
+//local readonly v if fmt.Appendln(_, v...)
 func (l *Logger) Println(v ...any)
 
 //local l
@@ -8725,6 +9017,10 @@ func dirList(w ResponseWriter, r *Request, f File)
 //assume err.(net.Error)
 func isCommonNetReadError(err error) bool
 
+//local r
+//local readonly args if (*log.Logger).Printf(_, _, args...), log.Printf(_, args...)
+func logf(r *Request, format string, args ...any)
+
 //assume local r
 func readMIMEHeader(r *textproto.Reader, maxMemory, maxHeaders int64) (textproto.MIMEHeader, error)
 
@@ -8928,6 +9224,10 @@ func (s *Server) RegisterOnShutdown(f func())
 //assume err.(net.Error)
 func (s *Server) Serve(l net.Listener) error
 
+//local s
+//local readonly args if (*log.Logger).Printf(_, _, args...), log.Printf(_, args...)
+func (s *Server) logf(format string, args ...any)
+
 //local : t req
 func (t *Transport) CancelRequest(req *Request)
 
@@ -9043,6 +9343,10 @@ func RequestFromMap(params map[string]string) (*http.Request, error)
 //local rw
 func (h *Handler) ServeHTTP(rw http.ResponseWriter, req *http.Request)
 
+//local h
+//local readonly v if (*log.Logger).Printf(_, _, v...), log.Printf(_, v...)
+func (h *Handler) printf(format string, v ...any)
+
 -- net/http/cookiejar --
 package cookiejar
 
@@ -9107,6 +9411,10 @@ func (s *Server) Certificate() *x509.Certificate
 
 //local @ret <-> s
 func (s *Server) Client() *http.Client
+
+//local s
+//assume fmt.Fprintf(_, _, _)
+func (s *Server) logCloseHangDebugInfo()
 
 -- net/http/httptrace --
 package httptrace
@@ -9179,6 +9487,10 @@ func (r *ProxyRequest) SetXForwarded()
 //assume res.Body.(io.ReadWriteCloser)
 func (p *ReverseProxy) handleUpgradeResponse(rw http.ResponseWriter, req *http.Request, res *http.Response)
 
+//local p
+//local readonly args if (*log.Logger).Printf(_, _, args...), log.Printf(_, args...)
+func (p *ReverseProxy) logf(format string, args ...any)
+
 //local @ret0 <-> sc
 //local @ret1 <-> sc
 func (sc *ServerConn) Hijack() (net.Conn, *bufio.Reader)
@@ -9237,6 +9549,9 @@ func (h Header) Date() (time.Time, error)
 
 //local h
 func (h Header) Get(key string) string
+
+//local readonly args if log.Printf(_, args...)
+func (d debugT) Printf(format string, args ...any)
 
 -- net/netip --
 package netip
@@ -9487,6 +9802,10 @@ func NewClientCodec(conn io.ReadWriteCloser) rpc.ClientCodec
 //local @ret <-> conn
 func NewServerCodec(conn io.ReadWriteCloser) rpc.ServerCodec
 
+//local : c r
+//assume fmt.Sprintf(_, _)
+func (c *clientCodec) ReadResponseHeader(r *rpc.Response) error
+
 -- net/smtp --
 package smtp
 
@@ -9538,6 +9857,10 @@ func (c *Client) TLSConnectionState() (state tls.ConnectionState, ok bool)
 //local c
 func (c *Client) Verify(addr string) error
 
+//local c
+//local readonly args if (*textproto.Conn).Cmd(_, _, args...)
+func (c *Client) cmd(expectCode int, format string, args ...any) (int, string, error)
+
 -- net/textproto --
 package textproto
 
@@ -9565,7 +9888,8 @@ func TrimBytes(b []byte) []byte
 //local c
 func (c *Conn) Close() error
 
-//local : c args
+//local c
+//local readonly args if (*Writer).PrintfLine(_, _, args...)
 func (c *Conn) Cmd(format string, args ...any) (id uint, err error)
 
 //local e
@@ -9634,7 +9958,8 @@ func (r *Reader) ReadResponse(expectCode int) (code int, message string, err err
 //local @ret <-> w
 func (w *Writer) DotWriter() io.WriteCloser
 
-//local : w args
+//local w
+//local readonly args if fmt.Fprintf(_, _, args...)
 func (w *Writer) PrintfLine(format string, args ...any) error
 
 -- net/url --
@@ -10142,6 +10467,7 @@ func TypeOf(i any) Type
 // A Value refers to what it was made from, and so do the Values and interfaces that
 // its methods return. Methods that follow a pointer read it. Kind doesn't.
 
+//local readonly i
 //assert mode(i) == mode(@ret)
 func ValueOf(i any) Value
 
@@ -10166,6 +10492,56 @@ func (v Value) IsNil() bool
 
 //local readonly v
 func (v Value) Kind() Kind
+
+// These only read what v refers to, too.
+
+//local readonly v
+func (v Value) Bool() bool
+
+//local readonly v
+//assert mode(v) == mode(@ret)
+func (v Value) Bytes() []byte
+
+//local readonly v
+func (v Value) CanAddr() bool
+
+//local readonly v
+func (v Value) CanInterface() bool
+
+//local readonly v
+func (v Value) Complex() complex128
+
+//local readonly v
+func (v Value) Float() float64
+
+//local readonly v
+//assert mode(v) == mode(@ret)
+func (v Value) Index(i int) Value
+
+//local readonly v
+func (v Value) Int() int64
+
+//local readonly v
+func (v Value) IsValid() bool
+
+//local readonly v
+func (v Value) Len() int
+
+//local readonly v
+func (v Value) NumField() int
+
+//local readonly v
+func (v Value) String() string
+
+//local readonly v
+func (v Value) Type() Type
+
+//local readonly v
+func (v Value) Uint() uint64
+
+//local readonly v
+//assert mode(v) == mode(@ret)
+func (v Value) UnsafePointer() unsafe.Pointer
 
 type Value struct {
 	// The compiler makes type descriptors, and reflect makes others. They never change.
@@ -10365,15 +10741,6 @@ func (m Method) IsExported() bool
 func (f StructField) IsExported() bool
 
 //local v
-func (v Value) Bool() bool
-
-//local @ret <-> v
-func (v Value) Bytes() []byte
-
-//local v
-func (v Value) CanAddr() bool
-
-//local v
 func (v Value) CanComplex() bool
 
 //local v
@@ -10386,9 +10753,6 @@ func (v Value) CanFloat() bool
 func (v Value) CanInt() bool
 
 //local v
-func (v Value) CanInterface() bool
-
-//local v
 func (v Value) CanSet() bool
 
 //local v
@@ -10399,9 +10763,6 @@ func (v Value) Cap() int
 
 //local v
 func (v Value) Close()
-
-//local v
-func (v Value) Complex() complex128
 
 //local : v u
 func (v Value) Equal(u Value) bool
@@ -10421,21 +10782,6 @@ func (v Value) FieldByName(name string) Value
 //local @ret <-> v
 func (v Value) FieldByNameFunc(match func(string) bool) Value
 
-//local v
-func (v Value) Float() float64
-
-//local @ret <-> v
-func (v Value) Index(i int) Value
-
-//local v
-func (v Value) Int() int64
-
-//local v
-func (v Value) IsValid() bool
-
-//local v
-func (v Value) Len() int
-
 //local @ret <-> v
 func (v Value) MapRange() *MapIter
 
@@ -10444,9 +10790,6 @@ func (v Value) Method(i int) Value
 
 //local @ret <-> v
 func (v Value) MethodByName(name string) Value
-
-//local v
-func (v Value) NumField() int
 
 //local v
 func (v Value) NumMethod() int
@@ -10512,22 +10855,10 @@ func (v Value) Slice(i, j int) Value
 func (v Value) Slice3(i, j, k int) Value
 
 //local v
-func (v Value) String() string
-
-//local v
 func (v Value) TryRecv() (x Value, ok bool)
 
 //local v
 func (v Value) TrySend(x Value) bool
-
-//local v
-func (v Value) Type() Type
-
-//local v
-func (v Value) Uint() uint64
-
-//local @ret <-> v
-func (v Value) UnsafePointer() unsafe.Pointer
 
 //local e
 func (e *ValueError) Error() string
@@ -11085,7 +11416,8 @@ package trace
 //local ctx
 func Log(ctx context.Context, category, message string)
 
-//local : ctx args
+//local ctx
+//local readonly args if fmt.Sprintf(_, args...)
 func Logf(ctx context.Context, category, format string, args ...any)
 
 //local @ret0 <-> pctx
@@ -12481,13 +12813,23 @@ func (pb *PB) Next() bool
 //local t
 func (t *T) Deadline() (deadline time.Time, ok bool)
 
+//local p
+//local readonly args if fmt.Fprintf(_, _, args...)
+func (p *chattyPrinter) Printf(testName, format string, args ...any)
+
+//local p
+//local readonly args if fmt.Fprintf(_, _, args...)
+func (p *chattyPrinter) Updatef(testName, format string, args ...any)
+
 //local @ret <-> c
 func (c *common) Context() context.Context
 
 //local args
+//assume fmt.Sprintln(args...)
 func (c *common) Error(args ...any)
 
 //local args
+//assume fmt.Sprintf(_, args...)
 func (c *common) Errorf(format string, args ...any)
 
 //local c
@@ -12497,34 +12839,45 @@ func (c *common) Fail()
 func (c *common) FailNow()
 
 //local args
+//assume fmt.Sprintln(args...)
 func (c *common) Fatal(args ...any)
 
 //local args
+//assume fmt.Sprintf(_, args...)
 func (c *common) Fatalf(format string, args ...any)
 
 //local c
 func (c *common) Helper()
 
 //local args
+//assume fmt.Sprintln(args...)
 func (c *common) Log(args ...any)
 
 //local args
+//assume fmt.Sprintf(_, args...)
 func (c *common) Logf(format string, args ...any)
 
 //local c
 func (c *common) Name() string
 
 //local args
+//assume fmt.Sprintln(args...)
 func (c *common) Skip(args ...any)
 
 //local c
 func (c *common) SkipNow()
 
 //local args
+//assume fmt.Sprintf(_, args...)
 func (c *common) Skipf(format string, args ...any)
 
 //local c
 func (c *common) Skipped() bool
+
+//local args if (*chattyPrinter).Updatef(_, _, _, args...), fmt.Fprintf(_, _, args...)
+//assume (*chattyPrinter).Updatef(_, _, _, _)
+//assume fmt.Fprintf(_, _, _)
+func (c *common) flushToParent(testName, format string, args ...any)
 
 type fuzzCrashError interface {
 	//local @recv
@@ -12666,10 +13019,17 @@ package quick
 //local rand
 func Value(t reflect.Type, rand *rand.Rand) (value reflect.Value, ok bool)
 
+//local readonly interfaces if fmt.Sprintf(_, interfaces.@elem)
+func toString(interfaces []any) string
+
 //local s
+//assume toString(s.CheckError.In)
+//assume toString(s.Out1)
+//assume toString(s.Out2)
 func (s *CheckEqualError) Error() string
 
 //local s
+//assume toString(s.In)
 func (s *CheckError) Error() string
 
 type Generator interface {
@@ -12684,6 +13044,9 @@ package slogtest
 
 //local results
 func TestHandler(h slog.Handler, results func() []map[string]any) error
+
+//local readonly r if fmt.Sprintf(_, r.v)
+func (r *replace) String() string
 
 -- testing/synctest --
 package synctest
@@ -12704,6 +13067,9 @@ func (s *Scanner) Pos() (pos Position)
 
 //local s
 func (s *Scanner) TokenText() string
+
+//local readonly args if fmt.Sprintf(_, args...)
+func (s *Scanner) errorf(format string, args ...any)
 
 -- text/tabwriter --
 package tabwriter
@@ -12771,6 +13137,14 @@ func ParseFiles(filenames ...string) (*Template, error)
 //local args
 func URLQueryEscaper(args ...any) string
 
+//local : arg1 arg2
+//assume fmt.Sprintf(_, _)
+func eq(arg1 reflect.Value, arg2 ...reflect.Value) (bool, error)
+
+//local args
+//assume fmt.Sprint(_)
+func evalArgs(args []any) string
+
 //assume ret[1].Interface().(error)
 //assume r.(error)
 func safeCall(fun reflect.Value, args []reflect.Value) (val reflect.Value, err error)
@@ -12808,6 +13182,10 @@ func (t *Template) ParseFiles(filenames ...string) (*Template, error)
 
 //local @ret <-> t
 func (t *Template) Templates() []*Template
+
+//local : s v
+//assume fmt.Fprint(_, _)
+func (s *state) printValue(n parse.Node, v reflect.Value)
 
 -- text/template/parse --
 package parse
@@ -12947,6 +13325,10 @@ func (v *VariableNode) Copy() Node
 //local v
 func (v *VariableNode) String() string
 
+//local l
+//local readonly args if fmt.Sprintf(_, args...)
+func (l *lexer) errorf(format string, args ...any) stateFn
+
 -- time --
 package time
 
@@ -13072,28 +13454,28 @@ func Encode(s []rune) []uint16
 -- unicode/utf8 --
 package utf8
 
+//local readonly p
+func DecodeLastRune(p []byte) (r rune, size int)
+
+//local readonly p
+func DecodeRune(p []byte) (r rune, size int)
+
+//local readonly p
+func FullRune(p []byte) bool
+
+//local readonly p
+func RuneCount(p []byte) int
+
+//local readonly p
+func Valid(p []byte) bool
+
 // Written by drfinfer from the code.
 
 //local @ret <-> p
 func AppendRune(p []byte, r rune) []byte
 
 //local p
-func DecodeLastRune(p []byte) (r rune, size int)
-
-//local p
-func DecodeRune(p []byte) (r rune, size int)
-
-//local p
 func EncodeRune(p []byte, r rune) int
-
-//local p
-func FullRune(p []byte) bool
-
-//local p
-func RuneCount(p []byte) int
-
-//local p
-func Valid(p []byte) bool
 
 -- unique --
 package unique

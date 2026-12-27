@@ -46,6 +46,9 @@ func TestParse(t *testing.T) {
 		{"//shared @ret <-> p", true, nil, "more than two modes"},
 		{"//local global p", true, nil, "two modes for locality"},
 		{"//locl p", true, nil, "unknown mode"},
+		{"//local x if", true, nil, "no condition after if"},
+		{"//local x if y", true, nil, "must be a call or a type assertion"},
+		{"//local @ret if fmt.Println(x)", true, nil, "can't have a condition"},
 	} {
 		ds, errs := Parse(test.bare, &ast.CommentGroup{List: []*ast.Comment{{Text: test.comment}}})
 		if test.err != "" {
@@ -130,5 +133,91 @@ func TestReadFiles(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "F is declared twice") {
 		t.Errorf("got %v, want an error for F in two files", err)
+	}
+}
+
+// TestConds checks that conditions are resolved, and written as they were read.
+func TestConds(t *testing.T) {
+	const src = `
+-- fmt --
+package fmt
+
+type Stringer interface {
+	//local @recv
+	String() string
+}
+-- q --
+package q
+
+import "fmt"
+
+type S struct{ f []any; m map[string]any; p *any }
+
+type T struct{}
+
+func Print(a ...any)
+func Printf(format string, a ...any)
+func (t *T) M(x, y any)
+func (t T) V(x any)
+`
+	for _, test := range []struct {
+		cond string
+		want string // "" means the same as cond
+		err  string
+	}{
+		{"Print(x)", "", ""},
+		{"Print(a...)", "", ""},
+		{"Print(a.@elem)", "", ""},
+		{"Printf(_, x), Print(a.@elem)", "", ""},
+		{"Printf(x, _)", "", ""},
+		{"Print(1, x)", "", "1"},
+		{"(*T).M(_, _, x)", "", ""},
+		{"(*T).M(_, x, _)", "", ""},
+		{"T.V(_, x)", "", ""},
+		{"T.V(x, _)", "", ""},
+		{"t.V(x)", "T.V(_, x)", ""},
+		{"Print(s.f.@elem)", "", ""},
+		{"Print(s.m.@value, s.m.@key)", "Print(s.m.@value), Print(s.m.@key)", ""},
+		{"Print(*s.p)", "", ""},
+		{"x.(fmt.Stringer)", "", ""},
+		{"x.(error)", "", ""},
+		{"Print(x.(error))", "", ""},
+		{"(*T).M(_, x)", "", "has 3 parameters, but the condition has 2"},
+		{"Printf(_, _)", "", "isn't about a parameter"},
+		{"Nope(x)", "", "no function Nope"},
+		{"Print(z)", "", "no parameter named z"},
+	} {
+		data := src + "\n//local : x a s t if " + test.cond + "\nfunc F(x any, a []any, s *S, t T)\n"
+		files, err := ReadFiles(fstest.MapFS{"a.txtar": {Data: []byte(data)}})
+		if err != nil {
+			t.Fatalf("%s: %v", test.cond, err)
+		}
+		r := &Resolver{Files: files}
+		d, _ := r.Decl("q", "F")
+		byParam, _, errs := ResolveConds(d, "F", r.env("q", false))
+		var errText string
+		for _, err := range errs {
+			errText += err.Error() + "\n"
+		}
+		if test.err != "" {
+			if !strings.Contains(errText, test.err) {
+				t.Errorf("%s: got errors %q, want %q", test.cond, errText, test.err)
+			}
+			continue
+		}
+		// The directive is about parameters that aren't in the condition, too.
+		var got []string
+		for i, name := range []string{"x", "a", "s", "t"} {
+			if len(byParam[i]) > 0 {
+				got = append(got, FormatConds(byParam[i], name, "q", r.PackageName, r.Shape))
+			}
+		}
+		want := test.want
+		if want == "" {
+			want = test.cond
+		}
+		if g := strings.Join(got, ", "); g != want {
+			t.Errorf("%s: got %s, want %s; errors %q", test.cond, g, want, errText)
+		}
 	}
 }

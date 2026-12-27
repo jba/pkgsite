@@ -1,5 +1,7 @@
 // Package c has no directives. Its marks are in the test. // want package:"4 marks"
-package c // want `Good has no assertion x.\(Getter\) that needs an assumption`
+package c // want `Good has no assertion x.\(Getter\) that needs an assumption` `StaleCond doesn't need the assumption assume fmt.Sprint\(_\)`
+
+import "fmt"
 
 type T struct{ p *int }
 
@@ -66,3 +68,13 @@ func MissingCase(x any, p *int) {
 		use(y, p)
 	}
 }
+
+func AssumedCond(x, y any) string { return fmt.Sprint(y) }
+
+func StaleCond(p *int) {}
+
+func MissingCond(x any) string { // want `the mark on x in the assumption file needs "if fmt.Sprint\(x\)"`
+	return fmt.Sprint(x)
+}
+
+func CondInFile(x any) string { return fmt.Sprint(x) }

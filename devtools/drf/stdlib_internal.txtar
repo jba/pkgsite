@@ -427,6 +427,11 @@ func (p *parser) error(err any)
 -- go/internal/gcimporter --
 package gcimporter
 
+// Written by drfinfer from the code.
+
+//local readonly args if fmt.Sprintf(_, args...)
+func errorf(format string, args ...any)
+
 -- go/internal/srcimporter --
 package srcimporter
 
@@ -551,6 +556,11 @@ package encodemeta
 -- internal/coverage/pods --
 package pods
 
+// Written by drfinfer from the code.
+
+//local readonly a if fmt.Fprintf(_, _, a...)
+func warning(s string, a ...any)
+
 -- internal/coverage/rtcov --
 package rtcov
 
@@ -587,6 +597,12 @@ package filepathlite
 -- internal/fmtsort --
 package fmtsort
 
+// Sort copies the keys and values of the map, and only reads them.
+//
+//local @ret <-> mapValue
+//local readonly mapValue
+func Sort(mapValue reflect.Value) SortedMap
+
 -- internal/fuzz --
 package fuzz
 
@@ -601,6 +617,22 @@ func (wc *workerClient) callLocked(ctx context.Context, c call, resp any) (err e
 
 //assume
 func (ws *workerServer) serve(ctx context.Context) error
+
+// Written by drfinfer from the code.
+
+//local readonly vals if fmt.Sprintf(_, vals.@elem)
+func marshalCorpusFile(vals ...any) []byte
+
+//local mem
+//local readonly vals if marshalCorpusFile(vals...)
+func writeToMem(vals []any, mem *sharedMem)
+
+//local c
+//local readonly args if fmt.Fprintf(_, _, args...)
+func (c *coordinator) debugLogf(format string, args ...any)
+
+//local vals if fmt.Sprintf(_, vals.@elem)
+func (m *mutator) mutate(vals []any, maxBytes int)
 
 -- internal/gate --
 package gate
@@ -912,6 +944,17 @@ package gen
 
 // Written by drfinfer from the code.
 
+//local readonly args if fmt.Sprintf(_, args...)
+func fatalf(f string, args ...any)
+
+//local : f locs
+//local readonly fn if fmt.Fprintf(_, _, fn.ops.@elem.args.@elem.c)
+func (fn *Func) emit(f *File, locs map[*op]loc)
+
+//local w
+//local readonly fn if (*op).write(fn.ops.@elem, _)
+func (fn *Func) write(w io.Writer)
+
 type loc interface {
 	//local @recv
 	LocString() string
@@ -920,6 +963,10 @@ type loc interface {
 	//local @recv
 	Reg() (locReg, bool)
 }
+
+//local w
+//local readonly o if fmt.Fprintf(_, _, o.c)
+func (o *op) write(w io.Writer)
 
 -- internal/runtime/gc/scan --
 package scan
@@ -1124,6 +1171,16 @@ func _cgo_runtime_cgocall(unsafe.Pointer, uintptr) int32
 -- internal/trace --
 package trace
 
+// Written by drfinfer from the code.
+
+//local d
+//assume fmt.Sprintf(_, _)
+func (d *dataTable[EI, E]) insert(id EI, data E) error
+
+//local @ret <-> d
+//assume fmt.Sprintf(_, _)
+func (d *dataTable[EI, E]) mustGet(id EI) E
+
 -- internal/trace/internal/testgen --
 package testgen
 
@@ -1196,6 +1253,24 @@ package buffer
 -- math/big/internal/asmgen --
 package asmgen
 
+// Written by drfinfer from the code.
+
+//local a
+//local readonly args if fmt.Sprintf(_, args...)
+func (a *Asm) Comment(format string, args ...any)
+
+//local a
+//local readonly args if (*Asm).Comment(_, _, args...)
+func (a *Asm) EOL(format string, args ...any)
+
+//local a
+//local readonly args if fmt.Sprintf(_, args...)
+func (a *Asm) Fatalf(format string, args ...any)
+
+//local a
+//local readonly args if fmt.Sprintf(_, args...)
+func (a *Asm) Printf(format string, args ...any)
+
 -- net/http/internal --
 package internal
 
@@ -1228,14 +1303,26 @@ func (cw chunkWriter) Write(p []byte) (n int, err error)
 
 // Written by drfinfer from the code.
 
+//local cc
+//local readonly args if (*Transport).logf(_, _, args...)
+func (cc *ClientConn) logf(format string, args ...any)
+
+//local cc
+//local readonly args if (*Transport).vlogf(_, _, args...)
+func (cc *ClientConn) vlogf(format string, args ...any)
+
 type Frame interface {
 	//local @recv
 	Header() FrameHeader
 }
 
 //local wr
+//assume fmt.Sprintf(_, _)
 //assume wr.write.(fmt.Stringer)
 func (wr FrameWriteRequest) String() string
+
+//local wr if fmt.Sprintf(_, wr.write)
+func (wr *FrameWriteRequest) replyToWriter(err error)
 
 type Handler interface {
 	//local @arg0
@@ -1271,8 +1358,16 @@ type ServerConfig interface {
 	IdleTimeout() time.Duration
 }
 
+//local t
+//local readonly args if log.Printf(_, args...)
+func (t *Transport) logf(format string, args ...any)
+
 //assume c.(connectionStater)
 func (t *Transport) newClientConn(c net.Conn, singleUse bool, internalStateHook func()) (*ClientConn, error)
+
+//local t
+//local readonly args if (*Transport).logf(_, _, args...)
+func (t *Transport) vlogf(format string, args ...any)
 
 type TransportConfig interface {
 	//local @recv
@@ -1317,6 +1412,26 @@ type pipeBuffer interface {
 	//local @recv
 	Len() int
 }
+
+//local sc
+//local readonly args if (*serverConn).vlogf(_, _, args...), (*serverConn).logf(_, _, args...)
+func (sc *serverConn) condlogf(err error, format string, args ...any)
+
+//local sc
+//local readonly args if (*log.Logger).Printf(_, _, args...), log.Printf(_, args...)
+func (sc *serverConn) logf(format string, args ...any)
+
+//local : sc handler
+//assume (*serverConn).logf(_, _, _)
+func (sc *serverConn) runHandler(rw *responseWriter, req *ServerRequest, handler func(*ResponseWriter, *ServerRequest))
+
+//local sc
+//local readonly args if (*serverConn).logf(_, _, args...)
+func (sc *serverConn) vlogf(format string, args ...any)
+
+//local res
+//assume (*FrameWriteRequest).replyToWriter(_, _)
+func (sc *serverConn) wroteFrame(res frameWriteResult)
 
 type streamEnder interface {
 	//local @recv
@@ -1467,6 +1582,10 @@ func checkForTimeoutError(t *testing.T, err error)
 package quic
 
 // Written by drfinfer from the code.
+
+//local payload
+//assume fmt.Printf(_, _)
+func logFrames(prefix string, payload []byte)
 
 type debugFrame interface {
 	//local @recv

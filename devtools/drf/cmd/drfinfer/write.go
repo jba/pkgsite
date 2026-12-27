@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/pkgsite/devtools/drf/locality"
 	"golang.org/x/pkgsite/devtools/drf/marks"
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/txtar"
@@ -42,11 +43,15 @@ func (l *library) format(name string) []byte {
 	}
 	ar := &txtar.Archive{Comment: old.Comment}
 	add := func(path, pkgName string, p *packages.Package) {
-		s := &section{l: l, pkg: p, path: path, listed: map[string]bool{}}
+		s := &section{l: l, pkg: p, path: path, listed: map[string]bool{}, imports: map[string]bool{}}
 		s.hand(sections[path])
 		delete(sections, path)
 		s.generate()
-		text := "package " + pkgName + "\n\n" + strings.Join(s.blocks, "\n\n") + "\n"
+		var imports string
+		for _, p := range slices.Sorted(maps.Keys(s.imports)) {
+			imports += fmt.Sprintf("import %q\n\n", p)
+		}
+		text := "package " + pkgName + "\n\n" + imports + strings.Join(s.blocks, "\n\n") + "\n"
 		// We can't format this, because gofmt would put a space before directives that
 		// don't have a colon.
 		if _, err := parser.ParseFile(token.NewFileSet(), path, text, 0); err != nil {
@@ -75,6 +80,8 @@ type section struct {
 	path   string
 	blocks []string
 	listed map[string]bool // the keys of the functions in blocks
+	// imports holds the packages whose names could stand for others.
+	imports map[string]bool
 }
 
 // hand adds the part that people write, with the marks for locality worked out again.
@@ -265,6 +272,11 @@ func (s *section) doc(g *ast.CommentGroup, fn *types.Func, indent string) (text 
 		if m, _ := marks.ResolveFunc(fn.Signature(), ds); m != nil {
 			have = m
 		}
+		if file := s.l.src.file(fn); file != nil {
+			for i := range have.Params {
+				have.Params[i].If = file.Params[i].If // keep keeps every condition
+			}
+		}
 	}
 	lines := prose
 	dirs := append(s.directives(fn, have), kept...)
@@ -286,8 +298,11 @@ func joinLines(lines []string, indent string) string {
 // keep returns the part of a directive that drfinfer doesn't work out.
 func (s *section) keep(d marks.Directive, fn *types.Func) string {
 	plain := func(name string) bool { return !strings.ContainsAny(name, ".*") }
-	if d.Asserted != "" {
+	if d.Asserted != "" || d.Assume && len(d.Conds) > 0 {
 		return ""
+	}
+	if len(d.Conds) > 0 {
+		return "//" + d.Text
 	}
 	if d.Assume {
 		return "//" + d.Text
@@ -339,7 +354,7 @@ func list(mode string, names []string) string {
 func (s *section) directives(fn *types.Func, have *marks.Func) []string {
 	m := cmp.Or(s.l.inf.Marks[fn], new(marks.Func))
 	names := paramNames(fn)
-	var local, assume, from []string
+	var local, assume, from, cond []string
 	vars := params(fn)
 	for i, p := range m.Params {
 		if !p.Local || !s.l.c.Refers(vars[i].Type()) && !p.Assumed {
@@ -358,11 +373,23 @@ func (s *section) directives(fn *types.Func, have *marks.Func) []string {
 			}
 		}
 		switch {
-		case said:
+		case said || len(p.If) > 0:
 		case s.l.bodyless[fn]:
 			assume = append(assume, names[i])
 		default:
 			local = append(local, names[i])
+		}
+	}
+	for i, p := range m.Params {
+		missing := slices.DeleteFunc(slices.Clone(p.If), func(c marks.Cond) bool {
+			return slices.ContainsFunc(have.Params[i].If, func(h marks.Cond) bool { return h.ID() == c.ID() })
+		})
+		if p.Local && len(missing) > 0 {
+			mode := "local"
+			if locality.SaysReadOnly(m, i) {
+				mode = "local readonly"
+			}
+			cond = append(cond, "//"+mode+" "+names[i]+" if "+s.format(missing, names[i]))
 		}
 	}
 	var lines []string
@@ -372,11 +399,33 @@ func (s *section) directives(fn *types.Func, have *marks.Func) []string {
 	if len(local) > 0 {
 		lines = append(lines, list("local", local))
 	}
+	lines = append(lines, cond...)
 	lines = append(lines, from...)
+	seen := map[string]bool{}
+	needs := s.l.inf.NeedsAssume(fn)
+	for _, i := range slices.Sorted(maps.Keys(needs)) {
+		for _, c := range needs[i] {
+			if line := "//assume " + s.format([]marks.Cond{c}, names[i]); !seen[line] {
+				seen[line] = true
+				lines = append(lines, line)
+			}
+		}
+	}
 	for _, text := range s.l.asserts[fn] {
 		lines = append(lines, "//assume "+text)
 	}
 	return lines
+}
+
+// format returns the text of conditions on a parameter.
+func (s *section) format(cs []marks.Cond, param string) string {
+	imp := func(path string) string {
+		if !s.l.src.names.Clear(s.path, path) {
+			s.imports[path] = true
+		}
+		return s.l.byPath[path].Name()
+	}
+	return marks.FormatConds(cs, param, s.path, imp, s.l.src.Shape)
 }
 
 // paramNames returns names for the receiver and parameters in directives.
@@ -468,7 +517,11 @@ func (s *section) isHand(name string) bool {
 // marks of the rest when it checks the package. But it can't do that without a body, and
 // it needs the assumptions about type assertions.
 func (s *section) wanted(fn *types.Func) bool {
-	if s.l.bodyless[fn] || len(s.l.asserts[fn]) > 0 {
+	if s.l.bodyless[fn] || len(s.l.asserts[fn]) > 0 || len(s.l.inf.NeedsAssume(fn)) > 0 {
+		return true
+	}
+	// Other marks can name a function that has conditions.
+	if m := s.l.inf.Marks[fn]; m != nil && slices.ContainsFunc(m.Params, func(p marks.Param) bool { return p.Local && len(p.If) > 0 }) {
 		return true
 	}
 	if internal(s.path) || !fn.Exported() {

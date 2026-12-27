@@ -33,6 +33,8 @@ type Checker struct {
 	// pending reports whether the marks of an interface's method aren't known yet. It is
 	// set only while Infer works.
 	pending func(*types.Func) bool
+	// trustUsed is called for each condition in an assume that is needed. It can be nil.
+	trustUsed func(*types.Func, marks.Cond)
 }
 
 // NewChecker returns a Checker that gets marks from src.
@@ -44,7 +46,8 @@ func NewChecker(src Source) *Checker {
 	}
 }
 
-func (c *Checker) analyze(scope *ssa.Function, src source, allowed []bool) *flow {
+// analyze follows a local value in scope. If it is a parameter, m holds its marks.
+func (c *Checker) analyze(scope *ssa.Function, src source, allowed []bool, m *marks.Param) *flow {
 	a := &flow{
 		c:       c,
 		scope:   scope,
@@ -56,8 +59,23 @@ func (c *Checker) analyze(scope *ssa.Function, src source, allowed []bool) *flow
 		sites:   map[any]int{},
 		pt:      map[ssa.Value]*objset{},
 		tuples:  map[ssa.Value][]objset{},
+
+		usedTrust: map[int]bool{},
+	}
+	if p := src.param; p != nil && m != nil {
+		a.conds, a.trusted = m.If, m.Trusted
+		if fn := c.declared(scope); fn != nil {
+			// A call of the function itself needs nothing more.
+			self := marks.Cond{Pkg: marks.PkgPath(fn), Key: marks.FuncKey(fn), Param: slices.Index(scope.Params, p)}
+			a.conds = append(slices.Clone(a.conds), self)
+		}
 	}
 	a.run()
+	if c.trustUsed != nil {
+		for i := range a.usedTrust {
+			c.trustUsed(c.declared(scope), a.trusted[i])
+		}
+	}
 	return a
 }
 
@@ -264,8 +282,10 @@ func (c *Checker) resultMarks(call *ssa.Call, i int) *marks.Func {
 	return m.Results[i].Func
 }
 
-// invokeMarks returns the marks of the interface method that call invokes.
-func (c *Checker) invokeMarks(call *ssa.CallCommon) *marks.Func {
+// invokeMarks returns the marks of the interface method that call invokes. If the value was
+// asserted to the interface, then met says whether a condition covers the assertion. It can
+// be nil.
+func (c *Checker) invokeMarks(call *ssa.CallCommon, met func(*ssa.TypeAssert) bool) *marks.Func {
 	m := c.src.Func(call.Method.Origin())
 	if m == nil {
 		return nil
@@ -282,6 +302,9 @@ func (c *Checker) invokeMarks(call *ssa.CallCommon) *marks.Func {
 				return m
 			}
 		}
+	}
+	if met != nil && met(ta) {
+		return m
 	}
 	if c.AssumeAt != nil && len(c.AssumeAt(ta.Pos())) > 0 || c.TrustAsserts {
 		if c.Assumed != nil {
@@ -346,7 +369,7 @@ func (c *Checker) uses(scope *ssa.Function) []use {
 			var m *marks.Func
 			var name string
 			if com.IsInvoke() {
-				m = c.invokeMarks(com)
+				m = c.invokeMarks(com, nil)
 				name = com.Method.Name()
 			} else if f := com.StaticCallee(); f != nil && f.Parent() == nil {
 				if fn := c.declared(f); fn != nil {
@@ -401,15 +424,26 @@ func allowedResults(m *marks.Func, param int) []bool {
 
 // CheckParam checks that parameter i of f doesn't escape, except as m allows.
 func (c *Checker) CheckParam(f *ssa.Function, i int, m *marks.Func) []Failure {
-	p := f.Params[i]
-	if isUintptr(p.Type()) {
-		return c.analyze(f, source{param: p}, nil).failures
+	if a := c.checkParam(f, i, m); a != nil {
+		return a.failures
 	}
-	explicit := m != nil && m.Params[i].Explicit
-	if k := c.kind(p.Type()); k == pure || k == global && !explicit {
+	return nil
+}
+
+// checkParam returns the analysis for CheckParam, or nil if there is nothing to check.
+func (c *Checker) checkParam(f *ssa.Function, i int, m *marks.Func) *flow {
+	p := f.Params[i]
+	var pm *marks.Param
+	if m != nil {
+		pm = &m.Params[i]
+	}
+	if isUintptr(p.Type()) {
+		return c.analyze(f, source{param: p}, nil, pm)
+	}
+	if k := c.kind(p.Type()); k == pure || k == global && (pm == nil || !pm.Explicit) {
 		return nil
 	}
-	return c.analyze(f, source{param: p}, allowedResults(m, i)).failures
+	return c.analyze(f, source{param: p}, allowedResults(m, i), pm)
 }
 
 // checkBody checks everything in f except its marked parameters: the results of calls that
@@ -431,7 +465,7 @@ func (c *Checker) checkBody(f *ssa.Function, m *marks.Func, done map[*ssa.Functi
 			}
 			var cm *marks.Func
 			if call.Call.IsInvoke() {
-				cm = c.invokeMarks(&call.Call)
+				cm = c.invokeMarks(&call.Call, nil)
 			} else if sc := call.Call.StaticCallee(); sc != nil && sc.Parent() == nil {
 				if fn := c.declared(sc); fn != nil {
 					cm = c.src.Func(fn)
@@ -445,7 +479,7 @@ func (c *Checker) checkBody(f *ssa.Function, m *marks.Func, done map[*ssa.Functi
 			for j, r := range cm.Results {
 				k := c.kind(call.Call.Signature().Results().At(j).Type())
 				if r.Local && (k == reference || k == global && r.Explicit) {
-					for _, fl := range c.analyze(f, source{call: call, result: j}, allowedResults(m, -1)).failures {
+					for _, fl := range c.analyze(f, source{call: call, result: j}, allowedResults(m, -1), nil).failures {
 						fl.Full = true
 						fl.Msg = "the local result of a call is " + fl.Msg
 						fails = append(fails, fl)
@@ -545,6 +579,8 @@ type mismatch struct {
 	// param is the index of a parameter that isn't local, or that a result refers to. It is
 	// -1 if there is none.
 	param int
+	// cond means that the parameter is local, but only on a condition.
+	cond bool
 	// result is the index of a result that refers to a parameter or is local, or -1.
 	result int
 }
@@ -592,14 +628,17 @@ func (c *Checker) mismatches(have, want *marks.Func, sig *types.Signature) []mis
 	for i, t := range ptypes {
 		h, w := paramOf(have, i), paramOf(want, i)
 		if w.Local && !h.Local && c.kind(t) == reference {
-			r = append(r, mismatch{name(i) + " isn't local", i, -1})
+			r = append(r, mismatch{msg: name(i) + " isn't local", param: i, result: -1})
+		}
+		if w.Local && h.Local && !c.condsCover(w.If, h.If) && c.kind(t) == reference {
+			r = append(r, mismatch{msg: name(i) + " is local only on a condition", param: i, result: -1, cond: true})
 		}
 		// If the function expects more of a callback than its caller promises, that is
 		// an error.
 		if !h.Func.Empty() {
 			if fs, ok := t.Underlying().(*types.Signature); ok {
 				if len(c.mismatches(w.Func, h.Func, fs)) > 0 {
-					r = append(r, mismatch{name(i) + " needs a function with more marks", i, -1})
+					r = append(r, mismatch{msg: name(i) + " needs a function with more marks", param: i, result: -1})
 				}
 			}
 		}
@@ -613,11 +652,11 @@ func (c *Checker) mismatches(have, want *marks.Func, sig *types.Signature) []mis
 			continue
 		}
 		if h.Local {
-			r = append(r, mismatch{fmt.Sprintf("its result %d is local", j), -1, j})
+			r = append(r, mismatch{msg: fmt.Sprintf("its result %d is local", j), param: -1, result: j})
 		}
 		for _, p := range h.From {
 			if paramOf(want, p).Local && !slices.Contains(w.From, p) {
-				r = append(r, mismatch{fmt.Sprintf("its result %d is local if %s is", j, name(p)), p, j})
+				r = append(r, mismatch{msg: fmt.Sprintf("its result %d is local if %s is", j, name(p)), param: p, result: j})
 			}
 		}
 	}
@@ -657,6 +696,7 @@ type Conversion struct {
 	Method *types.Func // the method of the interface
 	Have   *types.Func // the method of the type
 	Msg    string
+	cond   bool // the receiver is local, but only on a condition
 }
 
 // CheckConversions checks the conversions to interface types in f (L9.1).
@@ -712,7 +752,7 @@ func (c *Checker) implements(pos token.Pos, t, iface types.Type, recv bool) []Co
 		}
 		for _, mm := range c.mismatches(c.src.Func(fn), want, fn.Signature()) {
 			if (mm.param == 0) == recv {
-				r = append(r, Conversion{pos, t, m.Origin(), fn, mm.msg})
+				r = append(r, Conversion{pos, t, m.Origin(), fn, mm.msg, mm.cond})
 				break
 			}
 		}

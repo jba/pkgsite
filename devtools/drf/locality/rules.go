@@ -5,6 +5,7 @@
 package locality
 
 import (
+	"cmp"
 	"fmt"
 	"go/constant"
 	"go/token"
@@ -178,6 +179,9 @@ func (a *flow) instr(instr ssa.Instruction) {
 			// that keep the value local, as in arg.(error).Error().
 			a.sink(s, Failure{Pos: position(i), Result: -1, Msg: fmt.Sprintf("converted to %s, which is global", typeString(i.AssertedType))})
 		}
+		if a.final && a.tainted(s) && a.met(i) && a.mayChange(i) && slices.ContainsFunc(a.parts(i.X), func(p part) bool { return len(p.path) > 0 }) {
+			a.fail(Failure{Pos: position(i), Result: -1, Msg: fmt.Sprintf("converted to %s, but it might have changed since the condition on it was checked", typeString(i.AssertedType))})
+		}
 		if i.CommaOk {
 			a.setTuple(i, 0, s)
 		} else {
@@ -269,6 +273,11 @@ func (a *flow) checkRecv(v, x ssa.Value) {
 	}
 	pos := position(v.(ssa.Instruction))
 	for _, conv := range a.c.implements(pos, x.Type(), v.Type(), true) {
+		if conv.cond {
+			a.failConds(v.(ssa.Instruction), Failure{Callee: conv.Have, Msg: "converted to " + typeString(v.Type())},
+				marks.Cond{Pkg: marks.PkgPath(conv.Have), Key: marks.FuncKey(conv.Have)}, x)
+			continue
+		}
 		a.fail(Failure{Pos: pos, Result: -1, Callee: conv.Have, Param: 0, Msg: fmt.Sprintf(
 			"converted to %s, but %s doesn't keep the marks of the interface's method: %s", typeString(v.Type()), conv.Have.FullName(), conv.Msg)})
 	}
@@ -361,6 +370,8 @@ type callee struct {
 	recv  objset        // for a method value, the receiver
 	bound bool          // recv is set, and marks have a receiver that the arguments don't
 
+	recvVal ssa.Value // the value for recv
+
 	// For fmt.Errorf, keepsOnly is set if we know that it keeps only the values in kept.
 	kept      []ssa.Value
 	keepsOnly bool
@@ -383,7 +394,7 @@ func (a *flow) call(instr ssa.CallInstruction, c *ssa.CallCommon) {
 
 func (a *flow) callees(c *ssa.CallCommon) []callee {
 	if c.IsInvoke() {
-		return []callee{{fn: c.Method, marks: a.c.invokeMarks(c)}}
+		return []callee{{fn: c.Method, marks: a.c.invokeMarks(c, a.met)}}
 	}
 	var r []callee
 	unknown := false
@@ -422,7 +433,8 @@ func (a *flow) callees(c *ssa.CallCommon) []callee {
 		if obj.closure != nil {
 			// A method value.
 			e.bound = true
-			e.recv = a.value(obj.closure.Bindings[0])
+			e.recvVal = obj.closure.Bindings[0]
+			e.recv = a.value(e.recvVal)
 		}
 		r = append(r, e)
 	}
@@ -517,7 +529,9 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 
 	var sets []objset
 	var fixed []bool // whether the function can't store anything in the argument
+	vals := args
 	if f.bound {
+		vals = slices.Concat([]ssa.Value{f.recvVal}, args)
 		sets = append(sets, f.recv)
 		fixed = append(fixed, false)
 	}
@@ -540,10 +554,16 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 		if f.keepsOnly && i == 1 {
 			// Errorf reads all of its arguments, but keeps only some.
 			a.lend(s)
-			s = nil
+			var kept objset
 			for _, v := range f.kept {
-				s.union(a.value(v))
+				kept.union(a.value(v))
 			}
+			if a.final && a.tainted(s) && !a.tainted(kept) {
+				// It prints them all.
+				a.failConds(instr, Failure{Callee: f.fn, Param: i, Msg: "passed to fmt.Errorf"},
+					marks.Cond{Pkg: "fmt", Key: "Sprintf", Param: 1}, vals[i])
+			}
+			s = kept
 			if s.empty() {
 				continue
 			}
@@ -551,6 +571,10 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 		if param(i).Local {
 			if !fixed[i] {
 				a.lend(s)
+			}
+			if len(param(i).If) > 0 && f.fn != nil && a.final && a.tainted(s) {
+				a.failConds(instr, Failure{Callee: f.fn, Param: i, Msg: "passed to " + calleeName(f.fn)},
+					marks.Cond{Pkg: marks.PkgPath(f.fn), Key: marks.FuncKey(f.fn), Param: i}, vals[i])
 			}
 			lentArgs.union(a.reach(s))
 			continue
@@ -685,19 +709,19 @@ func fieldName(t types.Type, i int) string {
 	return "?"
 }
 
+func calleeName(f *types.Func) string {
+	name := cmp.Or(marks.FuncKey(f), f.Name())
+	if f.Pkg() != nil {
+		name = f.Pkg().Name() + "." + name
+	}
+	return name
+}
+
 func describeCallee(f callee, i int) string {
 	if f.fn == nil {
 		return "a function whose parameter isn't marked local"
 	}
-	name := f.fn.Name()
-	if p := f.fn.Pkg(); p != nil {
-		name = p.Name() + "." + name
-	}
-	if key := marks.FuncKey(f.fn); key != "" && f.fn.Pkg() != nil {
-		name = f.fn.Pkg().Name() + "." + key
-	} else if key != "" {
-		name = key
-	}
+	name := calleeName(f.fn)
 	if f.fn.Signature().Recv() != nil {
 		if i == 0 {
 			return name + ", whose receiver isn't local"

@@ -15,7 +15,7 @@ import (
 )
 
 func TestDirectives(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), Analyzer, "a")
+	analysistest.Run(t, analysistest.TestData(), Analyzer, "a", "d")
 }
 
 // TestAssumptionFile checks a package whose marks are in assumption files, one of them
@@ -35,6 +35,20 @@ func Bad(p *int)
 
 //assume local p
 func Assumed(p *int)
+
+//assume fmt.Sprint(_, x)
+//local y
+func AssumedCond(x, y any) string
+
+//assume fmt.Sprint(_)
+//local p
+func StaleCond(p *int)
+
+//local x
+func MissingCond(x any) string
+
+//local x if fmt.Sprint(x)
+func CondInFile(x any) string
 
 //local @ret <-> p
 //local q

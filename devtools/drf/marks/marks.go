@@ -47,6 +47,12 @@ type Param struct {
 	// no directive for that. The checker works it out, and uses it only within a package.
 	Into []int `json:"-"`
 	Func *Func // for a parameter of function type, the marks of its parameters and results
+	// If holds the conditions on Local (T21). All of them must hold.
+	If []Cond `json:",omitempty"`
+	// Trusted holds conditions that an assume directive says are met.
+	Trusted []Cond `json:"-"`
+	// ReadOnly means that the parameter is marked readonly or immutable. That isn't checked.
+	ReadOnly bool
 }
 
 // A Result holds the marks of a result.
@@ -78,6 +84,8 @@ func (f *Func) Clone() *Func {
 	for i := range g.Params {
 		g.Params[i].Func = g.Params[i].Func.Clone()
 		g.Params[i].Into = slices.Clone(g.Params[i].Into)
+		g.Params[i].If = slices.Clone(g.Params[i].If)
+		g.Params[i].Trusted = slices.Clone(g.Params[i].Trusted)
 	}
 	for i := range g.Results {
 		g.Results[i].Func = g.Results[i].Func.Clone()
@@ -132,6 +140,9 @@ type Directive struct {
 	// [types.ExprString]. It says that the methods of the dynamic type of x keep the marks
 	// of the interface T.
 	Asserted string
+	// Conds holds the conditions after "if", or the one in an assume directive that has
+	// a function call.
+	Conds []ast.Expr
 }
 
 // axes maps each mode to its axis.
@@ -229,11 +240,30 @@ func parseDirective(text string) (d Directive, err error) {
 				return d, nil
 			}
 		}
+		if strings.Contains(rest, "(") {
+			d.Conds, err = parseConds(rest)
+			return d, err
+		}
 		text = rest
 	case "default":
 		text = rest
 	}
+	if strings.HasSuffix(strings.TrimSpace(text), " if") {
+		return d, fmt.Errorf("no condition after if")
+	}
+	text, conds, ok := strings.Cut(text, " if ")
+	if ok {
+		if d.Assume || verb == "default" {
+			return d, fmt.Errorf("%s can't have a condition", verb)
+		}
+		if d.Conds, err = parseConds(conds); err != nil {
+			return d, err
+		}
+	}
 	if a, b, ok := strings.Cut(text, "<->"); ok {
+		if len(d.Conds) > 0 {
+			return d, fmt.Errorf("<-> can't have a condition")
+		}
 		fs := strings.Fields(a)
 		y := strings.TrimSpace(b)
 		if len(fs) != 2 || y == "" || strings.Contains(y, " ") {
@@ -275,6 +305,12 @@ func parseDirective(text string) (d Directive, err error) {
 		seen[axis] = true
 	}
 	d.Modes = fields
+	if len(d.Conds) > 0 && (!d.local() || len(d.Names) == 0) {
+		return d, fmt.Errorf("a condition needs the mode local")
+	}
+	if len(d.Conds) > 0 && slices.ContainsFunc(d.Names, func(n string) bool { return strings.HasPrefix(n, "@ret") }) {
+		return d, fmt.Errorf("a result can't have a condition")
+	}
 	return d, nil
 }
 
@@ -345,12 +381,20 @@ func ResolveFunc(sig *types.Signature, ds []Directive) (*Func, []error) {
 				if d.has("local") {
 					r.param.Explicit = true
 				}
+				if d.has("readonly") || d.has("immutable") {
+					r.param.ReadOnly = true
+				}
+				if len(d.Conds) > 0 && r.owner != f {
+					bad("only a parameter of the function can have a condition")
+				}
 				if d.has("global") {
 					r.param.Global = true
 				}
 				if d.Assume && (d.local() || len(d.Modes) == 0) {
 					r.param.Assumed = true
 				}
+			case r.result != nil && len(d.Conds) > 0:
+				bad("a result can't have a condition")
 			case r.result != nil:
 				if d.local() {
 					r.result.Local = true

@@ -31,7 +31,16 @@ import (
 // same assertion twice, one directive covers both.
 
 // Trusted returns the type assertions in f, a declared function, that need an assumption.
+// A condition can make an assumption unnecessary.
 func (c *Checker) Trusted(f *ssa.Function) []*ssa.TypeAssert {
+	var m *marks.Func
+	if fn := c.declared(f); fn != nil {
+		m = c.src.Func(fn)
+	}
+	return slices.DeleteFunc(c.trusted(f), func(ta *ssa.TypeAssert) bool { return c.metInFunc(f, m, ta) })
+}
+
+func (c *Checker) trusted(f *ssa.Function) []*ssa.TypeAssert {
 	var r []*ssa.TypeAssert
 	for _, b := range f.Blocks {
 		for _, instr := range b.Instrs {
@@ -41,7 +50,7 @@ func (c *Checker) Trusted(f *ssa.Function) []*ssa.TypeAssert {
 		}
 	}
 	for _, g := range f.AnonFuncs {
-		r = append(r, c.Trusted(g)...)
+		r = append(r, c.trusted(g)...)
 	}
 	return r
 }
@@ -96,7 +105,7 @@ func passedOn(ta *ssa.TypeAssert) bool {
 // keep their receiver local, and whose results can't refer to it.
 func (c *Checker) onlyCalled(ta *ssa.TypeAssert) bool {
 	return !otherUse(ta, func(call *ssa.CallCommon) bool {
-		m := c.invokeMarks(call)
+		m := c.invokeMarks(call, nil)
 		return m != nil && m.Params[0].Local &&
 			!slices.ContainsFunc(m.Results, func(r marks.Result) bool { return r.Local || slices.Contains(r.From, 0) })
 	})

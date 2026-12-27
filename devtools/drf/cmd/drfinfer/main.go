@@ -109,6 +109,7 @@ type library struct {
 	// functions whose body is in another package.
 	impls map[*types.Func][]*types.Func
 	// bodyless holds the functions without a body.
+	byPath   map[string]*types.Package
 	bodyless map[*types.Func]bool
 	// asserts holds the type assertions that the checker trusts, by function.
 	asserts map[*types.Func][]string
@@ -127,11 +128,16 @@ func load(files *marks.Files) (*library, error) {
 		src:      newFileSource(files),
 		impls:    map[*types.Func][]*types.Func{},
 		bodyless: map[*types.Func]bool{},
+		byPath:   map[string]*types.Package{},
 	}
 	l.prog, _ = ssautil.AllPackages(pkgs, 0)
 	l.prog.Build()
 	packages.Visit(pkgs, nil, func(p *packages.Package) { l.pkgs = append(l.pkgs, p) })
 	slices.SortFunc(l.pkgs, func(a, b *packages.Package) int { return cmp.Compare(a.PkgPath, b.PkgPath) })
+	l.src.names.Package = func(path string) *types.Package { return l.byPath[path] }
+	for _, p := range l.pkgs {
+		l.byPath[p.PkgPath] = p.Types
+	}
 	for _, p := range l.pkgs {
 		for _, f := range p.Syntax {
 			for _, d := range f.Decls {
@@ -158,6 +164,13 @@ func (l *library) infer() {
 	l.c.TrustAsserts = true
 	l.addBodyless()
 	l.addInterfaces()
+	implements := map[*types.Func]bool{}
+	for _, fs := range l.impls {
+		for _, f := range fs {
+			implements[f] = true
+		}
+	}
+	l.inf.Unconditional = func(f *types.Func) bool { return implements[f] }
 	l.inf.Infer(l.c, l.fns, l.impls)
 	l.findAsserts()
 }
@@ -309,32 +322,41 @@ func params(f *types.Func) []*types.Var {
 // A fileSource is a Source for the marks in the assumption files.
 type fileSource struct {
 	files  *marks.Files
+	names  *marks.Resolver
 	funcs  map[*types.Func]*marks.Func
 	types  map[*types.TypeName]*marks.Type
 	fields map[string]bool
 }
 
 func newFileSource(files *marks.Files) *fileSource {
-	return &fileSource{files, map[*types.Func]*marks.Func{}, map[*types.TypeName]*marks.Type{}, map[string]bool{}}
+	return &fileSource{files, &marks.Resolver{Files: files}, map[*types.Func]*marks.Func{}, map[*types.TypeName]*marks.Type{}, map[string]bool{}}
 }
 
 // Func implements [locality.Source]. It returns nil, because every mark for locality is
 // worked out again.
 func (s *fileSource) Func(f *types.Func) *marks.Func { return nil }
 
+// Lookup implements [locality.Source].
+func (s *fileSource) Lookup(pkg, key string, sig *types.Signature) *marks.Func { return nil }
+
+// Conds implements [locality.Source].
+func (s *fileSource) Conds(pkg, key string, param int) []marks.Cond { return nil }
+
+// Shape implements [locality.Source].
+func (s *fileSource) Shape(pkg, key string) (marks.Shape, bool) { return s.names.Shape(pkg, key) }
+
 // file returns the marks that f has in the files.
 func (s *fileSource) file(f *types.Func) *marks.Func {
 	if m, ok := s.funcs[f]; ok {
 		return m
 	}
-	var m *marks.Func
-	if p := s.files.Pkgs[marks.PkgPath(f)]; p != nil {
-		if d := p.Funcs[marks.FuncKey(f)]; d != nil {
-			var errs []error
-			m, errs = marks.ResolveFunc(f.Signature(), d.Directives)
-			for _, e := range errs {
-				log.Printf("%s: %v", f.FullName(), e)
-			}
+	m, errs := s.names.Func(marks.PkgPath(f), marks.FuncKey(f), f.Signature())
+	for _, e := range errs {
+		log.Printf("%s: %v", f.FullName(), e)
+	}
+	if m != nil {
+		for i := range m.Params {
+			m.Params[i].Trusted = nil // drfinfer finds out which it needs
 		}
 	}
 	s.funcs[f] = m

@@ -5,8 +5,11 @@
 package locality
 
 import (
+	"cmp"
 	"go/types"
+	"maps"
 	"slices"
+	"strings"
 
 	"golang.org/x/pkgsite/devtools/drf/marks"
 	"golang.org/x/tools/go/ssa"
@@ -22,6 +25,14 @@ type Inferred struct {
 	// Seed gives marks that Infer keeps: those with an assume, those on results, and those
 	// on the parameters of a parameter. It can be nil.
 	Seed func(*types.Func) *marks.Func
+	// Unconditional reports whether the marks of f can't have conditions, because it
+	// implements a method of an interface. It can be nil. Assumes gets the conditions that
+	// need an assume in such a function, and others that a mark can't express; see NeedsAssume.
+	Unconditional func(f *types.Func) bool
+	Assumes       map[*types.Func][]marks.Cond
+	byKey         map[string]*types.Func
+	// hidden says which parameters are readonly, but have a mark that doesn't say so.
+	hidden map[*types.Func][]bool
 	// used is called for each function whose marks are looked up.
 	used func(*types.Func)
 	// current is the function that Infer is looking at.
@@ -34,6 +45,9 @@ func NewInferred(base Source) *Inferred {
 		Base:  base,
 		Marks: map[*types.Func]*marks.Func{},
 		Why:   map[*types.Func]map[int]Failure{},
+
+		Assumes: map[*types.Func][]marks.Cond{},
+		byKey:   map[string]*types.Func{},
 	}
 }
 
@@ -43,17 +57,45 @@ func (n *Inferred) Func(f *types.Func) *marks.Func {
 		if n.used != nil {
 			n.used(f)
 		}
-		if n.current != nil && n.current.Pkg() != f.Pkg() && slices.ContainsFunc(m.Params, func(p marks.Param) bool { return len(p.Into) > 0 }) {
-			// Other packages don't know about Into.
-			m = m.Clone()
-			for i := range m.Params {
-				m.Params[i].Into = nil
+		if n.current != nil && n.current.Pkg() != f.Pkg() {
+			hidden := n.hidden[f]
+			if slices.ContainsFunc(m.Params, func(p marks.Param) bool { return len(p.Into) > 0 }) || slices.Contains(hidden, true) {
+				// Other packages know only what the assumption files say.
+				m = m.Clone()
+				for i := range m.Params {
+					m.Params[i].Into = nil
+					if i < len(hidden) && hidden[i] {
+						m.Params[i].ReadOnly = false
+					}
+				}
 			}
 		}
 		return m
 	}
 	return n.Base.Func(f)
 }
+
+// Lookup implements [Source].
+func (n *Inferred) Lookup(pkg, key string, sig *types.Signature) *marks.Func {
+	if f := n.byKey[pkg+" "+key]; f != nil {
+		return n.Func(f)
+	}
+	return n.Base.Lookup(pkg, key, sig)
+}
+
+// Conds implements [Source].
+func (n *Inferred) Conds(pkg, key string, param int) []marks.Cond {
+	if f := n.byKey[pkg+" "+key]; f != nil {
+		if m := n.Func(f); m != nil {
+			return m.Params[param].If
+		}
+		return nil
+	}
+	return n.Base.Conds(pkg, key, param)
+}
+
+// Shape implements [Source].
+func (n *Inferred) Shape(pkg, key string) (marks.Shape, bool) { return n.Base.Shape(pkg, key) }
 
 // Type implements [Source].
 func (n *Inferred) Type(t *types.TypeName) *marks.Type { return n.Base.Type(t) }
@@ -108,6 +150,7 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 		}
 		if any {
 			n.Marks[f] = m
+			n.byKey[marks.PkgPath(f)+" "+marks.FuncKey(f)] = f
 		}
 		return any
 	}
@@ -118,14 +161,22 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 			push(fn)
 		}
 	}
-	for m := range impls {
+	order := slices.Clone(work) // the functions with bodies
+	pushAll := func() {
+		for _, f := range order {
+			push(f)
+		}
+	}
+	for _, m := range slices.SortedFunc(maps.Keys(impls), func(a, b *types.Func) int {
+		return cmp.Or(strings.Compare(a.FullName(), b.FullName()), cmp.Compare(a.Pos(), b.Pos()))
+	}) {
 		if start(m) {
 			push(m)
 		}
 	}
 
 	// users[f] holds the functions whose marks depend on those of f.
-	users := map[*types.Func]map[*types.Func]bool{}
+	users := map[*types.Func][]*types.Func{}
 	// The marks of a method that depend on its implementations might change. In the end,
 	// they'll be marks that every implementation keeps.
 	c.pending = func(m *types.Func) bool {
@@ -137,12 +188,59 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 		if n.current == nil || n.current == f {
 			return
 		}
-		if users[f] == nil {
-			users[f] = map[*types.Func]bool{}
+		if !slices.Contains(users[f], n.current) {
+			users[f] = append(users[f], n.current)
 		}
-		users[f][n.current] = true
 	}
 	defer func() { n.used, n.current = nil, nil }()
+
+	changed := func(f *types.Func) {
+		push(f)
+		for _, u := range users[f] {
+			push(u)
+		}
+	}
+	// guess holds the parameters that are readonly as far as we know. We only want to know
+	// for those with conditions, but they depend on others.
+	guess := map[*types.Func][]bool{}
+	for f := range bodies {
+		m := n.Marks[f]
+		guess[f] = make([]bool, len(m.Params))
+		for i := range m.Params {
+			if p := &m.Params[i]; p.Local && !p.ReadOnly && !p.Assumed {
+				p.ReadOnly, guess[f][i] = true, true
+			}
+		}
+	}
+
+	// unknown says whether to add assumptions for parts that a condition can't name. We do
+	// that only at the end, because conditions that we find later might cover such a part.
+	unknown := false
+
+	// require adds conditions to a mark, or assumptions.
+	require := func(f *types.Func, param int, cs []marks.Cond) {
+		p := &n.Marks[f].Params[param]
+		added := false
+		for _, c := range cs {
+			same := func(d marks.Cond) bool { return d.ID() == c.ID() }
+			if slices.ContainsFunc(p.If, same) || slices.ContainsFunc(p.Trusted, same) {
+				continue
+			}
+			if !unknown && slices.Contains(c.Path, marks.StepUnknown) {
+				continue
+			}
+			added = true
+			if slices.Contains(c.Path, marks.StepUnknown) || n.Unconditional != nil && n.Unconditional(f) {
+				p.Trusted = append(p.Trusted, c)
+				n.Assumes[f] = append(n.Assumes[f], c)
+			} else {
+				p.If = append(p.If, c)
+			}
+		}
+		if added {
+			changed(f)
+		}
+	}
 
 	lower := func(f *types.Func, param int, why Failure) {
 		m := n.Marks[f]
@@ -152,6 +250,7 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 			m.AddFrom(why.Result, param)
 		case len(why.Into) > 0:
 			p.Local = false
+			p.If = nil
 			for _, q := range why.Into {
 				if !slices.Contains(p.Into, q) {
 					p.Into = append(p.Into, q)
@@ -161,6 +260,7 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 		default:
 			p.Local = false
 			p.Into = nil
+			p.If = nil
 			for j := range m.Results {
 				var from []int
 				for _, p := range m.Results[j].From {
@@ -172,49 +272,96 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 			}
 			n.why(f, param, why)
 		}
-		push(f)
-		for u := range users[f] {
-			push(u)
-		}
+		changed(f)
 	}
 
-	for len(work) > 0 {
-		f := work[0]
-		work = work[1:]
-		queued[f] = false
-		n.current = f
-		m := n.Marks[f]
-		if body := bodies[f]; body != nil {
-			for i := range m.Params {
-				if p := m.Params[i]; p.Assumed || !p.Local && len(p.Into) == 0 {
-					continue
-				}
-				fails := c.CheckParam(body, i, m)
-				// If the parameter escapes, nothing else matters.
-				for _, fl := range fails {
-					if fl.Result < 0 && len(fl.Into) == 0 {
-						fails = []Failure{fl}
-						break
+	// settle looks at the functions in work until nothing changes.
+	settle := func() {
+		for len(work) > 0 {
+			f := work[0]
+			work = work[1:]
+			queued[f] = false
+			n.current = f
+			m := n.Marks[f]
+			if body := bodies[f]; body != nil {
+				for i := range m.Params {
+					if p := m.Params[i]; p.Assumed || !p.Local && len(p.Into) == 0 {
+						continue
+					}
+					a := c.checkParam(body, i, m)
+					if a == nil {
+						continue
+					}
+					fails := a.failures
+					if g := guess[f]; g != nil && g[i] && m.Params[i].ReadOnly {
+						a.mayChange(nil)
+						if len(a.changes) > 0 {
+							m.Params[i].ReadOnly = false
+							changed(f)
+						}
+					}
+					// If the parameter escapes, nothing else matters.
+					for _, fl := range fails {
+						if fl.Result < 0 && len(fl.Into) == 0 && len(fl.Conds) == 0 {
+							fails = []Failure{fl}
+							break
+						}
+					}
+					for _, fl := range fails {
+						if len(fl.Conds) > 0 {
+							require(f, i, fl.Conds)
+							continue
+						}
+						if len(fl.Into) > 0 && !slices.ContainsFunc(fl.Into, func(q int) bool { return !slices.Contains(m.Params[i].Into, q) }) {
+							continue // known already
+						}
+						lower(f, i, fl)
 					}
 				}
-				for _, fl := range fails {
-					if len(fl.Into) > 0 && !slices.ContainsFunc(fl.Into, func(q int) bool { return !slices.Contains(m.Params[i].Into, q) }) {
-						continue // known already
-					}
-					lower(f, i, fl)
-				}
+				continue
 			}
-			continue
-		}
-		for _, impl := range impls[f] {
-			for _, mm := range c.mismatches(n.Func(impl), m, impl.Signature()) {
-				if mm.param < 0 || m.Params[mm.param].Assumed && mm.result < 0 {
-					continue
+			for _, impl := range impls[f] {
+				for _, mm := range c.mismatches(n.Func(impl), m, impl.Signature()) {
+					if mm.param < 0 || m.Params[mm.param].Assumed && mm.result < 0 {
+						continue
+					}
+					lower(f, mm.param, Failure{Pos: impl.Pos(), Msg: "implemented by " + impl.FullName() + ", but " + mm.msg, Result: mm.result, Callee: impl, Param: mm.param})
 				}
-				lower(f, mm.param, Failure{Pos: impl.Pos(), Msg: "implemented by " + impl.FullName() + ", but " + mm.msg, Result: mm.result, Callee: impl, Param: mm.param})
 			}
 		}
 	}
+	settle()
+
+	// What we found on the way there might have depended on marks that are gone. So work out
+	// the conditions again.
+	n.hidden = map[*types.Func][]bool{}
+	for f, g := range guess {
+		h := make([]bool, len(g))
+		for i := range g {
+			h[i] = g[i] && !SaysReadOnly(n.Marks[f], i)
+		}
+		n.hidden[f] = h
+	}
+	for f, m := range n.Marks {
+		var seed *marks.Func
+		if n.Seed != nil {
+			seed = n.Seed(f)
+		}
+		for i := range m.Params {
+			p := &m.Params[i]
+			p.If, p.Trusted = nil, nil
+			if seed != nil && p.Local {
+				p.If, p.Trusted = seed.Params[i].If, seed.Params[i].Trusted
+			}
+		}
+	}
+	clear(n.Assumes)
+	pushAll()
+	settle()
+	// Now add the assumptions for parts that a condition can't name.
+	unknown = true
+	pushAll()
+	settle()
 }
 
 func (n *Inferred) why(f *types.Func, param int, why Failure) {
@@ -256,4 +403,27 @@ func SeedOf(f *types.Func, m *marks.Func) *marks.Func {
 		m.Results[i].From = slices.DeleteFunc(m.Results[i].From, func(p int) bool { return !m.Params[p].Assumed })
 	}
 	return m
+}
+
+// NeedsAssume returns the conditions that need an assume above f. The keys of the result are
+// parameters of f.
+func (n *Inferred) NeedsAssume(f *types.Func) map[int][]marks.Cond {
+	r := map[int][]marks.Cond{}
+	for _, c := range n.Assumes[f] {
+		for i, p := range n.Marks[f].Params {
+			if p.Local && slices.ContainsFunc(p.Trusted, func(t marks.Cond) bool { return t.ID() == c.ID() }) {
+				r[i] = append(r[i], c)
+			}
+		}
+	}
+	return r
+}
+
+// SaysReadOnly reports whether the marks in m, which Infer worked out, say that parameter i
+// is readonly. They do so only if it matters for the parameter's conditions. This relies on
+// the readonly marks of other functions, which nothing checks.
+func SaysReadOnly(m *marks.Func, i int) bool {
+	p := m.Params[i]
+	return p.Local && p.ReadOnly && len(p.If) > 0 &&
+		!slices.ContainsFunc(m.Results, func(r marks.Result) bool { return slices.Contains(r.From, i) })
 }
