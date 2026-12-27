@@ -36,11 +36,13 @@ var Analyzer = &analysis.Analyzer{
 	FactTypes: []analysis.Fact{new(pkgFact)},
 }
 
-var listAssumptions bool
+var listAssumptions, listNeeds bool
 
 func init() {
 	Analyzer.Flags.BoolVar(&listAssumptions, "assumptions", false,
 		"list the assumptions that the result depends on, instead of errors")
+	Analyzer.Flags.BoolVar(&listNeeds, "needs", false,
+		"list the marks of interface methods that each function with marks relies on, instead of errors")
 }
 
 // A pkgFact holds the marks of a package that aren't in an assumption file.
@@ -66,6 +68,12 @@ func (*pkgFact) AFact()           {}
 func (f *pkgFact) String() string { return fmt.Sprintf("%d marks", len(f.Funcs)+len(f.Types)) }
 
 var readFiles = sync.OnceValues(func() (*marks.Files, error) { return marks.ReadFiles(drf.Files) })
+
+// UseFiles makes the analyzer use other assumption files than the ones in package drf. It
+// must be called before the analyzer runs.
+func UseFiles(files *marks.Files) {
+	readFiles = func() (*marks.Files, error) { return files, nil }
+}
 
 // A passSource is the Source for one pass.
 type passSource struct {
@@ -330,7 +338,9 @@ func run(pass *analysis.Pass) (any, error) {
 		fails = append(fails, checkAsserts(pass, c, fns, files, section, src)...)
 	}
 
-	if listAssumptions {
+	if listNeeds {
+		reportNeeds(pass, c, inferred, fns, src)
+	} else if listAssumptions {
 		for pos, msg := range assumed {
 			pass.Reportf(pos, "assumption: %s", msg)
 		}

@@ -35,6 +35,8 @@ type Checker struct {
 	pending func(*types.Func) bool
 	// trustUsed is called for each condition in an assume that is needed. It can be nil.
 	trustUsed func(*types.Func, marks.Cond)
+	// adjust changes the marks of a method at a call. It can be nil. See needs.go.
+	adjust func(callSite, *marks.Func) *marks.Func
 }
 
 // NewChecker returns a Checker that gets marks from src.
@@ -286,6 +288,10 @@ func (c *Checker) resultMarks(call *ssa.Call, i int) *marks.Func {
 // asserted to the interface, then met says whether a condition covers the assertion. It can
 // be nil.
 func (c *Checker) invokeMarks(call *ssa.CallCommon, met func(*ssa.TypeAssert) bool) *marks.Func {
+	return c.adjusted(call, c.invokeMarks1(call, met))
+}
+
+func (c *Checker) invokeMarks1(call *ssa.CallCommon, met func(*ssa.TypeAssert) bool) *marks.Func {
 	m := c.src.Func(call.Method.Origin())
 	if m == nil {
 		return nil

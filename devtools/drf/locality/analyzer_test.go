@@ -88,3 +88,10 @@ func Switch(x any, p *int)
 	readFiles = func() (*marks.Files, error) { return marks.ReadFiles(fsys) }
 	analysistest.Run(t, analysistest.TestData(), Analyzer, "c")
 }
+
+// TestNeeds checks what -needs reports.
+func TestNeeds(t *testing.T) {
+	defer func() { listNeeds = false }()
+	listNeeds = true
+	analysistest.Run(t, analysistest.TestData(), Analyzer, "needs")
+}

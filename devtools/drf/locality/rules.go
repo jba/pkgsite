@@ -435,11 +435,18 @@ func (a *flow) callees(c *ssa.CallCommon) []callee {
 			e.bound = true
 			e.recvVal = obj.closure.Bindings[0]
 			e.recv = a.value(e.recvVal)
+			if a.c.interfaceMethod(obj.closure) != nil {
+				e.marks = a.c.adjusted(obj.closure, e.marks)
+			}
 		}
 		r = append(r, e)
 	}
 	if unknown || len(r) == 0 {
-		r = append(r, callee{marks: a.c.valueMarks(c.Value)})
+		m := a.c.valueMarks(c.Value)
+		if a.c.namedMarks(c.Value) != nil {
+			m = a.c.adjusted(c, m)
+		}
+		r = append(r, callee{marks: m})
 	}
 	return r
 }
