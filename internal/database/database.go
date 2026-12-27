@@ -622,7 +622,8 @@ var maxBulkUpdateArrayLen = 10000
 // takes a single slice of interleaved values.)
 //
 //drf:local shared db
-//drf:local readonly : columns types values
+//drf:local readonly : columns types
+//drf:local uncontended readonly values // args refers to them
 func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []string, values [][]any) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkUpdate(ctx, tx, %q, %v, [%d values])",
 		table, columns, len(values))
