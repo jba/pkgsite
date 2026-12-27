@@ -137,40 +137,127 @@ function drawCrumbs(x) {
 
 const countMarks = n => (n ? (n === 1 ? '1 marked' : `${n} marked`) : '');
 
+// A directory of the tree has a name, a path, its package if it has Go files, and the
+// directories in it. Its number of marks includes theirs.
+function buildTree(pkgs) {
+  const root = { name: '', path: '', dirs: [], marks: 0 };
+  const byPath = new Map([['', root]]);
+  for (const p of pkgs) {
+    let d = root;
+    for (const name of p.path.split('/')) {
+      const path = d.path ? d.path + '/' + name : name;
+      let sub = byPath.get(path);
+      if (!sub) {
+        sub = { name, path, dirs: [], marks: 0 };
+        byPath.set(path, sub);
+        d.dirs.push(sub);
+      }
+      d = sub;
+    }
+    d.pkg = p;
+  }
+  // finish adds up the marks. It also joins a directory that holds only another directory
+  // with that one, as in golang.org/x.
+  const finish = d => {
+    d.dirs = d.dirs.map(sub => {
+      while (!sub.pkg && sub.dirs.length === 1) {
+        sub = { ...sub.dirs[0], name: sub.name + '/' + sub.dirs[0].name };
+      }
+      return finish(sub);
+    });
+    d.dirs.sort((a, b) => (a.name < b.name ? -1 : 1));
+    d.marks = d.dirs.reduce((n, sub) => n + sub.marks, d.pkg ? d.pkg.marks : 0);
+    return d;
+  };
+  return finish(root);
+}
+
+// drawTree draws the directories in d, and the files of d, in the element e. What is in a
+// directory is drawn when it is opened, because there can be thousands of files.
+// Keep says whether to show a file. A directory is open if isOpen says so, and toggled is
+// called when the reader opens or closes one.
+function drawTree(e, d, keep, isOpen, toggled) {
+  const count = x => `<span class="marked">${x.marks || ''}</span>`;
+  const hasFiles = d => (d.pkg && d.pkg.files.some(keep)) || d.dirs.some(hasFiles);
+  for (const sub of d.dirs) {
+    if (!hasFiles(sub)) continue;
+    const details = document.createElement('details');
+    const name = esc(sub.name);
+    const label = sub.pkg ? `<a href="#${sub.pkg.slug}">${name}</a>` : name;
+    details.innerHTML = `<summary>${label} ${count(sub)}</summary><div></div>`;
+    let drawn = false;
+    const fill = () => {
+      if (!drawn) drawTree(details.lastChild, sub, keep, isOpen, toggled);
+      drawn = true;
+    };
+    if (isOpen(sub)) {
+      details.open = true;
+      fill();
+    }
+    details.firstChild.addEventListener('click', e => {
+      if (e.target.closest('a')) return;
+      fill();
+      toggled(sub, !details.open); // the click is about to change it
+    });
+    e.append(details);
+  }
+  for (const f of d.pkg ? d.pkg.files.filter(keep) : []) {
+    const div = document.createElement('div');
+    div.className = 'file';
+    div.innerHTML = `<a href="#${f.slug}">${esc(f.name)}</a> ${count(f)}`;
+    e.append(div);
+  }
+}
+
+// These are remembered while the browser tab is open.
+function remember(key, value) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+function recall(key, otherwise) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key)) ?? otherwise;
+  } catch {
+    return otherwise;
+  }
+}
+
 function drawHome() {
   main.innerHTML = `<input id="filter" type="search" placeholder="Filter packages and files" aria-label="Filter packages and files">
 <div><label><input id="marked" type="checkbox"> Only those with marks</label></div>
-<p class="note">The number after a name says how many declarations in it have marks. The marks describe ${esc(index.build)}.</p>
-<div id="list"></div>`;
+<p class="note">Click a triangle to open a directory, or a name to go to its page. The number after a name says how many declarations in it have marks. The marks describe ${esc(index.build)}.</p>
+<div id="list" class="tree"></div>`;
   const filter = $('filter');
   const marked = $('marked');
-  try {
-    filter.value = sessionStorage.getItem('filter') || '';
-    marked.checked = sessionStorage.getItem('marked') === 'true';
-  } catch {}
+  filter.value = recall('tree-filter', '');
+  marked.checked = recall('tree-marked', false);
+  const open = new Set(recall('tree-open', []));
+  const root = buildTree(index.pkgs);
   const list = () => {
     // Every word must be in the path.
     const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const keep = (x, path) =>
-      (x.marks || !marked.checked) && words.every(w => path.toLowerCase().includes(w));
-    const row = (x, path) =>
-      `<li><a href="#${x.slug}">${esc(path)}</a> <span class="marked">${x.marks || ''}</span></li>`;
-    const pkgs = index.pkgs.filter(p => keep(p, p.path)).map(p => row(p, p.path));
-    let html = `<ul class="columns">${pkgs.join('')}</ul>`;
+    const match = path => words.every(w => path.toLowerCase().includes(w));
+    const keep = f => (f.marks || !marked.checked) && match(f.pkg.path + '/' + f.name);
+    // While there is a filter, show what it finds: open each directory above a match.
+    // A directory whose own path matches can stay closed.
+    let isOpen = d => open.has(d.path);
+    let toggled = (d, now) => {
+      if (now) open.add(d.path);
+      else open.delete(d.path);
+      remember('tree-open', [...open]);
+    };
     if (words.length) {
-      const found = files.filter(f => keep(f, f.pkg.path + '/' + f.name));
-      const max = 200;
-      html += `<h2>${found.length > max ? `First ${max} of ${found.length} files` : 'Files'}</h2><ul class="columns">`;
-      html += found.slice(0, max).map(f => row(f, f.pkg.path + '/' + f.name)).join('') + '</ul>';
-      if (!found.length && !pkgs.length) html = '<p class="none">No package or file matches.</p>';
+      isOpen = d => !match(d.path);
+      toggled = () => {};
     }
-    $('list').innerHTML = html;
+    $('list').replaceChildren();
+    drawTree($('list'), root, keep, isOpen, toggled);
+    if (!$('list').firstChild) $('list').innerHTML = '<p class="none">No package or file matches.</p>';
   };
   const changed = () => {
-    try {
-      sessionStorage.setItem('filter', filter.value);
-      sessionStorage.setItem('marked', marked.checked);
-    } catch {}
+    remember('tree-filter', filter.value);
+    remember('tree-marked', marked.checked);
     list();
   };
   filter.addEventListener('input', changed);
@@ -212,16 +299,17 @@ function drawPackage(p, data) {
   }
   html += '</ul>';
   const subs = index.pkgs.filter(q => q.path.startsWith(p.path + '/'));
-  if (subs.length) {
-    html += `<details><summary>${subs.length} packages below this one</summary><ul class="columns">`;
-    html += subs.map(q => `<li><a href="#${q.slug}">${esc(q.path)}</a></li>`).join('') + '</ul></details>';
-  }
+  if (subs.length) html += '<h2>Directories</h2><div id="subs" class="tree"></div>';
   if (exported.length) html += `<h2>Exported</h2>${list(exported)}`;
   if (others.length) html += `<details><summary>Not exported (${others.length})</summary>${list(others)}</details>`;
   for (const [name, text] of data.sections) {
     html += `<details><summary>Section of ${esc(name)}</summary><pre>${esc(text)}</pre></details>`;
   }
   main.innerHTML = html;
+  if (subs.length) {
+    const below = subs.map(q => ({ ...q, path: q.path.slice(p.path.length + 1) }));
+    drawTree($('subs'), buildTree(below), () => true, () => false, () => {});
+  }
 }
 
 const keywords = new Set(
@@ -290,8 +378,7 @@ function drawFile(f, data) {
   lines.forEach((l, i) => {
     const n = i + 1;
     for (const [, ...ls] of marks.get(n) || []) {
-      const text = ls.map(s => (s.trim().startsWith('//drf:') ? esc(s) : `<span class="c">${esc(s)}</span>`));
-      out.push(`<div class="m">${text.join('\n')}</div>`);
+      out.push(`<div class="m">${esc(ls.join('\n'))}</div>`);
     }
     out.push(`<div id="L${n}"><a class="n" href="#${f.slug}-L${n}" data-n="${n}" aria-label="Line ${n}"></a>${l}</div>`);
   });
