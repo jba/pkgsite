@@ -932,7 +932,9 @@ type Context interface {
 	Err() error
 }
 
-//frozen
+// It holds a pointer to a struct with only a string.
+//
+//immutable
 var Canceled error
 
 // Any goroutine that has the context can get val from it.
@@ -3324,7 +3326,7 @@ func (enc *Encoding) EncodedLen(n int) int
 -- encoding/base64 --
 package base64
 
-//frozen
+//immutable
 var StdEncoding *Encoding
 
 //local readonly : enc src
@@ -6898,7 +6900,9 @@ func (p *pipe) write(b []byte) (n int, err error)
 // Functions here that mark a Reader or Writer as local call its Read or Write method.
 // They assume that the method doesn't keep its receiver.
 
-//frozen
+// It holds a pointer to a struct with only a string.
+//
+//immutable
 var EOF error
 
 type Reader interface {
@@ -7101,7 +7105,9 @@ func (c nopCloserWriterTo) WriteTo(w Writer) (n int64, err error)
 -- io/fs --
 package fs
 
-//frozen
+// They hold pointers to structs with only a string.
+//
+//immutable
 var (
 	ErrInvalid  error
 	ErrNotExist error
@@ -8904,7 +8910,8 @@ func (c *ResponseController) EnableFullDuplex() error
 //local @arg0
 type HandlerFunc func(ResponseWriter, *Request)
 
-// Nothing in this repo assigns to DefaultClient or its fields.
+// Nothing in this repo assigns to DefaultClient or its fields. It is frozen and not
+// immutable because Do doesn't promise to be readonly: a Client can have a cookie jar.
 //
 //frozen
 var DefaultClient *Client
@@ -10449,7 +10456,8 @@ func (v Value) Seq() iter.Seq[Value]
 //assume
 func (v Value) Seq2() iter.Seq2[Value, Value]
 
-// A Type never changes, and there is one for each type in the program.
+// There is one Type for each type in the program. It is frozen and not immutable because
+// the runtime may fill in a type's mask for the garbage collector later, atomically.
 //
 //global frozen
 type Type interface {
@@ -10544,7 +10552,8 @@ func (v Value) Uint() uint64
 func (v Value) UnsafePointer() unsafe.Pointer
 
 type Value struct {
-	// The compiler makes type descriptors, and reflect makes others. They never change.
+	// The compiler makes type descriptors, and reflect makes others. They are frozen and
+	// not immutable for the reason given at Type.
 	//
 	//global frozen
 	typ_ *abi.Type
@@ -10910,7 +10919,7 @@ func (re *Regexp) ReplaceAllString(src, repl string) string
 //
 //local @ret <-> re
 //local readonly re
-//frozen @ret
+//immutable @ret
 func (re *Regexp) SubexpNames() []string
 
 // This takes a machine from a pool, and the machine refers to re, r and b. The
@@ -13358,7 +13367,8 @@ func resetTimer(t *Timer, when, period int64) bool
 func stopTimer(*Timer) bool
 
 type Time struct {
-	// A Location doesn't change once it has been made. Local is set up with a sync.Once.
+	// A Location doesn't change once it has been made. But Local is set up with a
+	// sync.Once when it is first used, so it isn't immutable.
 	//
 	//global frozen
 	loc *Location

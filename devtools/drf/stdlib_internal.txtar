@@ -376,7 +376,8 @@ package jsonflags
 -- encoding/json/internal/jsonopts --
 package jsonopts
 
-// Options don't change.
+// Options don't change, but they can hold a json.Marshalers, which has a cache. So they
+// aren't immutable.
 //
 //global frozen
 type Options interface {
@@ -447,7 +448,8 @@ package imageutil
 package abi
 
 type EmptyInterface struct {
-	// The compiler makes type descriptors, and they never change.
+	// The compiler makes type descriptors. They are frozen and not immutable because the
+	// runtime may fill in a type's mask for the garbage collector later, atomically.
 	//
 	//global frozen
 	Type *Type
