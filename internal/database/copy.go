@@ -117,6 +117,7 @@ func (db *DB) WithPGXConn(f func(conn *pgx.Conn) error) error {
 		}
 		stdConn, ok := c.(*stdlib.Conn)
 		if !ok {
+			//drf:assume fmt.Errorf(_, c) // %T prints only the type
 			return fmt.Errorf("DB driver is not pgx or wrapper; conn type is %T", c)
 		}
 		return f(stdConn.Conn())

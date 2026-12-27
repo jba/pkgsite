@@ -131,7 +131,7 @@ func (db *DB) Close() error {
 // Exec executes a SQL statement and returns the number of rows it affected.
 //
 //drf:local shared db
-//drf:local readonly args
+//drf:local readonly args if logQuery(_, _, args, _, _)
 func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	res, err := db.execResult(ctx, query, args...)
@@ -159,7 +159,7 @@ func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sq
 // Query runs the DB query.
 //
 //drf:local shared db
-//drf:local readonly args
+//drf:local readonly args if logQuery(_, _, args, _, _)
 func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	if db.tx != nil {
@@ -171,7 +171,7 @@ func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows
 // QueryRow runs the query and returns a single row.
 //
 //drf:local shared db
-//drf:local readonly args
+//drf:local readonly args if fmt.Sprintf(_, args), logQuery(_, _, args, _, _)
 func (db *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(nil)
 	start := time.Now()
@@ -205,7 +205,7 @@ func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err er
 //
 //drf:local shared db
 //drf:local : f f.@arg
-//drf:local readonly params
+//drf:local readonly params if (*DB).Query(_, _, _, params...)
 func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) error, params ...any) error {
 	rows, err := db.Query(ctx, query, params...)
 	if err != nil {
@@ -240,7 +240,7 @@ func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 //
 //drf:local shared db
 //drf:local : f f.@arg
-//drf:local readonly params
+//drf:local readonly params if (*DB).Exec(_, _, _, params...)
 func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(*sql.Rows) error, params ...any) (err error) {
 	// Run in a transaction, because cursors require one.
 	return db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
@@ -646,6 +646,7 @@ func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []str
 		for _, vs := range values {
 			args = append(args, pq.Array(vs[left:right]))
 		}
+		//drf:assume (*DB).Exec(_, _, _, args...) // callers pass only ints
 		if _, err := db.Exec(ctx, query, args...); err != nil {
 			return fmt.Errorf("db.Exec(%q, values[%d:%d]): %w", query, left, right, err)
 		}
@@ -681,7 +682,7 @@ func buildBulkUpdateQuery(table string, columns, types []string) string {
 // scanned into a value of type T, and returns a slice of the resulting values.
 //
 //drf:local shared db
-//drf:local readonly args
+//drf:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
 func Collect1[T any](ctx context.Context, db *DB, query string, args ...any) (ts []T, err error) {
 	defer derrors.WrapStack(&err, "Collect1(%q)", query)
 	err = db.RunQuery(ctx, query, func(rows *sql.Rows) error {

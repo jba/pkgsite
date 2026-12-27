@@ -139,7 +139,7 @@ func (n nullPtr) Value() (driver.Value, error) {
 //	err := db.CollectStructs(ctx, &players, "SELECT name, score FROM players")
 //
 //drf:local shared db
-//drf:local readonly args
+//drf:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
 func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...any) ([]T, error) {
 	scanner := structScannerForType[T]()
 	var ts []T
@@ -158,7 +158,7 @@ func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...an
 }
 
 //drf:local shared db
-//drf:local readonly args
+//drf:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
 func CollectStructPtrs[T any](ctx context.Context, db *DB, query string, args ...any) ([]*T, error) {
 	scanner := structScannerForType[T]()
 	var ts []*T

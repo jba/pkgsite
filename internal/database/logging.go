@@ -37,7 +37,7 @@ type queryEndLogEntry struct {
 	Error           string `json:",omitempty"`
 }
 
-//drf:local readonly args
+//drf:local readonly args if fmt.Sprint(args.@elem)
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}

@@ -26,7 +26,7 @@ type selector struct {
 
 // String returns a string used for debugging test failures.
 //
-//drf:local readonly s
+//drf:local readonly s if fmt.Sprintf(_, s.atoms.@elem), (*selector).String(s.next)
 func (s *selector) String() string {
 	if s == nil {
 		return "nil"
