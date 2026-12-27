@@ -19,8 +19,14 @@
 //   - It assumes that goroutines don't finish before the function returns, so a local
 //     value can't be used in a go statement.
 //   - Sending a local value is always an error, even if the function made the channel.
-//   - "local @ret <-> p" means that p can be passed a local value. The result is then
-//     local.
+//   - "local p <==> @ret" and "local p ==> @ret" both mean that p can be passed a local
+//     value, and that the result is then local. With ==> the result must also be new: its
+//     memory was made during the call, and nothing else refers to it. The checker looks for
+//     that in the function's body. A caller can store a local value directly in a new
+//     result, if the result is a pointer, slice, map or channel, but not in what it loads
+//     from the result.
+//   - If a result has several arrows, it is local if one of the parameters is. It is new
+//     only if all of them are ==>.
 //   - If a value isn't local, converting it to an interface doesn't require its methods to
 //     keep the receiver local. The marks on their other parameters are still checked.
 //   - The result of fmt.Errorf keeps only the arguments that are errors, and only if the

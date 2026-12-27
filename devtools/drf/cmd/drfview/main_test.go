@@ -82,7 +82,7 @@ package a
 // This is why.
 //
 //assume local p
-//local @ret <-> p
+//local p <==> @ret
 func F(p *b.T) string
 
 type I interface {
@@ -209,7 +209,7 @@ func TestMarks(t *testing.T) {
 		}
 	}
 	want := []string{
-		"11:// This is why.", "11://", "11://drf:assume local p", "11://drf:local @ret <-> p",
+		"11:// This is why.", "11://", "11://drf:assume local p", "11://drf:local p <==> @ret",
 		"17:\t//drf:local : @recv p",
 		"22:\t//drf:frozen",
 	}

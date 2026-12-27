@@ -50,7 +50,7 @@ func MissingCond(x any) string
 //local x if fmt.Sprint(x)
 func CondInFile(x any) string
 
-//local @ret <-> p
+//local p <==> @ret
 //local q
 func Result(p, q *int) *int
 `)},

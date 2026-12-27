@@ -61,6 +61,14 @@ type Result struct {
 	Explicit bool // a directive says local, as for Param
 	// From lists the parameters that the result has the locality of (T18, T19).
 	From []int
+	// Old lists those in From that have <==> rather than ==>. If there are none, the result
+	// is new: nothing else refers to its memory. Otherwise it might be a part of one of
+	// these parameters, or something else that isn't new.
+	Old []int
+	// New means that the result is new, even if it doesn't refer to a parameter. There is
+	// no directive for that. Like Param.Into, the checker works it out, and uses it only
+	// within a package.
+	New bool `json:"-"`
 	// Unique means that nothing else refers to the result (U5).
 	Unique bool
 	Func   *Func // for a result of function type
@@ -90,6 +98,7 @@ func (f *Func) Clone() *Func {
 	for i := range g.Results {
 		g.Results[i].Func = g.Results[i].Func.Clone()
 		g.Results[i].From = slices.Clone(g.Results[i].From)
+		g.Results[i].Old = slices.Clone(g.Results[i].Old)
 	}
 	return g
 }
@@ -99,6 +108,15 @@ func (f *Func) AddFrom(r, p int) {
 	if !slices.Contains(f.Results[r].From, p) {
 		f.Results[r].From = append(f.Results[r].From, p)
 		slices.Sort(f.Results[r].From)
+	}
+}
+
+// AddOld records that result r might not be new, as [Func.AddFrom] does for its locality.
+func (f *Func) AddOld(r, p int) {
+	f.AddFrom(r, p)
+	if !slices.Contains(f.Results[r].Old, p) {
+		f.Results[r].Old = append(f.Results[r].Old, p)
+		slices.Sort(f.Results[r].Old)
 	}
 }
 
@@ -134,8 +152,10 @@ type Directive struct {
 	Modes  []string // empty for an assert, or for an assume without modes
 	Names  []string // empty if the directive is about the declaration as a whole
 	// Equal holds the two names in an assert about locality or about all modes, or on
-	// either side of <->.
+	// either side of an arrow.
 	Equal [2]string
+	// Arrow is "<==>", "==>" or "<==", if the directive has one.
+	Arrow string
 	// Asserted is the type assertion x.(T) in "assume x.(T)", formatted by
 	// [types.ExprString]. It says that the methods of the dynamic type of x keep the marks
 	// of the interface T.
@@ -260,9 +280,12 @@ func parseDirective(text string) (d Directive, err error) {
 			return d, err
 		}
 	}
-	if a, b, ok := strings.Cut(text, "<->"); ok {
+	if strings.Contains(text, "<->") {
+		return d, fmt.Errorf("write <==> or ==> instead of <->")
+	}
+	if a, arrow, b, ok := cutArrow(text); ok {
 		if len(d.Conds) > 0 {
-			return d, fmt.Errorf("<-> can't have a condition")
+			return d, fmt.Errorf("%s can't have a condition", arrow)
 		}
 		fs := strings.Fields(a)
 		y := strings.TrimSpace(b)
@@ -272,12 +295,12 @@ func parseDirective(text string) (d Directive, err error) {
 		switch axes[fs[0]] {
 		case "":
 			return d, fmt.Errorf("unknown mode %q", fs[0])
-		case "contention", "visibility":
-			return d, fmt.Errorf("<-> can't be used for %s, which has more than two modes", axes[fs[0]])
 		case "locality":
 			d.Equal = [2]string{fs[1], y}
+			d.Arrow = arrow
+			return d, nil
 		}
-		return d, nil
+		return d, fmt.Errorf("%s can be used only for locality", arrow)
 	}
 	modes, names, colon := strings.Cut(" "+text+" ", " : ")
 	fields := strings.Fields(modes)
@@ -312,6 +335,16 @@ func parseDirective(text string) (d Directive, err error) {
 		return d, fmt.Errorf("a result can't have a condition")
 	}
 	return d, nil
+}
+
+// cutArrow splits text around the first arrow.
+func cutArrow(text string) (before, arrow, after string, ok bool) {
+	for _, arrow := range []string{"<==>", "==>", "<=="} {
+		if a, b, ok := strings.Cut(text, arrow); ok {
+			return a, arrow, b, true
+		}
+	}
+	return text, "", "", false
 }
 
 // parseModeOf parses "mode(p)" or "locality(p)".
@@ -355,11 +388,19 @@ func ResolveFunc(sig *types.Signature, ds []Directive) (*Func, []error) {
 			case errb != nil:
 				bad("%v", errb)
 			case a.ignore || b.ignore:
+			case d.Arrow != "" && a.result != nil && b.param != nil && a.owner == b.owner:
+				bad("write the parameter before the result, as in the declaration")
+			case d.Arrow == "<==" && a.param != nil && b.result != nil:
+				bad("the locality of a parameter doesn't follow from a result; write ==> or <==>")
 			case a.result != nil && b.param != nil && a.owner == b.owner:
-				a.owner.AddFrom(a.index, b.index)
+				a.owner.AddOld(a.index, b.index)
 				b.param.Local = true // the argument can have any mode (T18)
 			case b.result != nil && a.param != nil && a.owner == b.owner:
-				a.owner.AddFrom(b.index, a.index)
+				if d.Arrow == "==>" {
+					a.owner.AddFrom(b.index, a.index)
+				} else {
+					a.owner.AddOld(b.index, a.index)
+				}
 				a.param.Local = true
 			default:
 				bad("want a parameter and a result of the same function")

@@ -171,7 +171,7 @@ package hmac
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> h
+//local h ==> @ret0
 //assume h.inner.(hash.Cloner)
 //assume h.outer.(hash.Cloner)
 func (h *HMAC) Clone() (hash.Cloner, error)
@@ -182,7 +182,7 @@ func (h *HMAC) Clone() (hash.Cloner, error)
 func (h *HMAC) Reset()
 
 //local h
-//local @ret <-> in
+//local in <==> @ret
 //assume h.outer.(marshalable)
 func (h *HMAC) Sum(in []byte) []byte
 
@@ -317,7 +317,7 @@ package fips140hash
 // Written by drfinfer from the code.
 
 //assume local @arg
-//local @ret <-> @arg
+//local @arg <==> @ret
 func sha3Unwrap(*sha3.SHA3) *fsha3.Digest
 
 -- crypto/internal/fips140only --
@@ -387,7 +387,7 @@ type Options interface {
 
 //local setter
 //assume local opts
-//local @ret0 <-> opts
+//local opts <==> @ret0
 func GetOption[T any](opts Options, setter func(T) Options) (T, bool)
 
 // Written by drfinfer from the code.
@@ -412,12 +412,12 @@ package gccgoimporter
 
 // Written by drfinfer from the code.
 
-//local @ret <-> searchpaths
-//local @ret <-> initmap
+//local searchpaths ==> @ret
+//local initmap ==> @ret
 //assume rc.(io.ReadSeeker)
 func GetImporter(searchpaths []string, initmap map[*types.Package]InitData) Importer
 
-//local @ret <-> rs
+//local rs <==> @ret
 //assume rs.(io.ReaderAt)
 func readerAtFromSeeker(rs io.ReadSeeker) io.ReaderAt
 
@@ -601,7 +601,7 @@ package fmtsort
 
 // Sort copies the keys and values of the map, and only reads them.
 //
-//local @ret <-> mapValue
+//local mapValue ==> @ret
 //local readonly mapValue
 func Sort(mapValue reflect.Value) SortedMap
 
@@ -737,7 +737,7 @@ package reflectlite
 // slice, because that puts a part of slice in slice.
 //
 //assume local slice
-//local @ret <-> slice
+//local slice ==> @ret
 func Swapper(slice any) func(i, j int)
 
 // Written by drfinfer from the code.
@@ -752,18 +752,18 @@ func ifaceE2I(t *abi.Type, src any, dst unsafe.Pointer)
 func maplen(unsafe.Pointer) int
 
 //assume local ptrInModule
-//local @ret <-> ptrInModule
+//local ptrInModule ==> @ret
 func resolveNameOff(ptrInModule unsafe.Pointer, off int32) unsafe.Pointer
 
 //assume local rtype
-//local @ret <-> rtype
+//local rtype ==> @ret
 func resolveTypeOff(rtype unsafe.Pointer, off int32) unsafe.Pointer
 
 //assume local : t dst src
 func typedmemmove(t *abi.Type, dst, src unsafe.Pointer)
 
 //assume local @arg
-//local @ret <-> @arg
+//local @arg ==> @ret
 func unsafe_New(*abi.Type) unsafe.Pointer
 
 type Type interface {
@@ -783,7 +783,7 @@ type Type interface {
 	Comparable() bool
 	//local @recv
 	String() string
-	//local @ret <-> @recv
+	//local @recv ==> @ret
 	Elem() Type
 }
 
@@ -1179,7 +1179,7 @@ package trace
 //assume fmt.Sprintf(_, _)
 func (d *dataTable[EI, E]) insert(id EI, data E) error
 
-//local @ret <-> d
+//local d <==> @ret
 //assume fmt.Sprintf(_, _)
 func (d *dataTable[EI, E]) mustGet(id EI) E
 
@@ -1348,11 +1348,11 @@ type ServerConfig interface {
 	WriteTimeout() time.Duration
 	//local @recv
 	SendPingTimeout() time.Duration
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	ErrorLog() *log.Logger
 	//local @recv
 	ReadTimeout() time.Duration
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	HTTP2Config() Config
 	//local @recv
 	DisableClientPriority() bool
@@ -1386,7 +1386,7 @@ type TransportConfig interface {
 	ResponseHeaderTimeout() time.Duration
 	//local @recv
 	IdleConnTimeout() time.Duration
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	HTTP2Config() Config
 }
 
@@ -1396,7 +1396,7 @@ type WriteScheduler interface {
 }
 
 type connectionStater interface {
-	//local @ret <-> @recv
+	//local @recv ==> @ret
 	ConnectionState() tls.ConnectionState
 }
 
@@ -1406,7 +1406,7 @@ type headersEnder interface {
 }
 
 type headersOrContinuation interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	HeaderBlockFragment() []byte
 }
 
@@ -1441,10 +1441,10 @@ type streamEnder interface {
 }
 
 type writeContext interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Framer() *Framer
-	//local @ret0 <-> @recv
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret0
+	//local @recv <==> @ret1
 	HeaderEncoder() (*hpack.Encoder, *bytes.Buffer)
 }
 
@@ -1597,7 +1597,7 @@ type debugFrame interface {
 }
 
 type packetConn interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	LocalAddr() netip.AddrPort
 	//local f
 	Read(f func(*datagram))

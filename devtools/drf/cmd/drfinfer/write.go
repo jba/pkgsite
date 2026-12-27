@@ -367,7 +367,11 @@ func (s *section) directives(fn *types.Func, have *marks.Func) []string {
 				if len(m.Results) > 1 {
 					ret = fmt.Sprintf("@ret%d", j)
 				}
-				from = append(from, fmt.Sprintf("//local %s <-> %s", ret, names[i]))
+				arrow := "==>"
+				if slices.Contains(r.Old, i) {
+					arrow = "<==>"
+				}
+				from = append(from, fmt.Sprintf("//local %s %s %s", names[i], arrow, ret))
 				// That also says that the argument can be local.
 				said = said || !s.l.bodyless[fn]
 			}

@@ -61,10 +61,10 @@ package tar
 //assume fi.(FileInfoNames)
 func FileInfoHeader(fi fs.FileInfo, link string) (*Header, error)
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader) *Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
 //local r
@@ -78,7 +78,7 @@ type FileInfoNames interface {
 	Gname() (string, error)
 }
 
-//local @ret <-> h
+//local h ==> @ret
 func (h *Header) FileInfo() fs.FileInfo
 
 //local tr
@@ -130,7 +130,7 @@ func (r *Reader) initFileList()
 //local fi
 func FileInfoHeader(fi fs.FileInfo) (*FileHeader, error)
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
 //assume flateReaderPool.Get().(io.ReadCloser)
@@ -140,10 +140,10 @@ func newFlateReader(r io.Reader) io.ReadCloser
 //local f
 func (f *File) DataOffset() (offset int64, err error)
 
-//local @ret0 <-> f
+//local f ==> @ret0
 func (f *File) OpenRaw() (io.Reader, error)
 
-//local @ret <-> h
+//local h ==> @ret
 func (h *FileHeader) FileInfo() fs.FileInfo
 
 //local h
@@ -187,35 +187,35 @@ package bufio
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
-//local @ret <-> w
+//local r ==> @ret
+//local w ==> @ret
 func NewReadWriter(r *Reader, w *Writer) *ReadWriter
 
-//local @ret <-> rd
+//local rd <==> @ret
 func NewReader(rd io.Reader) *Reader
 
-//local @ret <-> rd
+//local rd <==> @ret
 func NewReaderSize(rd io.Reader, size int) *Reader
 
-//local @ret <-> r
+//local r ==> @ret
 func NewScanner(r io.Reader) *Scanner
 
-//local @ret <-> w
+//local w <==> @ret
 func NewWriter(w io.Writer) *Writer
 
-//local @ret <-> w
+//local w <==> @ret
 func NewWriterSize(w io.Writer, size int) *Writer
 
-//local @ret1 <-> data
+//local data <==> @ret1
 func ScanBytes(data []byte, atEOF bool) (advance int, token []byte, err error)
 
-//local @ret1 <-> data
+//local data <==> @ret1
 func ScanLines(data []byte, atEOF bool) (advance int, token []byte, err error)
 
-//local @ret1 <-> data
+//local data <==> @ret1
 func ScanRunes(data []byte, atEOF bool) (advance int, token []byte, err error)
 
-//local @ret1 <-> data
+//local data <==> @ret1
 func ScanWords(data []byte, atEOF bool) (advance int, token []byte, err error)
 
 //local b
@@ -224,7 +224,7 @@ func (b *Reader) Buffered() int
 //local b
 func (b *Reader) Discard(n int) (discarded int, err error)
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (b *Reader) Peek(n int) ([]byte, error)
 
 //local : b p
@@ -236,13 +236,13 @@ func (b *Reader) ReadByte() (byte, error)
 //local b
 func (b *Reader) ReadBytes(delim byte) ([]byte, error)
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (b *Reader) ReadLine() (line []byte, isPrefix bool, err error)
 
 //local b
 func (b *Reader) ReadRune() (r rune, size int, err error)
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (b *Reader) ReadSlice(delim byte) (line []byte, err error)
 
 //local b
@@ -268,7 +268,7 @@ func (b *Reader) WriteTo(w io.Writer) (n int64, err error)
 //local s
 func (s *Scanner) Buffer(buf []byte, max int)
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scanner) Bytes() []byte
 
 //local s
@@ -283,7 +283,7 @@ func (s *Scanner) Text() string
 //local b
 func (b *Writer) Available() int
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *Writer) AvailableBuffer() []byte
 
 //local b
@@ -321,7 +321,7 @@ package bytes
 // The result refers to b, but its methods only read b. The result itself can change,
 // because it has a position. So only its locality comes from b.
 //
-//local @ret <-> b
+//local b ==> @ret
 //local readonly b
 func NewReader(b []byte) *Reader
 
@@ -349,21 +349,21 @@ func ContainsRune(b []byte, r rune) bool
 func Count(s, sep []byte) int
 
 //local sep
-//local @ret0 <-> s
-//local @ret1 <-> s
+//local s <==> @ret0
+//local s <==> @ret1
 func Cut(s, sep []byte) (before, after []byte, found bool)
 
 //local sep
-//local @ret0 <-> s
-//local @ret1 <-> s
+//local s <==> @ret0
+//local s <==> @ret1
 func CutLast(s, sep []byte) (before, after []byte, found bool)
 
 //local prefix
-//local @ret0 <-> s
+//local s <==> @ret0
 func CutPrefix(s, prefix []byte) (after []byte, found bool)
 
 //local suffix
-//local @ret0 <-> s
+//local s <==> @ret0
 func CutSuffix(s, suffix []byte) (before []byte, found bool)
 
 //local : a b
@@ -372,14 +372,14 @@ func Equal(a, b []byte) bool
 //local : s t
 func EqualFold(s, t []byte) bool
 
-//local @ret <-> s
+//local s ==> @ret
 func Fields(s []byte) [][]byte
 
 //local f
-//local @ret <-> s
+//local s ==> @ret
 func FieldsFunc(s []byte, f func(rune) bool) [][]byte
 
-//local @ret <-> f
+//local f ==> @ret
 func FieldsFuncSeq(s []byte, f func(rune) bool) iter.Seq[[]byte]
 
 //local : s prefix
@@ -421,7 +421,7 @@ func LastIndexFunc(s []byte, f func(r rune) bool) int
 //local : mapping s
 func Map(mapping func(r rune) rune, s []byte) []byte
 
-//local @ret <-> buf
+//local buf ==> @ret
 func NewBuffer(buf []byte) *Buffer
 
 //local b
@@ -437,25 +437,25 @@ func ReplaceAll(s, old, new []byte) []byte
 func Runes(s []byte) []rune
 
 //local sep
-//local @ret <-> s
+//local s ==> @ret
 func Split(s, sep []byte) [][]byte
 
 //local sep
-//local @ret <-> s
+//local s ==> @ret
 func SplitAfter(s, sep []byte) [][]byte
 
 //local sep
-//local @ret <-> s
+//local s ==> @ret
 func SplitAfterN(s, sep []byte, n int) [][]byte
 
-//local @ret <-> sep
+//local sep ==> @ret
 func SplitAfterSeq(s, sep []byte) iter.Seq[[]byte]
 
 //local sep
-//local @ret <-> s
+//local s ==> @ret
 func SplitN(s, sep []byte, n int) [][]byte
 
-//local @ret <-> sep
+//local sep ==> @ret
 func SplitSeq(s, sep []byte) iter.Seq[[]byte]
 
 //local s
@@ -482,45 +482,45 @@ func ToUpperSpecial(c unicode.SpecialCase, s []byte) []byte
 //local : s replacement
 func ToValidUTF8(s, replacement []byte) []byte
 
-//local @ret <-> s
+//local s <==> @ret
 func Trim(s []byte, cutset string) []byte
 
 //local f
-//local @ret <-> s
+//local s <==> @ret
 func TrimFunc(s []byte, f func(r rune) bool) []byte
 
-//local @ret <-> s
+//local s <==> @ret
 func TrimLeft(s []byte, cutset string) []byte
 
 //local f
-//local @ret <-> s
+//local s <==> @ret
 func TrimLeftFunc(s []byte, f func(r rune) bool) []byte
 
 //local prefix
-//local @ret <-> s
+//local s <==> @ret
 func TrimPrefix(s, prefix []byte) []byte
 
-//local @ret <-> s
+//local s <==> @ret
 func TrimRight(s []byte, cutset string) []byte
 
 //local f
-//local @ret <-> s
+//local s <==> @ret
 func TrimRightFunc(s []byte, f func(r rune) bool) []byte
 
-//local @ret <-> s
+//local s <==> @ret
 func TrimSpace(s []byte) []byte
 
 //local suffix
-//local @ret <-> s
+//local s <==> @ret
 func TrimSuffix(s, suffix []byte) []byte
 
 //local b
 func (b *Buffer) Available() int
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *Buffer) AvailableBuffer() []byte
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *Buffer) Bytes() []byte
 
 //local b
@@ -532,10 +532,10 @@ func (b *Buffer) Grow(n int)
 //local b
 func (b *Buffer) Len() int
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *Buffer) Next(n int) []byte
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (b *Buffer) Peek(n int) ([]byte, error)
 
 //local : b p
@@ -624,7 +624,7 @@ package cmp
 
 // Written by drfinfer from the code.
 
-//local @ret <-> vals
+//local vals <==> @ret
 func Or[T comparable](vals ...T) T
 
 -- compress/bzip2 --
@@ -632,10 +632,10 @@ package bzip2
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader) io.Reader
 
-//local @ret <-> r
+//local r ==> @ret
 //assume r.(io.ByteReader)
 func newBitReader(r io.Reader) bitReader
 
@@ -650,11 +650,11 @@ func (f *decompressor) Read(b []byte) (int, error)
 // This stores r in a new object, and returns that.
 //
 //assume local r
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader) io.ReadCloser
 
 //assume local : r dict
-//local @ret <-> r
+//local r ==> @ret
 func NewReaderDict(r io.Reader, dict []byte) io.ReadCloser
 
 // These call functions that are stored in d. The functions are methods of compressor.
@@ -667,10 +667,11 @@ func (d *compressor) close() error
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> w
+//local w ==> @ret0
 func NewWriter(w io.Writer, level int) (*Writer, error)
 
-//local @ret0 <-> w
+//local w ==> @ret0
+//local dict ==> @ret0
 func NewWriterDict(w io.Writer, level int, dict []byte) (*Writer, error)
 
 //local e
@@ -704,15 +705,15 @@ package gzip
 // return the object. There is no way to say that a parameter is stored in the receiver.
 
 //assume local r
-//local @ret0 <-> r
+//local r ==> @ret0
 func NewReader(r io.Reader) (*Reader, error)
 
 //assume local w
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
 //assume local w
-//local @ret0 <-> w
+//local w ==> @ret0
 func NewWriterLevel(w io.Writer, level int) (*Writer, error)
 
 // These get a part of z ready to read the next stream, by storing another part of z in it.
@@ -759,7 +760,7 @@ func (w *Writer) Close() error
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader, order Order, litWidth int) io.ReadCloser
 
 //local r
@@ -796,23 +797,23 @@ package zlib
 // These store r in a new object by calling its Reset method, and return the object.
 
 //assume local r
-//local @ret0 <-> r
+//local r ==> @ret0
 func NewReader(r io.Reader) (io.ReadCloser, error)
 
 //assume local : r dict
-//local @ret0 <-> r
+//local r ==> @ret0
 func NewReaderDict(r io.Reader, dict []byte) (io.ReadCloser, error)
 
 // Written by drfinfer from the code.
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
-//local @ret0 <-> w
+//local w ==> @ret0
 func NewWriterLevel(w io.Writer, level int) (*Writer, error)
 
-//local @ret0 <-> w
-//local @ret0 <-> dict
+//local w ==> @ret0
+//local dict ==> @ret0
 func NewWriterLevelDict(w io.Writer, level int, dict []byte) (*Writer, error)
 
 type Resetter interface {
@@ -821,9 +822,12 @@ type Resetter interface {
 }
 
 //local z
+func (z *Writer) Close() error
+
+//local z
 func (z *Writer) Reset(w io.Writer)
 
-//local p
+//local : z p
 func (z *Writer) Write(p []byte) (n int, err error)
 
 //local : z dict
@@ -842,19 +846,19 @@ func Fix(h Interface, i int)
 //local h
 func Init(h Interface)
 
-//local @ret <-> h
+//local h <==> @ret
 func Pop(h Interface) any
 
 //local h
 func Push(h Interface, x any)
 
-//local @ret <-> h
+//local h <==> @ret
 func Remove(h Interface, i int) any
 
 type Interface interface {
 	//local @recv
 	Push(x any)
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Pop() any
 }
 
@@ -863,19 +867,19 @@ package list
 
 // Written by drfinfer from the code.
 
-//local @ret <-> e
+//local e <==> @ret
 func (e *Element) Next() *Element
 
-//local @ret <-> e
+//local e <==> @ret
 func (e *Element) Prev() *Element
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *List) Back() *Element
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *List) Front() *Element
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *List) Init() *List
 
 //local l
@@ -901,13 +905,13 @@ func (r *Ring) Do(f func(any))
 //local r
 func (r *Ring) Len() int
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Ring) Move(n int) *Ring
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Ring) Next() *Ring
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Ring) Prev() *Ring
 
 -- context --
@@ -919,16 +923,16 @@ package context
 //contended
 type Context interface {
 	//local : @recv key
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	//frozen @ret
 	Value(key any) any
 	//local @recv
 	Deadline() (deadline time.Time, ok bool)
 	//local @recv
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Done() <-chan struct{}
 	//local @recv
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Err() error
 }
 
@@ -939,9 +943,9 @@ var Canceled error
 
 // Any goroutine that has the context can get val from it.
 //
-//local @ret <-> parent
-//local @ret <-> key
-//local @ret <-> val
+//local parent ==> @ret
+//local key ==> @ret
+//local val ==> @ret
 //frozen val
 func WithValue(parent Context, key, val any) Context
 
@@ -950,7 +954,7 @@ func WithValue(parent Context, key, val any) Context
 //local c
 func Cause(c Context) error
 
-//local @ret <-> parent
+//local parent ==> @ret
 func WithoutCancel(parent Context) Context
 
 type afterFuncer interface {
@@ -967,7 +971,7 @@ func (c *cancelCtx) Err() error
 func (c *cancelCtx) propagateCancel(parent Context, child canceler)
 
 type canceler interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Done() <-chan struct{}
 }
 
@@ -988,7 +992,7 @@ type Decapsulator interface {
 }
 
 type Decrypter interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Public() PublicKey
 	//local : @recv rand msg opts
 	Decrypt(rand io.Reader, msg []byte, opts DecrypterOpts) (plaintext []byte, err error)
@@ -1007,7 +1011,7 @@ type MessageSigner interface {
 }
 
 type Signer interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Public() PublicKey
 	//local : @recv rand digest opts
 	Sign(rand io.Reader, digest []byte, opts SignerOpts) (signature []byte, err error)
@@ -1032,45 +1036,45 @@ package cipher
 // Written by drfinfer from the code.
 
 //local iv
-//local @ret <-> b
+//local b <==> @ret
 //assume b.(cbcDecAble)
 func NewCBCDecrypter(b Block, iv []byte) BlockMode
 
 //local iv
-//local @ret <-> b
+//local b <==> @ret
 //assume b.(cbcEncAble)
 func NewCBCEncrypter(b Block, iv []byte) BlockMode
 
 //local iv
-//local @ret <-> block
+//local block ==> @ret
 func NewCFBDecrypter(block Block, iv []byte) Stream
 
 //local iv
-//local @ret <-> block
+//local block ==> @ret
 func NewCFBEncrypter(block Block, iv []byte) Stream
 
 //local iv
-//local @ret <-> block
+//local block <==> @ret
 //assume block.(ctrAble)
 func NewCTR(block Block, iv []byte) Stream
 
-//local @ret0 <-> cipher
+//local cipher <==> @ret0
 func NewGCM(cipher Block) (AEAD, error)
 
-//local @ret0 <-> cipher
+//local cipher <==> @ret0
 func NewGCMWithNonceSize(cipher Block, size int) (AEAD, error)
 
 //local cipher
 func NewGCMWithRandomNonce(cipher Block) (AEAD, error)
 
-//local @ret0 <-> cipher
+//local cipher <==> @ret0
 func NewGCMWithTagSize(cipher Block, tagSize int) (AEAD, error)
 
 //local iv
-//local @ret <-> b
+//local b ==> @ret
 func NewOFB(b Block, iv []byte) Stream
 
-//local @ret0 <-> cipher
+//local cipher <==> @ret0
 //assume cipher.(gcmAble)
 func newGCMFallback(cipher Block, nonceSize, tagSize int) (AEAD, error)
 
@@ -1080,10 +1084,10 @@ type AEAD interface {
 	//local @recv
 	Overhead() int
 	//local : @recv nonce plaintext additionalData
-	//local @ret <-> dst
+	//local dst <==> @ret
 	Seal(dst, nonce, plaintext, additionalData []byte) []byte
 	//local : @recv nonce ciphertext additionalData
-	//local @ret0 <-> dst
+	//local dst <==> @ret0
 	Open(dst, nonce, ciphertext, additionalData []byte) ([]byte, error)
 }
 
@@ -1187,20 +1191,20 @@ func (c *nistCurve) ecdh(local *PrivateKey, remote *PublicKey) ([]byte, error)
 // Written by drfinfer from the code.
 
 type Curve interface {
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	GenerateKey(rand io.Reader) (*PrivateKey, error)
 	//local key
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	NewPrivateKey(key []byte) (*PrivateKey, error)
 	//local key
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	NewPublicKey(key []byte) (*PublicKey, error)
 }
 
 type KeyExchanger interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	PublicKey() *PublicKey
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Curve() Curve
 	//local : @recv @arg
 	ECDH(*PublicKey) ([]byte, error)
@@ -1209,7 +1213,7 @@ type KeyExchanger interface {
 //local k
 func (k *PrivateKey) Bytes() []byte
 
-//local @ret <-> k
+//local k <==> @ret
 func (k *PrivateKey) Curve() Curve
 
 //local : k remote
@@ -1218,16 +1222,16 @@ func (k *PrivateKey) ECDH(remote *PublicKey) ([]byte, error)
 //local : k x
 func (k *PrivateKey) Equal(x crypto.PrivateKey) bool
 
-//local @ret <-> k
+//local k <==> @ret
 func (k *PrivateKey) Public() crypto.PublicKey
 
-//local @ret <-> k
+//local k <==> @ret
 func (k *PrivateKey) PublicKey() *PublicKey
 
 //local k
 func (k *PublicKey) Bytes() []byte
 
-//local @ret <-> k
+//local k <==> @ret
 func (k *PublicKey) Curve() Curve
 
 //local : k x
@@ -1239,15 +1243,15 @@ package ecdsa
 // Written by drfinfer from the code.
 
 //local r
-//local @ret0 <-> c
+//local c ==> @ret0
 func GenerateKey(c elliptic.Curve, r io.Reader) (*PrivateKey, error)
 
 //local data
-//local @ret0 <-> curve
+//local curve ==> @ret0
 func ParseRawPrivateKey(curve elliptic.Curve, data []byte) (*PrivateKey, error)
 
 //local data
-//local @ret0 <-> curve
+//local curve ==> @ret0
 func ParseUncompressedPublicKey(curve elliptic.Curve, data []byte) (*PublicKey, error)
 
 //local : rand priv hash
@@ -1271,7 +1275,7 @@ func (priv *PrivateKey) ECDH() (*ecdh.PrivateKey, error)
 //local : priv x
 func (priv *PrivateKey) Equal(x crypto.PrivateKey) bool
 
-//local @ret <-> priv
+//local priv <==> @ret
 func (priv *PrivateKey) Public() crypto.PublicKey
 
 //local : priv random digest opts
@@ -1347,7 +1351,7 @@ func Unmarshal(curve Curve, data []byte) (x, y *big.Int)
 func UnmarshalCompressed(curve Curve, data []byte) (x, y *big.Int)
 
 type Curve interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Params() *CurveParams
 	//local : @recv x y
 	IsOnCurve(x, y *big.Int) bool
@@ -1370,7 +1374,7 @@ func (curve *CurveParams) Double(x1, y1 *big.Int) (*big.Int, *big.Int)
 //local : curve x y
 func (curve *CurveParams) IsOnCurve(x, y *big.Int) bool
 
-//local @ret <-> curve
+//local curve <==> @ret
 func (curve *CurveParams) Params() *CurveParams
 
 //local : curve k
@@ -1442,32 +1446,32 @@ package hpke
 //local curve
 func DHKEM(curve ecdh.Curve) KEM
 
-//local @ret0 <-> priv
+//local priv ==> @ret0
 func NewDHKEMPrivateKey(priv ecdh.KeyExchanger) (PrivateKey, error)
 
-//local @ret0 <-> pub
+//local pub ==> @ret0
 func NewDHKEMPublicKey(pub *ecdh.PublicKey) (PublicKey, error)
 
-//local @ret0 <-> pq
-//local @ret0 <-> t
+//local pq ==> @ret0
+//local t ==> @ret0
 func NewHybridPrivateKey(pq crypto.Decapsulator, t ecdh.KeyExchanger) (PrivateKey, error)
 
-//local @ret0 <-> pq
-//local @ret0 <-> t
+//local pq ==> @ret0
+//local t ==> @ret0
 func NewHybridPublicKey(pq crypto.Encapsulator, t *ecdh.PublicKey) (PublicKey, error)
 
-//local @ret0 <-> priv
+//local priv ==> @ret0
 func NewMLKEMPrivateKey(priv crypto.Decapsulator) (PrivateKey, error)
 
-//local @ret0 <-> pub
+//local pub ==> @ret0
 func NewMLKEMPublicKey(pub crypto.Encapsulator) (PublicKey, error)
 
 //local : enc k aead info
-//local @ret0 <-> kdf
+//local kdf ==> @ret0
 func NewRecipient(enc []byte, k PrivateKey, kdf KDF, aead AEAD, info []byte) (*Recipient, error)
 
 //local : pk aead info
-//local @ret1 <-> kdf
+//local kdf ==> @ret1
 func NewSender(pk PublicKey, kdf KDF, aead AEAD, info []byte) (enc []byte, s *Sender, err error)
 
 //local : k kdf aead info ciphertext
@@ -1489,26 +1493,26 @@ type KDF interface {
 type KEM interface {
 	//local @recv
 	ID() uint16
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	GenerateKey() (PrivateKey, error)
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	NewPublicKey([]byte) (PublicKey, error)
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	NewPrivateKey([]byte) (PrivateKey, error)
 	//local ikm
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	DeriveKeyPair(ikm []byte) (PrivateKey, error)
 }
 
 type PrivateKey interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	KEM() KEM
-	//local @ret <-> @recv
+	//local @recv ==> @ret
 	PublicKey() PublicKey
 }
 
 type PublicKey interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	KEM() KEM
 	//local @recv
 	Bytes() []byte
@@ -1734,7 +1738,7 @@ func (priv *PrivateKey) Equal(x crypto.PrivateKey) bool
 //local priv
 func (priv *PrivateKey) Precompute()
 
-//local @ret <-> priv
+//local priv <==> @ret
 func (priv *PrivateKey) Public() crypto.PublicKey
 
 //local : priv rand digest opts
@@ -1804,7 +1808,7 @@ func SumSHAKE128(data []byte, length int) []byte
 func SumSHAKE256(data []byte, length int) []byte
 
 //local s
-//local @ret0 <-> p
+//local p <==> @ret0
 func (s *SHA3) AppendBinary(p []byte) ([]byte, error)
 
 //local s
@@ -1823,7 +1827,7 @@ func (s *SHA3) Reset()
 func (s *SHA3) Size() int
 
 //local s
-//local @ret <-> b
+//local b <==> @ret
 func (s *SHA3) Sum(b []byte) []byte
 
 //local : s data
@@ -1833,7 +1837,7 @@ func (s *SHA3) UnmarshalBinary(data []byte) error
 func (s *SHA3) Write(p []byte) (n int, err error)
 
 //local s
-//local @ret0 <-> p
+//local p <==> @ret0
 func (s *SHAKE) AppendBinary(p []byte) ([]byte, error)
 
 //local s
@@ -1893,22 +1897,22 @@ package tls
 
 // Written by drfinfer from the code.
 
-//local @ret <-> conn
-//local @ret <-> config
+//local conn ==> @ret
+//local config ==> @ret
 func Client(conn net.Conn, config *Config) *Conn
 
-//local @ret0 <-> config
+//local config ==> @ret0
 func Listen(network, laddr string, config *Config) (net.Listener, error)
 
-//local @ret <-> inner
-//local @ret <-> config
+//local inner ==> @ret
+//local config ==> @ret
 func NewListener(inner net.Listener, config *Config) net.Listener
 
-//local @ret0 <-> state
+//local state ==> @ret0
 func NewResumptionState(ticket []byte, state *SessionState) (*ClientSessionState, error)
 
-//local @ret <-> conn
-//local @ret <-> config
+//local conn ==> @ret
+//local config ==> @ret
 func Server(conn net.Conn, config *Config) *Conn
 
 //local : certPEMBlock keyPEMBlock
@@ -1921,7 +1925,7 @@ func cloneHash(in hash.Hash, h crypto.Hash) hash.Hash
 //assume fmt.Sprintf(_, _)
 func legacyTypeAndHashFromPublicKey(pub crypto.PublicKey) (sigType uint8, hash crypto.Hash, err error)
 
-//local @ret <-> h
+//local h ==> @ret
 //assume h().(constantTimeHash)
 func newConstantTimeHash(h func() hash.Hash) func() hash.Hash
 
@@ -1950,7 +1954,7 @@ func verifyHandshakeSignature(sigType uint8, pubkey crypto.PublicKey, hashFunc c
 //assume fmt.Sprintf(_, _)
 func verifyLegacyHandshakeSignature(sigType uint8, pubkey crypto.PublicKey, hashFunc crypto.Hash, hashed, sig []byte) error
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *CertificateRequestInfo) Context() context.Context
 
 //local cri
@@ -1962,7 +1966,7 @@ func (e *CertificateVerificationError) Error() string
 //local e
 func (e *CertificateVerificationError) Unwrap() error
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *ClientHelloInfo) Context() context.Context
 
 //local chi
@@ -1970,11 +1974,11 @@ func (c *ClientHelloInfo) Context() context.Context
 //assume c.PrivateKey.(crypto.Decrypter)
 func (chi *ClientHelloInfo) SupportsCertificate(c *Certificate) error
 
-//local @ret0 <-> cs
-//local @ret1 <-> cs
+//local cs <==> @ret0
+//local cs <==> @ret1
 func (cs *ClientSessionState) ResumptionState() (ticket []byte, state *SessionState, err error)
 
-//local @ret <-> c
+//local c ==> @ret
 func (c *Config) Clone() *Config
 
 //local : c identity cs
@@ -1986,22 +1990,22 @@ func (c *Config) EncryptTicket(cs ConnectionState, ss *SessionState) ([]byte, er
 //local : c keys
 func (c *Config) SetSessionTicketKeys(keys [][32]byte)
 
-//local @ret <-> c
+//local c ==> @ret
 func (c *Conn) ConnectionState() ConnectionState
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Conn) LocalAddr() net.Addr
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Conn) NetConn() net.Conn
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Conn) OCSPResponse() []byte
 
 //local b
 func (c *Conn) Read(b []byte) (int, error)
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Conn) RemoteAddr() net.Addr
 
 //local b
@@ -2024,7 +2028,7 @@ func (e *ECHRejectionError) Error() string
 //local q
 func (q *QUICConn) Close() error
 
-//local @ret <-> q
+//local q ==> @ret
 func (q *QUICConn) ConnectionState() ConnectionState
 
 //local q
@@ -2058,14 +2062,14 @@ type constantTimeHash interface {
 func (ka *ecdheKeyAgreement) generateServerKeyExchange(config *Config, cert *Certificate, clientHello *clientHelloMsg, hello *serverHelloMsg) (*serverKeyExchangeMsg, error)
 
 //local hc
-//local @ret0 <-> record
+//local record <==> @ret0
 //assume hc.cipher.(cipher.Stream)
 //assume hc.cipher.(aead)
 //assume hc.cipher.(cbcMode)
 func (hc *halfConn) decrypt(record []byte) ([]byte, recordType, error)
 
 //local : hc payload rand
-//local @ret0 <-> record
+//local record <==> @ret0
 //assume hc.cipher.(cipher.Stream)
 //assume hc.cipher.(aead)
 //assume hc.cipher.(cbcMode)
@@ -2166,13 +2170,13 @@ func signaturePublicKeyAlgoMismatchError(expectedPubKeyAlgo PublicKeyAlgorithm, 
 //local pemCerts
 func (s *CertPool) AppendCertsFromPEM(pemCerts []byte) (ok bool)
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *CertPool) Clone() *CertPool
 
 //local : s other
 func (s *CertPool) Equal(other *CertPool) bool
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *CertPool) Subjects() [][]byte
 
 //local c
@@ -2200,11 +2204,11 @@ func (e CertificateInvalidError) Error() string
 func (h HostnameError) Error() string
 
 //local o
-//local @ret0 <-> b
+//local b <==> @ret0
 func (o OID) AppendBinary(b []byte) ([]byte, error)
 
 //local o
-//local @ret0 <-> b
+//local b <==> @ret0
 func (o OID) AppendText(b []byte) ([]byte, error)
 
 //local : oid other
@@ -2278,7 +2282,7 @@ func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *R
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //local ctx
-//local @ret0 <-> tx
+//local tx ==> @ret0
 //contended tx
 //local readonly args
 func (tx *Tx) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
@@ -2327,7 +2331,7 @@ func (db *DB) SetConnMaxIdleTime(d time.Duration)
 
 // The driver is the one given to Register.
 //
-//local @ret <-> db
+//local db <==> @ret
 //contended db
 //frozen @ret
 func (db *DB) Driver() driver.Driver
@@ -2396,11 +2400,11 @@ func Register(name string, driver driver.Driver)
 //assume ci.(driver.NamedValueChecker)
 //assume si.(driver.ColumnConverter)
 //assume local args
-//local @ret0 <-> args
+//local args ==> @ret0
 func driverArgsConnLocked(ci driver.Conn, ds *driverStmt, args []any) ([]driver.NamedValue, error)
 
 //local : ctx ci
-//local @ret0 <-> ds
+//local ds ==> @ret0
 //assume local args
 func resultFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (Result, error)
 
@@ -2409,7 +2413,7 @@ func resultFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, ar
 func rowsiFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (driver.Rows, error)
 
 //local : db ctx release
-//local @ret0 <-> dc
+//local dc ==> @ret0
 //assume dc.ci.(driver.ExecerContext)
 //assume dc.ci.(driver.Execer)
 //assume local args
@@ -2436,7 +2440,7 @@ func (ns *NullString) Scan(value any) error
 
 // Written by drfinfer from the code.
 
-//local @ret <-> value
+//local value ==> @ret
 func Named(name string, value any) NamedArg
 
 //assume driveri.(driver.DriverContext)
@@ -2498,7 +2502,7 @@ func (ci *ColumnType) Nullable() (nullable, ok bool)
 func (ci *ColumnType) ScanType() reflect.Type
 
 //local : ctx args
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *Conn) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
 //local : c ctx
@@ -2540,10 +2544,10 @@ func (db *DB) removeDep(x finalCloser, dep any) error
 //local db
 //local x if fmt.Sprintf(_, x)
 //local readonly dep if fmt.Sprintf(_, dep)
-//local @ret <-> x
+//local x <==> @ret
 func (db *DB) removeDepLocked(x finalCloser, dep any) func() error
 
-//local @ret0 <-> n
+//local n <==> @ret0
 //assume driver.defaultConverter.ConvertValue(_, _)
 //assume v.(driver.Valuer)
 func (n Null[T]) Value() (driver.Value, error)
@@ -2591,7 +2595,7 @@ func (s *Stmt) QueryRow(args ...any) *Row
 func (s *Stmt) QueryRowContext(ctx context.Context, args ...any) *Row
 
 //local args
-//local @ret0 <-> tx
+//local tx ==> @ret0
 func (tx *Tx) Exec(query string, args ...any) (Result, error)
 
 //local args
@@ -2694,7 +2698,7 @@ type ConnPrepareContext interface {
 type Connector interface {
 	//local : @recv @arg
 	Connect(context.Context) (Conn, error)
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Driver() Driver
 }
 
@@ -2836,7 +2840,7 @@ type decimalDecompose interface {
 }
 
 //local v if fmt.Sprintf(_, v)
-//local @ret0 <-> v
+//local v <==> @ret0
 //assume v.(Valuer)
 //assume v.(decimalDecompose)
 func (defaultConverter) ConvertValue(v any) (Value, error)
@@ -2845,7 +2849,7 @@ func (defaultConverter) ConvertValue(v any) (Value, error)
 func (int32Type) ConvertValue(v any) (Value, error)
 
 //local v if fmt.Sprintf(_, v)
-//local @ret0 <-> v
+//local v <==> @ret0
 func (stringType) ConvertValue(v any) (Value, error)
 
 -- debug/buildinfo --
@@ -2856,7 +2860,7 @@ package buildinfo
 type exe interface {
 	//local @recv
 	DataStart() (uint64, uint64)
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	DataReader(addr uint64) (io.ReaderAt, error)
 }
 
@@ -2865,14 +2869,14 @@ package dwarf
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> abbrev
-//local @ret0 <-> aranges
-//local @ret0 <-> frame
-//local @ret0 <-> info
-//local @ret0 <-> line
-//local @ret0 <-> pubnames
-//local @ret0 <-> ranges
-//local @ret0 <-> str
+//local abbrev ==> @ret0
+//local aranges ==> @ret0
+//local frame ==> @ret0
+//local info ==> @ret0
+//local line ==> @ret0
+//local pubnames ==> @ret0
+//local ranges ==> @ret0
+//local str ==> @ret0
 func New(abbrev, aranges, frame, info, line, pubnames, ranges, str []byte) (*Data, error)
 
 //local t
@@ -2881,13 +2885,13 @@ func (t *ArrayType) Size() int64
 //local t
 func (t *ArrayType) String() string
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *BasicType) Basic() *BasicType
 
 //local t
 func (t *BasicType) String() string
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *CommonType) Common() *CommonType
 
 //local c
@@ -2897,22 +2901,22 @@ func (c *CommonType) Size() int64
 func (d *Data) AddSection(name string, contents []byte) error
 
 //local cu
-//local @ret0 <-> d
+//local d ==> @ret0
 func (d *Data) LineReader(cu *Entry) (*LineReader, error)
 
 //local : d e
 func (d *Data) Ranges(e *Entry) ([][2]uint64, error)
 
-//local @ret <-> d
+//local d ==> @ret
 func (d *Data) Reader() *Reader
 
 //local t
 func (t *DotDotDotType) String() string
 
-//local @ret <-> e
+//local e <==> @ret
 func (e *Entry) AttrField(a Attr) *Field
 
-//local @ret <-> e
+//local e <==> @ret
 func (e *Entry) Val(a Attr) any
 
 //local t
@@ -2921,7 +2925,7 @@ func (t *EnumType) String() string
 //local t
 func (t *FuncType) String() string
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *LineReader) Files() []*LineFile
 
 //local entry
@@ -2936,7 +2940,7 @@ func (r *LineReader) Seek(pos LineReaderPos)
 //local entry
 func (r *LineReader) SeekPC(pc uint64, entry *LineEntry) error
 
-//local @ret <-> r
+//local r ==> @ret
 func (r *LineReader) Tell() LineReaderPos
 
 //local t
@@ -2951,16 +2955,16 @@ func (t *QualType) String() string
 //local r
 func (r *Reader) AddressSize() int
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Reader) ByteOrder() binary.ByteOrder
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) Next() (*Entry, error)
 
 //local r
 func (r *Reader) Seek(off Offset)
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) SeekPC(pc uint64) (*Entry, error)
 
 //local r
@@ -2973,7 +2977,7 @@ func (t *StructType) Defn() string
 func (t *StructType) String() string
 
 type Type interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Common() *CommonType
 	//local @recv
 	String() string
@@ -2996,7 +3000,7 @@ func (t *VoidType) String() string
 type typeReader interface {
 	//local @recv
 	Seek(Offset)
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Next() (*Entry, error)
 	//local @recv
 	AddressSize() int
@@ -3010,17 +3014,17 @@ package elf
 //local f
 func (f *File) Close() error
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) Section(name string) *Section
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) SectionByType(typ SectionType) *Section
 
 //local e
 //assume fmt.Sprintf(_, e.val)
 func (e *FormatError) Error() string
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Prog) Open() io.ReadSeeker
 
 -- debug/gosym --
@@ -3028,7 +3032,7 @@ package gosym
 
 // Written by drfinfer from the code.
 
-//local @ret <-> data
+//local data ==> @ret
 func NewLineTable(data []byte, text uint64) *LineTable
 
 //local e
@@ -3053,22 +3057,22 @@ func (s *Sym) ReceiverName() string
 //local s
 func (s *Sym) Static() bool
 
-//local @ret1 <-> t
+//local t <==> @ret1
 func (t *Table) LineToPC(file string, line int) (pc uint64, fn *Func, err error)
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Table) LookupFunc(name string) *Func
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Table) LookupSym(name string) *Sym
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Table) PCToFunc(pc uint64) *Func
 
-//local @ret2 <-> t
+//local t <==> @ret2
 func (t *Table) PCToLine(pc uint64) (file string, line int, fn *Func)
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Table) SymByAddr(addr uint64) *Sym
 
 //local e
@@ -3094,10 +3098,10 @@ func (f *File) ImportedLibraries() ([]string, error)
 //local f
 func (f *File) ImportedSymbols() ([]string, error)
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) Section(name string) *Section
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) Segment(name string) *Segment
 
 //local e
@@ -3105,23 +3109,23 @@ func (f *File) Segment(name string) *Segment
 func (e *FormatError) Error() string
 
 type Load interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Raw() []byte
 }
 
-//local @ret <-> b
+//local b <==> @ret
 func (b LoadBytes) Raw() []byte
 
 //local s
 func (s *Section) Data() ([]byte, error)
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *Section) Open() io.ReadSeeker
 
 //local s
 func (s *Segment) Data() ([]byte, error)
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *Segment) Open() io.ReadSeeker
 
 -- debug/pe --
@@ -3132,7 +3136,7 @@ package pe
 //local : sym st
 func (sym *COFFSymbol) FullName(st StringTable) (string, error)
 
-//local @ret0 <-> f
+//local f <==> @ret0
 func (f *File) COFFSymbolReadSectionDefAux(idx int) (*COFFSymbolAuxFormat5, error)
 
 //local f
@@ -3147,7 +3151,7 @@ func (f *File) ImportedLibraries() ([]string, error)
 //local f
 func (f *File) ImportedSymbols() ([]string, error)
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) Section(name string) *Section
 
 //local e
@@ -3156,7 +3160,7 @@ func (e *FormatError) Error() string
 //local s
 func (s *Section) Data() ([]byte, error)
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *Section) Open() io.ReadSeeker
 
 //local st
@@ -3170,7 +3174,7 @@ package plan9obj
 //local f
 func (f *File) Close() error
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) Section(name string) *Section
 
 //local f
@@ -3179,7 +3183,7 @@ func (f *File) Symbols() ([]Sym, error)
 //local s
 func (s *Section) Data() ([]byte, error)
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *Section) Open() io.ReadSeeker
 
 //local e
@@ -3191,10 +3195,10 @@ package embed
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> f
+//local f ==> @ret0
 func (f FS) Open(name string) (fs.File, error)
 
-//local @ret0 <-> f
+//local f ==> @ret0
 func (f FS) ReadDir(name string) ([]fs.DirEntry, error)
 
 //local f
@@ -3207,7 +3211,7 @@ package encoding
 
 type BinaryAppender interface {
 	//local @recv
-	//local @ret0 <-> b
+	//local b <==> @ret0
 	AppendBinary(b []byte) ([]byte, error)
 }
 
@@ -3223,7 +3227,7 @@ type BinaryUnmarshaler interface {
 
 type TextAppender interface {
 	//local @recv
-	//local @ret0 <-> b
+	//local b <==> @ret0
 	AppendText(b []byte) ([]byte, error)
 }
 
@@ -3248,10 +3252,10 @@ func Decode(dst, src []byte, flush bool) (ndst, nsrc int, err error)
 //local : dst src
 func Encode(dst, src []byte) int
 
-//local @ret <-> r
+//local r ==> @ret
 func NewDecoder(r io.Reader) io.Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewEncoder(w io.Writer) io.WriteCloser
 
 -- encoding/asn1 --
@@ -3259,16 +3263,10 @@ package asn1
 
 // Written by drfinfer from the code.
 
-//local val
-func Unmarshal(b []byte, val any) (rest []byte, err error)
-
-//local val
-func UnmarshalWithParams(b []byte, val any, params string) (rest []byte, err error)
-
 //local b
 func (b BitString) At(i int) int
 
-//local @ret <-> b
+//local b <==> @ret
 func (b BitString) RightAlign() []byte
 
 //local : oi other
@@ -3289,20 +3287,20 @@ package base32
 
 // Written by drfinfer from the code.
 
-//local @ret <-> enc
-//local @ret <-> r
+//local enc ==> @ret
+//local r ==> @ret
 func NewDecoder(enc *Encoding, r io.Reader) io.Reader
 
-//local @ret <-> enc
-//local @ret <-> w
+//local enc ==> @ret
+//local w ==> @ret
 func NewEncoder(enc *Encoding, w io.Writer) io.WriteCloser
 
 //local : enc src
-//local @ret0 <-> dst
+//local dst <==> @ret0
 func (enc *Encoding) AppendDecode(dst, src []byte) ([]byte, error)
 
 //local : enc src
-//local @ret <-> dst
+//local dst <==> @ret
 func (enc *Encoding) AppendEncode(dst, src []byte) []byte
 
 //local : enc dst src
@@ -3334,20 +3332,20 @@ func (enc *Encoding) EncodeToString(src []byte) string
 
 // Written by drfinfer from the code.
 
-//local @ret <-> enc
-//local @ret <-> r
+//local enc ==> @ret
+//local r ==> @ret
 func NewDecoder(enc *Encoding, r io.Reader) io.Reader
 
-//local @ret <-> enc
-//local @ret <-> w
+//local enc ==> @ret
+//local w ==> @ret
 func NewEncoder(enc *Encoding, w io.Writer) io.WriteCloser
 
 //local : enc src
-//local @ret0 <-> dst
+//local dst <==> @ret0
 func (enc *Encoding) AppendDecode(dst, src []byte) ([]byte, error)
 
 //local : enc src
-//local @ret <-> dst
+//local dst <==> @ret
 func (enc *Encoding) AppendEncode(dst, src []byte) []byte
 
 //local : enc dst src
@@ -3377,13 +3375,13 @@ func (littleEndian) Uint64(b []byte) uint64
 // Written by drfinfer from the code.
 
 //local : order data
-//local @ret0 <-> buf
+//local buf <==> @ret0
 func Append(buf []byte, order ByteOrder, data any) ([]byte, error)
 
-//local @ret <-> buf
+//local buf <==> @ret
 func AppendUvarint(buf []byte, x uint64) []byte
 
-//local @ret <-> buf
+//local buf <==> @ret
 func AppendVarint(buf []byte, x int64) []byte
 
 //local : buf order data
@@ -3452,10 +3450,10 @@ package csv
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader) *Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
 //local e
@@ -3470,7 +3468,7 @@ func (r *Reader) FieldPos(field int) (line, column int)
 //local r
 func (r *Reader) InputOffset() int64
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) Read() (record []string, err error)
 
 //local r
@@ -3493,10 +3491,10 @@ package gob
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NewDecoder(r io.Reader) *Decoder
 
-//local @ret <-> w
+//local w ==> @ret
 func NewEncoder(w io.Writer) *Encoder
 
 //local value
@@ -3525,11 +3523,11 @@ package hex
 // Written by drfinfer from the code.
 
 //local src
-//local @ret0 <-> dst
+//local dst <==> @ret0
 func AppendDecode(dst, src []byte) ([]byte, error)
 
 //local src
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendEncode(dst, src []byte) []byte
 
 //local : dst src
@@ -3538,7 +3536,7 @@ func Decode(dst, src []byte) (int, error)
 //local data
 func Dump(data []byte) string
 
-//local @ret <-> w
+//local w ==> @ret
 func Dumper(w io.Writer) io.WriteCloser
 
 //local : dst src
@@ -3547,10 +3545,10 @@ func Encode(dst, src []byte) int
 //local src
 func EncodeToString(src []byte) string
 
-//local @ret <-> r
+//local r ==> @ret
 func NewDecoder(r io.Reader) io.Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewEncoder(w io.Writer) io.Writer
 
 -- encoding/json --
@@ -3573,7 +3571,7 @@ func Unmarshal(data []byte, v any) error
 
 // The result refers to w. It has its own state, so it is writable.
 //
-//local @ret <-> w
+//local w ==> @ret
 func NewEncoder(w io.Writer) *Encoder
 
 // This copies enc.opts to an Encoder that comes from a pool. The options don't change.
@@ -3602,10 +3600,10 @@ func Indent(dst *bytes.Buffer, src []byte, prefix, indent string) error
 //local v
 func MarshalIndent(v any, prefix, indent string) ([]byte, error)
 
-//local @ret <-> r
+//local r ==> @ret
 func NewDecoder(r io.Reader) *Decoder
 
-//local @ret <-> dec
+//local dec ==> @ret
 func (dec *Decoder) Buffered() io.Reader
 
 //local dec
@@ -3676,27 +3674,27 @@ func wrapSyntacticError(state interface {
 
 // Written by drfinfer from the code.
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendFloat(dst []byte, src float64, bits int) []byte
 
 //local : src opts
-//local @ret0 <-> dst
+//local dst <==> @ret0
 func AppendFormat[Bytes ~[]byte | ~string](dst []byte, src Bytes, opts ...Options) ([]byte, error)
 
 //local src
-//local @ret0 <-> dst
+//local dst <==> @ret0
 func AppendQuote[Bytes ~[]byte | ~string](dst []byte, src Bytes) ([]byte, error)
 
 //local src
-//local @ret0 <-> dst
+//local dst <==> @ret0
 func AppendUnquote[Bytes ~[]byte | ~string](dst []byte, src Bytes) ([]byte, error)
 
 //local opts
-//local @ret <-> r
+//local r ==> @ret
 func NewDecoder(r io.Reader, opts ...Options) *Decoder
 
 //local opts
-//local @ret <-> w
+//local w ==> @ret
 func NewEncoder(w io.Writer, opts ...Options) *Encoder
 
 //local d
@@ -3705,10 +3703,10 @@ func (d *Decoder) InputOffset() int64
 //local d
 func (d *Decoder) PeekKind() Kind
 
-//local @ret0 <-> d
+//local d ==> @ret0
 func (d *Decoder) ReadToken() (Token, error)
 
-//local @ret0 <-> d
+//local d <==> @ret0
 func (d *Decoder) ReadValue() (Value, error)
 
 //local : d opts
@@ -3726,10 +3724,10 @@ func (d *Decoder) StackIndex(i int) (Kind, int64)
 //local d
 func (d *Decoder) StackPointer() Pointer
 
-//local @ret <-> d
+//local d <==> @ret
 func (d *Decoder) UnreadBuffer() []byte
 
-//local @ret <-> e
+//local e <==> @ret
 func (e *Encoder) AvailableBuffer() []byte
 
 //local e
@@ -3762,7 +3760,7 @@ func (e *SyntacticError) Unwrap() error
 //local t
 func (t Token) Bool() bool
 
-//local @ret <-> t
+//local t <==> @ret
 func (t Token) Clone() Token
 
 //local t
@@ -3804,7 +3802,7 @@ func (v Value) IsValid(opts ...Options) bool
 //local v
 func (v Value) Kind() Kind
 
-//local @ret0 <-> v
+//local v <==> @ret0
 func (v Value) MarshalJSON() ([]byte, error)
 
 //local v
@@ -3826,7 +3824,7 @@ type Marshaler interface {
 // The documentation says that UnmarshalJSON must copy the data to keep it.
 type Unmarshaler interface {
 	//local @recv
-	//local @ret <-> @arg
+	//local @arg <==> @ret
 	//local readonly @arg
 	UnmarshalJSON([]byte) error
 }
@@ -3866,25 +3864,25 @@ func UnmarshalDecode(in *jsontext.Decoder, out any, opts ...Options) (err error)
 //local setter
 func GetOption[T any](opts Options, setter func(T) Options) (T, bool)
 
-//local @ret <-> ms
+//local ms ==> @ret
 func JoinMarshalers(ms ...*Marshalers) *Marshalers
 
 //local srcs
 func JoinOptions(srcs ...Options) Options
 
-//local @ret <-> us
+//local us ==> @ret
 func JoinUnmarshalers(us ...*Unmarshalers) *Unmarshalers
 
-//local @ret <-> fn
+//local fn ==> @ret
 func MarshalFunc[T any](fn func(T) ([]byte, error)) *Marshalers
 
-//local @ret <-> fn
+//local fn ==> @ret
 func MarshalToFunc[T any](fn func(*jsontext.Encoder, T) error) *Marshalers
 
-//local @ret <-> fn
+//local fn ==> @ret
 func UnmarshalFromFunc[T any](fn func(*jsontext.Decoder, T) error) *Unmarshalers
 
-//local @ret <-> fn
+//local fn ==> @ret
 func UnmarshalFunc[T any](fn func([]byte, T) error) *Unmarshalers
 
 //assume va.Elem().Interface().(MarshalerTo)
@@ -3919,7 +3917,7 @@ package pem
 
 // Written by drfinfer from the code.
 
-//local @ret1 <-> data
+//local data <==> @ret1
 func Decode(data []byte) (p *Block, rest []byte)
 
 //local : out b
@@ -3954,7 +3952,7 @@ func (d *Decoder) pop() *stack
 
 // Written by drfinfer from the code.
 
-//local @ret <-> t
+//local t <==> @ret
 func CopyToken(t Token) Token
 
 //local : w s
@@ -3963,13 +3961,13 @@ func Escape(w io.Writer, s []byte)
 //local : w s
 func EscapeText(w io.Writer, s []byte) error
 
-//local @ret <-> r
+//local r ==> @ret
 func NewDecoder(r io.Reader) *Decoder
 
-//local @ret <-> w
+//local w ==> @ret
 func NewEncoder(w io.Writer) *Encoder
 
-//local @ret <-> t
+//local t <==> @ret
 func NewTokenDecoder(t TokenReader) *Decoder
 
 //local c
@@ -4028,10 +4026,10 @@ type MarshalerAttr interface {
 	MarshalXMLAttr(name Name) (Attr, error)
 }
 
-//local @ret <-> p
+//local p <==> @ret
 func (p ProcInst) Copy() ProcInst
 
-//local @ret <-> e
+//local e <==> @ret
 func (e StartElement) Copy() StartElement
 
 //local e
@@ -4127,16 +4125,16 @@ func (v *Map) AddFloat(key string, delta float64)
 //local f
 func (v *Map) Do(f func(KeyValue))
 
-//local @ret <-> v
+//local v <==> @ret
 func (v *Map) Get(key string) Var
 
-//local @ret <-> v
+//local v <==> @ret
 func (v *Map) Init() *Map
 
 //local v
 func (v *Map) Set(key string, av Var)
 
-//local @ret <-> b
+//local b <==> @ret
 //assume kv.Value.(jsonVar)
 func (v *Map) appendJSONMayExpand(b []byte, expand bool) []byte
 
@@ -4171,7 +4169,7 @@ func isZeroValue(flag *Flag, value string) (ok bool, err error)
 //local f
 func (f *FlagSet) Arg(i int) string
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *FlagSet) Args() []string
 
 //local f
@@ -4216,7 +4214,7 @@ func (f *FlagSet) Int64Var(p *int64, name string, value int64, usage string)
 //local f
 func (f *FlagSet) IntVar(p *int, name string, value int, usage string)
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *FlagSet) Lookup(name string) *Flag
 
 //local f
@@ -4228,7 +4226,7 @@ func (f *FlagSet) NFlag() int
 //local f
 func (f *FlagSet) Name() string
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *FlagSet) Output() io.Writer
 
 //local f
@@ -4372,15 +4370,15 @@ type Formatter interface {
 // Written by drfinfer from the code.
 
 //local readonly a if (*pp).doPrint(_, a)
-//local @ret <-> b
+//local b <==> @ret
 func Append(b []byte, a ...any) []byte
 
 //local readonly a if (*pp).doPrintf(_, _, a)
-//local @ret <-> b
+//local b <==> @ret
 func Appendf(b []byte, format string, a ...any) []byte
 
 //local readonly a if (*pp).doPrintln(_, a)
-//local @ret <-> b
+//local b <==> @ret
 func Appendln(b []byte, a ...any) []byte
 
 //local state
@@ -4452,7 +4450,7 @@ type ScanState interface {
 	//local @recv
 	SkipSpace()
 	//local f
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Token(skipSpace bool, f func(rune) bool) (token []byte, err error)
 	//local @recv
 	Width() (wid int, ok bool)
@@ -4510,7 +4508,7 @@ package ast
 
 type Visitor interface {
 	//local @recv
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Visit(node Node) (w Visitor)
 }
 
@@ -4531,13 +4529,13 @@ func Inspect(node Node, f func(Node) bool)
 //local file
 func IsGenerated(file *File) bool
 
-//local @ret <-> pkg
+//local pkg ==> @ret
 func MergePackageFiles(pkg *Package, mode MergeMode) *File
 
 //local importer
 func NewPackage(fset *token.FileSet, files map[string]*File, importer Importer, universe *Scope) (*Package, error)
 
-//local @ret <-> outer
+//local outer ==> @ret
 func NewScope(outer *Scope) *Scope
 
 //local v
@@ -4546,7 +4544,7 @@ func NotNilFilter(_ string, v reflect.Value) bool
 //local f
 func PreorderStack(root Node, stack []Node, f func(n Node, stack []Node) bool)
 
-//local @ret <-> e
+//local e <==> @ret
 func Unparen(e Expr) Expr
 
 //local v
@@ -4645,10 +4643,10 @@ func (g *CommentGroup) Pos() token.Pos
 //local g
 func (g *CommentGroup) Text() string
 
-//local @ret <-> cmap
+//local cmap ==> @ret
 func (cmap CommentMap) Comments() []*CommentGroup
 
-//local @ret <-> cmap
+//local cmap ==> @ret
 func (cmap CommentMap) Filter(node Node) CommentMap
 
 //local cmap
@@ -4861,10 +4859,10 @@ func (s *ReturnStmt) End() token.Pos
 //local s
 func (s *ReturnStmt) Pos() token.Pos
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scope) Insert(obj *Object) (alt *Object)
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scope) Lookup(name string) *Object
 
 //local s
@@ -5025,8 +5023,8 @@ package constant
 
 //local x_ if fmt.Sprintf(_, x_)
 //local y_ if fmt.Sprintf(_, y_)
-//local @ret <-> x_
-//local @ret <-> y_
+//local x_ <==> @ret
+//local y_ <==> @ret
 //assume fmt.Sprintf(_, _)
 //assume add(_, _)
 //assume sub(_, _)
@@ -5048,7 +5046,7 @@ func Bytes(x Value) []byte
 func Compare(x_ Value, op token.Token, y_ Value) bool
 
 //local x if fmt.Sprintf(_, x)
-//local @ret <-> x
+//local x ==> @ret
 func Denom(x Value) Value
 
 //local x if fmt.Sprintf(_, x)
@@ -5058,32 +5056,32 @@ func Float32Val(x Value) (float32, bool)
 func Float64Val(x Value) (float64, bool)
 
 //local x if fmt.Sprintf(_, x)
-//local @ret <-> x
+//local x <==> @ret
 func Imag(x Value) Value
 
 //local x if fmt.Sprintf(_, x)
 func Int64Val(x Value) (int64, bool)
 
-//local @ret <-> x
+//local x <==> @ret
 func Make(x any) Value
 
 //local bytes
 func MakeFromBytes(bytes []byte) Value
 
 //local x if fmt.Sprintf(_, x)
-//local @ret <-> x
+//local x <==> @ret
 func MakeImag(x Value) Value
 
 //local x if fmt.Sprintf(_, x)
-//local @ret <-> x
+//local x <==> @ret
 func Num(x Value) Value
 
 //local x if fmt.Sprintf(_, x)
-//local @ret <-> x
+//local x <==> @ret
 func Real(x Value) Value
 
 //local x if fmt.Sprintf(_, x)
-//local @ret <-> x
+//local x <==> @ret
 func Shift(x Value, op token.Token, s uint) Value
 
 //local x if fmt.Sprintf(_, x)
@@ -5096,49 +5094,49 @@ func StringLen(x Value) int64
 //local x if fmt.Sprintf(_, x)
 func StringVal(x Value) string
 
-//local @ret <-> x
+//local x <==> @ret
 func ToComplex(x Value) Value
 
-//local @ret <-> x
+//local x <==> @ret
 //assume Sign(_)
 func ToFloat(x Value) Value
 
-//local @ret <-> x
+//local x <==> @ret
 func ToInt(x Value) Value
 
 //local x if fmt.Sprintf(_, x)
 func Uint64Val(x Value) (uint64, bool)
 
 //local y if fmt.Sprintf(_, y)
-//local @ret <-> y
+//local y <==> @ret
 //assume UnaryOp(_, _, _)
 func UnaryOp(op token.Token, y Value, prec uint) Value
 
-//local @ret <-> x
+//local x <==> @ret
 func Val(x Value) any
 
 //local x if BinaryOp(x, _, _)
 //local y if BinaryOp(_, _, y)
-//local @ret <-> x
-//local @ret <-> y
+//local x <==> @ret
+//local y <==> @ret
 func add(x, y Value) Value
 
 //local x if BinaryOp(x, _, _)
 //local y if BinaryOp(_, _, y)
-//local @ret <-> x
-//local @ret <-> y
+//local x <==> @ret
+//local y <==> @ret
 func mul(x, y Value) Value
 
 //local x if BinaryOp(x, _, _)
 //local y if BinaryOp(_, _, y)
-//local @ret <-> x
-//local @ret <-> y
+//local x <==> @ret
+//local y <==> @ret
 func quo(x, y Value) Value
 
 //local x if BinaryOp(x, _, _)
 //local y if BinaryOp(_, _, y)
-//local @ret <-> x
-//local @ret <-> y
+//local x <==> @ret
+//local y <==> @ret
 func sub(x, y Value) Value
 
 type Value interface {
@@ -5171,7 +5169,7 @@ func ToText(w io.Writer, text string, prefix, codePrefix string, width int)
 //local f
 func (p *Package) Filter(f Filter)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Package) Parser() *comment.Parser
 
 //local p
@@ -5224,11 +5222,11 @@ package importer
 
 // Written by drfinfer from the code.
 
-//local @ret <-> lookup
+//local lookup ==> @ret
 func For(compiler string, lookup Lookup) types.Importer
 
-//local @ret <-> fset
-//local @ret <-> lookup
+//local fset ==> @ret
+//local lookup ==> @ret
 func ForCompiler(fset *token.FileSet, compiler string, lookup Lookup) types.Importer
 
 -- go/parser --
@@ -5239,7 +5237,7 @@ package parser
 //local filter
 func ParseDir(fset *token.FileSet, path string, filter func(fs.FileInfo) bool, mode Mode) (pkgs map[string]*ast.Package, first error)
 
-//local @ret0 <-> src
+//local src <==> @ret0
 //assume src.(io.Reader)
 func readSource(filename string, src any) ([]byte, error)
 
@@ -5348,7 +5346,7 @@ func (f *File) LineCount() int
 //local f
 func (f *File) LineStart(line int) Pos
 
-//local @ret <-> f
+//local f <==> @ret
 func (f *File) Lines() []int
 
 //local f
@@ -5411,7 +5409,7 @@ func identicalInstance(xorig Type, xargs []Type, yorig Type, yargs []Type) bool
 
 // Written by drfinfer from the code.
 
-//local @ret <-> t
+//local t <==> @ret
 func Default(t Type) Type
 
 //local x if WriteExpr(_, x)
@@ -5426,86 +5424,86 @@ func LookupFieldOrMethod(T Type, addressable bool, pkg *Package, name string) (o
 //local pkg
 func LookupSelection(T Type, addressable bool, pkg *Package, name string) (Selection, bool)
 
-//local @ret <-> elem
+//local elem ==> @ret
 func NewArray(elem Type, len int64) *Array
 
-//local @ret <-> elem
+//local elem ==> @ret
 func NewChan(dir ChanDir, elem Type) *Chan
 
-//local @ret <-> conf
-//local @ret <-> fset
-//local @ret <-> pkg
-//local @ret <-> info
+//local conf ==> @ret
+//local fset ==> @ret
+//local pkg ==> @ret
+//local info ==> @ret
 func NewChecker(conf *Config, fset *token.FileSet, pkg *Package, info *Info) *Checker
 
-//local @ret <-> pkg
-//local @ret <-> typ
-//local @ret <-> val
+//local pkg ==> @ret
+//local typ ==> @ret
+//local val ==> @ret
 func NewConst(pos token.Pos, pkg *Package, name string, typ Type, val constant.Value) *Const
 
-//local @ret <-> pkg
-//local @ret <-> typ
+//local pkg ==> @ret
+//local typ ==> @ret
 func NewField(pos token.Pos, pkg *Package, name string, typ Type, embedded bool) *Var
 
-//local @ret <-> pkg
-//local @ret <-> sig
+//local pkg ==> @ret
+//local sig ==> @ret
 func NewFunc(pos token.Pos, pkg *Package, name string, sig *Signature) *Func
 
-//local @ret <-> pkg
+//local pkg ==> @ret
 func NewLabel(pos token.Pos, pkg *Package, name string) *Label
 
-//local @ret <-> key
-//local @ret <-> elem
+//local key ==> @ret
+//local elem ==> @ret
 func NewMap(key, elem Type) *Map
 
-//local @ret <-> pkg
-//local @ret <-> typ
+//local pkg ==> @ret
+//local typ ==> @ret
 func NewParam(pos token.Pos, pkg *Package, name string, typ Type) *Var
 
-//local @ret <-> pkg
-//local @ret <-> imported
+//local pkg ==> @ret
+//local imported ==> @ret
 func NewPkgName(pos token.Pos, pkg *Package, name string, imported *Package) *PkgName
 
-//local @ret <-> elem
+//local elem ==> @ret
 func NewPointer(elem Type) *Pointer
 
-//local @ret <-> recv
-//local @ret <-> results
+//local recv ==> @ret
+//local results ==> @ret
 func NewSignature(recv *Var, params, results *Tuple, variadic bool) *Signature
 
-//local @ret <-> recv
-//local @ret <-> recvTypeParams
-//local @ret <-> typeParams
-//local @ret <-> results
+//local recv ==> @ret
+//local recvTypeParams ==> @ret
+//local typeParams ==> @ret
+//local results ==> @ret
 func NewSignatureType(recv *Var, recvTypeParams, typeParams []*TypeParam, params, results *Tuple, variadic bool) *Signature
 
-//local @ret <-> elem
+//local elem ==> @ret
 func NewSlice(elem Type) *Slice
 
-//local @ret <-> tags
+//local tags ==> @ret
 func NewStruct(fields []*Var, tags []string) *Struct
 
-//local @ret <-> typ
+//local typ ==> @ret
 func NewTerm(tilde bool, typ Type) *Term
 
-//local @ret <-> x
+//local x ==> @ret
 func NewTuple(x ...*Var) *Tuple
 
-//local @ret <-> pkg
-//local @ret <-> typ
+//local pkg ==> @ret
+//local typ ==> @ret
 func NewTypeName(pos token.Pos, pkg *Package, name string, typ Type) *TypeName
 
-//local @ret <-> terms
+//local terms ==> @ret
 func NewUnion(terms []*Term) *Union
 
-//local @ret <-> pkg
-//local @ret <-> typ
+//local pkg ==> @ret
+//local typ ==> @ret
 func NewVar(pos token.Pos, pkg *Package, name string, typ Type) *Var
 
 //local qf
 func ObjectString(obj Object, qf Qualifier) string
 
-//local @ret <-> pkg
+//local pkg ==> @ret
 func RelativeTo(pkg *Package) Qualifier
 
 //local qf
@@ -5514,7 +5512,7 @@ func SelectionString(s *Selection, qf Qualifier) string
 //local qf
 func TypeString(typ Type, qf Qualifier) string
 
-//local @ret <-> t
+//local t <==> @ret
 func Unalias(t Type) Type
 
 //local buf
@@ -5548,7 +5546,7 @@ func goTypeName(typ Type) string
 //assume constant.StringVal(_)
 func goVal(val constant.Value) any
 
-//local @ret <-> x
+//local x <==> @ret
 //assume constant.Real(_)
 //assume constant.Float64Val(_)
 //assume constant.Imag(_)
@@ -5588,22 +5586,22 @@ func writeFieldList(buf *bytes.Buffer, list []*ast.Field, sep string, iface bool
 //assume WriteExpr(_, _)
 func writeSigExpr(buf *bytes.Buffer, sig *ast.FuncType)
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Alias) Obj() *TypeName
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Alias) Origin() *Alias
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Alias) Rhs() Type
 
 //local a
 func (a *Alias) SetTypeParams(tparams []*TypeParam)
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Alias) TypeArgs() *TypeList
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Alias) TypeParams() *TypeParamList
 
 //local e
@@ -5612,13 +5610,13 @@ func (e *ArgumentError) Error() string
 //local e
 func (e *ArgumentError) Unwrap() error
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Array) Elem() Type
 
 //local a
 func (a *Array) Len() int64
 
-//local @ret <-> a
+//local a <==> @ret
 func (a *Array) Underlying() Type
 
 //local b
@@ -5630,16 +5628,16 @@ func (b *Basic) Kind() BasicKind
 //local b
 func (b *Basic) Name() string
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *Basic) Underlying() Type
 
 //local c
 func (c *Chan) Dir() ChanDir
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Chan) Elem() Type
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Chan) Underlying() Type
 
 //assume importer.(ImporterFrom)
@@ -5648,22 +5646,22 @@ func (check *Checker) importPackage(at positioner, path, dir string) *Package
 //assume obj.(dependency)
 func (check *Checker) initOrder()
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *Const) Val() constant.Value
 
 //local readonly targs if fmt.Sprintf(_, targs)
 func (ctxt *Context) lookup(h string, orig Type, targs []Type) Type
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *Func) Origin() *Func
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *Func) Pkg() *Package
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *Func) Scope() *Scope
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *Func) Signature() *Signature
 
 //local h
@@ -5678,28 +5676,28 @@ type ImporterFrom interface {
 }
 
 //local id
-//local @ret <-> info
+//local info <==> @ret
 func (info *Info) ObjectOf(id *ast.Ident) Object
 
 //local imp
-//local @ret <-> info
+//local info <==> @ret
 func (info *Info) PkgNameOf(imp *ast.ImportSpec) *PkgName
 
 //local e
-//local @ret <-> info
+//local info <==> @ret
 func (info *Info) TypeOf(e ast.Expr) Type
 
 //local init
 //assume WriteExpr(_, init.Rhs)
 func (init *Initializer) String() string
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Interface) Embedded(i int) *Named
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Interface) EmbeddedType(i int) Type
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Interface) ExplicitMethod(i int) *Func
 
 //local t
@@ -5714,50 +5712,50 @@ func (t *Interface) NumEmbeddeds() int
 //local t
 func (t *Interface) NumExplicitMethods() int
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Interface) Underlying() Type
 
-//local @ret <-> m
+//local m <==> @ret
 func (m *Map) Elem() Type
 
-//local @ret <-> m
+//local m <==> @ret
 func (m *Map) Key() Type
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Map) Underlying() Type
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *MethodSet) At(i int) *Selection
 
 //local s
 func (s *MethodSet) Len() int
 
 //local pkg
-//local @ret <-> s
+//local s <==> @ret
 func (s *MethodSet) Lookup(pkg *Package, name string) *Selection
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Named) Obj() *TypeName
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Named) Origin() *Named
 
 //local t
 func (t *Named) SetUnderlying(u Type)
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Named) TypeArgs() *TypeList
 
 type Object interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Parent() *Scope
 	//local @recv
 	Pos() token.Pos
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Pkg() *Package
 	//local @recv
 	Name() string
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Type() Type
 	//local @recv
 	Exported() bool
@@ -5771,7 +5769,7 @@ func (pkg *Package) Complete() bool
 //local pkg
 func (pkg *Package) GoVersion() string
 
-//local @ret <-> pkg
+//local pkg <==> @ret
 func (pkg *Package) Imports() []*Package
 
 //local pkg
@@ -5783,7 +5781,7 @@ func (pkg *Package) Name() string
 //local pkg
 func (pkg *Package) Path() string
 
-//local @ret <-> pkg
+//local pkg <==> @ret
 func (pkg *Package) Scope() *Scope
 
 //local pkg
@@ -5795,16 +5793,16 @@ func (pkg *Package) SetName(name string)
 //local pkg
 func (pkg *Package) String() string
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *PkgName) Imported() *Package
 
-//local @ret <-> p
+//local p <==> @ret
 func (p *Pointer) Elem() Type
 
-//local @ret <-> p
+//local p <==> @ret
 func (p *Pointer) Underlying() Type
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scope) Child(i int) *Scope
 
 //local s
@@ -5813,7 +5811,7 @@ func (s *Scope) Contains(pos token.Pos) bool
 //local s
 func (s *Scope) End() token.Pos
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scope) Innermost(pos token.Pos) *Scope
 
 //local s
@@ -5825,7 +5823,7 @@ func (s *Scope) Names() []string
 //local s
 func (s *Scope) NumChildren() int
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scope) Parent() *Scope
 
 //local s
@@ -5834,7 +5832,7 @@ func (s *Scope) Pos() token.Pos
 //local w
 func (s *Scope) WriteTo(w io.Writer, n int, recurse bool)
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Selection) Index() []int
 
 //local s
@@ -5843,31 +5841,31 @@ func (s *Selection) Indirect() bool
 //local s
 func (s *Selection) Kind() SelectionKind
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Selection) Obj() Object
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Selection) Recv() Type
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Selection) Type() Type
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Signature) Params() *Tuple
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Signature) Recv() *Var
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Signature) RecvTypeParams() *TypeParamList
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Signature) Results() *Tuple
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Signature) TypeParams() *TypeParamList
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Signature) Underlying() Type
 
 //local s
@@ -5882,10 +5880,10 @@ type Sizes interface {
 	Sizeof(T Type) int64
 }
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Slice) Elem() Type
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Slice) Underlying() Type
 
 //local s
@@ -5897,7 +5895,7 @@ func (s *StdSizes) Offsetsof(fields []*Var) []int64
 //local s
 func (s *StdSizes) Sizeof(T Type) int64
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Struct) Field(i int) *Var
 
 //local s
@@ -5906,22 +5904,22 @@ func (s *Struct) NumFields() int
 //local s
 func (s *Struct) Tag(i int) string
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Struct) Underlying() Type
 
 //local t
 func (t *Term) Tilde() bool
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Term) Type() Type
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Tuple) At(i int) *Var
 
 //local t
 func (t *Tuple) Len() int
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Tuple) Underlying() Type
 
 //local tv
@@ -5948,7 +5946,7 @@ func (tv TypeAndValue) IsValue() bool
 //local tv
 func (tv TypeAndValue) IsVoid() bool
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *TypeList) At(i int) Type
 
 //local l
@@ -5957,16 +5955,16 @@ func (l *TypeList) Len() int
 //local obj
 func (obj *TypeName) IsAlias() bool
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *TypeParam) Constraint() Type
 
 //local t
 func (t *TypeParam) Index() int
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *TypeParam) Obj() *TypeName
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *TypeParamList) At(i int) *TypeParam
 
 //local l
@@ -5975,10 +5973,10 @@ func (l *TypeParamList) Len() int
 //local u
 func (u *Union) Len() int
 
-//local @ret <-> u
+//local u <==> @ret
 func (u *Union) Term(i int) *Term
 
-//local @ret <-> u
+//local u <==> @ret
 func (u *Union) Underlying() Type
 
 //local obj
@@ -5993,7 +5991,7 @@ func (obj *Var) IsField() bool
 //local v
 func (v *Var) Kind() VarKind
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *Var) Origin() *Var
 
 //local v
@@ -6008,16 +6006,16 @@ func (obj *object) Id() string
 //local obj
 func (obj *object) Name() string
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *object) Parent() *Scope
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *object) Pkg() *Package
 
 //local obj
 func (obj *object) Pos() token.Pos
 
-//local @ret <-> obj
+//local obj <==> @ret
 func (obj *object) Type() Type
 
 type positioner interface {
@@ -6034,13 +6032,13 @@ package hash
 // Written by drfinfer from the code.
 
 type Cloner interface {
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	Clone() (Cloner, error)
 }
 
 type Hash interface {
 	//local @recv
-	//local @ret <-> b
+	//local b <==> @ret
 	Sum(b []byte) []byte
 	//local @recv
 	Reset()
@@ -6091,7 +6089,7 @@ func ChecksumIEEE(data []byte) uint32
 //local : data tab
 func Checksum(data []byte, tab *Table) uint32
 
-//local @ret <-> tab
+//local tab ==> @ret
 func New(tab *Table) hash.Hash32
 
 //local : tab p
@@ -6118,7 +6116,7 @@ package crc64
 //local : data tab
 func Checksum(data []byte, tab *Table) uint64
 
-//local @ret <-> tab
+//local tab ==> @ret
 func New(tab *Table) hash.Hash64
 
 //local : tab p
@@ -6174,7 +6172,7 @@ func (h *Hash) SetSeed(seed Seed)
 func (h *Hash) Size() int
 
 //local h
-//local @ret <-> b
+//local b <==> @ret
 func (h *Hash) Sum(b []byte) []byte
 
 //local h
@@ -6219,7 +6217,7 @@ func JSEscape(w io.Writer, b []byte)
 //local args
 func JSEscaper(args ...any) string
 
-//local @ret <-> t
+//local t <==> @ret
 func Must(t *Template, err error) *Template
 
 //local : fs patterns
@@ -6232,7 +6230,7 @@ func ParseFiles(filenames ...string) (*Template, error)
 func URLQueryEscaper(args ...any) string
 
 //local readonly args if fmt.Sprintf(_, args...)
-//local @ret <-> node
+//local node ==> @ret
 func errorf(k ErrorCode, node parse.Node, line int, f string, args ...any) *Error
 
 //local args
@@ -6254,7 +6252,7 @@ func (e *Error) Error() string
 //local t
 func (t *Template) DefinedTemplates() string
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Delims(left, right string) *Template
 
 //local : wr data
@@ -6263,17 +6261,17 @@ func (t *Template) Execute(wr io.Writer, data any) error
 //local : wr data
 func (t *Template) ExecuteTemplate(wr io.Writer, name string, data any) error
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Funcs(funcMap FuncMap) *Template
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Lookup(name string) *Template
 
 //local t
 func (t *Template) Name() string
 
 //local opt
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Option(opt ...string) *Template
 
 //local : fs patterns
@@ -6282,7 +6280,7 @@ func (t *Template) ParseFS(fs fs.FS, patterns ...string) (*Template, error)
 //local filenames
 func (t *Template) ParseFiles(filenames ...string) (*Template, error)
 
-//local @ret <-> t
+//local t ==> @ret
 func (t *Template) Templates() []*Template
 
 -- image --
@@ -6290,13 +6288,13 @@ package image
 
 // Written by drfinfer from the code.
 
-//local @ret <-> p
+//local p ==> @ret
 func NewPaletted(r Rectangle, p color.Palette) *Paletted
 
-//local @ret <-> c
+//local c ==> @ret
 func NewUniform(c color.Color) *Uniform
 
-//local @ret <-> r
+//local r <==> @ret
 //assume r.(reader)
 func asReader(r io.Reader) reader
 
@@ -6330,7 +6328,7 @@ func (p *Alpha) SetAlpha(x, y int, c color.Alpha)
 //local p
 func (p *Alpha) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Alpha) SubImage(r Rectangle) Image
 
 //local p
@@ -6363,7 +6361,7 @@ func (p *Alpha16) SetAlpha16(x, y int, c color.Alpha16)
 //local p
 func (p *Alpha16) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Alpha16) SubImage(r Rectangle) Image
 
 //local p
@@ -6396,7 +6394,7 @@ func (p *CMYK) SetCMYK(x, y int, c color.CMYK)
 //local p
 func (p *CMYK) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *CMYK) SubImage(r Rectangle) Image
 
 //local p
@@ -6429,7 +6427,7 @@ func (p *Gray) SetGray(x, y int, c color.Gray)
 //local p
 func (p *Gray) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Gray) SubImage(r Rectangle) Image
 
 //local p
@@ -6462,15 +6460,15 @@ func (p *Gray16) SetGray16(x, y int, c color.Gray16)
 //local p
 func (p *Gray16) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Gray16) SubImage(r Rectangle) Image
 
 type Image interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	ColorModel() color.Model
 	//local @recv
 	Bounds() Rectangle
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	At(x, y int) color.Color
 }
 
@@ -6504,7 +6502,7 @@ func (p *NRGBA) SetNRGBA(x, y int, c color.NRGBA)
 //local p
 func (p *NRGBA) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *NRGBA) SubImage(r Rectangle) Image
 
 //local p
@@ -6537,7 +6535,7 @@ func (p *NRGBA64) SetNRGBA64(x, y int, c color.NRGBA64)
 //local p
 func (p *NRGBA64) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *NRGBA64) SubImage(r Rectangle) Image
 
 //local p
@@ -6558,10 +6556,10 @@ func (p *NYCbCrA) Opaque() bool
 //local p
 func (p *NYCbCrA) RGBA64At(x, y int) color.RGBA64
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *NYCbCrA) SubImage(r Rectangle) Image
 
-//local @ret <-> p
+//local p <==> @ret
 func (p *Paletted) At(x, y int) color.Color
 
 //local p
@@ -6570,7 +6568,7 @@ func (p *Paletted) Bounds() Rectangle
 //local p
 func (p *Paletted) ColorIndexAt(x, y int) uint8
 
-//local @ret <-> p
+//local p <==> @ret
 func (p *Paletted) ColorModel() color.Model
 
 //local p
@@ -6591,7 +6589,7 @@ func (p *Paletted) SetColorIndex(x, y int, index uint8)
 //local p
 func (p *Paletted) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *Paletted) SubImage(r Rectangle) Image
 
 type PalettedImage interface {
@@ -6629,7 +6627,7 @@ func (p *RGBA) SetRGBA(x, y int, c color.RGBA)
 //local p
 func (p *RGBA) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *RGBA) SubImage(r Rectangle) Image
 
 //local p
@@ -6656,7 +6654,7 @@ func (p *RGBA64) Set(x, y int, c color.Color)
 //local p
 func (p *RGBA64) SetRGBA64(x, y int, c color.RGBA64)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *RGBA64) SubImage(r Rectangle) Image
 
 type RGBA64Image interface {
@@ -6664,17 +6662,17 @@ type RGBA64Image interface {
 	RGBA64At(x, y int) color.RGBA64
 }
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Uniform) At(x, y int) color.Color
 
 //local c
 func (c *Uniform) Bounds() Rectangle
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *Uniform) ColorModel() color.Model
 
 //local @arg
-//local @ret <-> c
+//local c <==> @ret
 func (c *Uniform) Convert(color.Color) color.Color
 
 //local c
@@ -6704,7 +6702,7 @@ func (p *YCbCr) Opaque() bool
 //local p
 func (p *YCbCr) RGBA64At(x, y int) color.RGBA64
 
-//local @ret <-> p
+//local p ==> @ret
 func (p *YCbCr) SubImage(r Rectangle) Image
 
 //local p
@@ -6714,7 +6712,7 @@ func (p *YCbCr) YCbCrAt(x, y int) color.YCbCr
 func (p *YCbCr) YOffset(x, y int) int
 
 type reader interface {
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Peek(int) ([]byte, error)
 }
 
@@ -6724,12 +6722,12 @@ package color
 // m.f is a function passed to ModelFunc. It may return its argument.
 //
 //assume local : m c
-//local @ret <-> c
+//local c <==> @ret
 func (m *modelFunc) Convert(c Color) Color
 
 // Written by drfinfer from the code.
 
-//local @ret <-> f
+//local f ==> @ret
 func ModelFunc(f func(Color) Color) Model
 
 type Color interface {
@@ -6738,13 +6736,13 @@ type Color interface {
 }
 
 type Model interface {
-	//local @ret <-> @recv
-	//local @ret <-> c
+	//local @recv <==> @ret
+	//local c <==> @ret
 	Convert(c Color) Color
 }
 
 //local c
-//local @ret <-> p
+//local p <==> @ret
 func (p Palette) Convert(c Color) Color
 
 //local : p c
@@ -6821,7 +6819,7 @@ package jpeg
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func Decode(r io.Reader) (image.Image, error)
 
 //local r
@@ -6852,7 +6850,7 @@ type EncoderBufferPool interface {
 	Put(*EncoderBuffer)
 }
 
-//local m
+//local : e m
 //assume m.(image.PalettedImage)
 func (e *encoder) writeImage(w io.Writer, m image.Image, cb int, level int) error
 
@@ -6866,10 +6864,10 @@ package suffixarray
 
 // Written by drfinfer from the code.
 
-//local @ret <-> data
+//local data ==> @ret
 func New(data []byte) *Index
 
-//local @ret <-> x
+//local x <==> @ret
 func (x *Index) Bytes() []byte
 
 //local : x r
@@ -6908,7 +6906,7 @@ var EOF error
 type Reader interface {
 	// The documentation says that Read must not keep p.
 	//
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local : @recv p
 	Read(p []byte) (n int, err error)
 }
@@ -6916,34 +6914,34 @@ type Reader interface {
 type Writer interface {
 	// The documentation says that Write must not modify p or keep it.
 	//
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local @recv
 	//local readonly p
 	Write(p []byte) (n int, err error)
 }
 
 type Closer interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	//local @recv
 	Close() error
 }
 
 type Seeker interface {
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local @recv
 	Seek(offset int64, whence int) (int64, error)
 }
 
 type ReaderFrom interface {
-	//local @ret1 <-> @recv
-	//local @ret1 <-> r
+	//local @recv <==> @ret1
+	//local r <==> @ret1
 	//local : @recv r
 	ReadFrom(r Reader) (n int64, err error)
 }
 
 type WriterTo interface {
-	//local @ret1 <-> @recv
-	//local @ret1 <-> w
+	//local @recv <==> @ret1
+	//local w <==> @ret1
 	//local : @recv w
 	WriteTo(w Writer) (n int64, err error)
 }
@@ -6951,7 +6949,7 @@ type WriterTo interface {
 type ReaderAt interface {
 	// The documentation says that ReadAt must not keep p.
 	//
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local : @recv p
 	ReadAt(p []byte, off int64) (n int, err error)
 }
@@ -6965,7 +6963,7 @@ type WriterAt interface {
 }
 
 type ByteReader interface {
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local @recv
 	ReadByte() (byte, error)
 }
@@ -6976,13 +6974,13 @@ type ByteScanner interface {
 }
 
 type ByteWriter interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	//local @recv
 	WriteByte(c byte) error
 }
 
 type RuneReader interface {
-	//local @ret2 <-> @recv
+	//local @recv <==> @ret2
 	//local @recv
 	ReadRune() (r rune, size int, err error)
 }
@@ -6993,7 +6991,7 @@ type RuneScanner interface {
 }
 
 type StringWriter interface {
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local @recv
 	WriteString(s string) (n int, err error)
 }
@@ -7009,22 +7007,22 @@ func CopyBuffer(dst Writer, src Reader, buf []byte) (written int64, err error)
 //local : dst src
 func CopyN(dst Writer, src Reader, n int64) (written int64, err error)
 
-//local @ret <-> r
+//local r ==> @ret
 func LimitReader(r Reader, n int64) Reader
 
-//local @ret <-> readers
+//local readers ==> @ret
 func MultiReader(readers ...Reader) Reader
 
-//local @ret <-> writers
+//local writers ==> @ret
 func MultiWriter(writers ...Writer) Writer
 
-//local @ret <-> w
+//local w ==> @ret
 func NewOffsetWriter(w WriterAt, off int64) *OffsetWriter
 
-//local @ret <-> r
+//local r ==> @ret
 func NewSectionReader(r ReaderAt, off int64, n int64) *SectionReader
 
-//local @ret <-> r
+//local r ==> @ret
 func NopCloser(r Reader) ReadCloser
 
 //local r
@@ -7036,8 +7034,8 @@ func ReadAtLeast(r Reader, buf []byte, min int) (n int, err error)
 //local : r buf
 func ReadFull(r Reader, buf []byte) (n int, err error)
 
-//local @ret <-> r
-//local @ret <-> w
+//local r ==> @ret
+//local w ==> @ret
 func TeeReader(r Reader, w Writer) Reader
 
 //local w
@@ -7079,7 +7077,7 @@ func (w *PipeWriter) CloseWithError(err error) error
 //local : w data
 func (w *PipeWriter) Write(data []byte) (n int, err error)
 
-//local @ret0 <-> s
+//local s <==> @ret0
 func (s *SectionReader) Outer() (r ReaderAt, off int64, n int64)
 
 //local : s p
@@ -7125,13 +7123,13 @@ type FS interface {
 	// net/http depends on it. The File may refer to the FS.
 	//
 	//local shared @recv
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Open(name string) (File, error)
 }
 
 // Written by drfinfer from the code.
 
-//local @ret <-> info
+//local info ==> @ret
 func FileInfoToDirEntry(info FileInfo) DirEntry
 
 //local dir
@@ -7143,11 +7141,11 @@ func FormatFileInfo(info FileInfo) string
 //local fsys
 func Glob(fsys FS, pattern string) (matches []string, err error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 //assume fsys.(ReadLinkFS)
 func Lstat(fsys FS, name string) (FileInfo, error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 //assume fsys.(ReadDirFS)
 //assume file.(ReadDirFile)
 func ReadDir(fsys FS, name string) ([]DirEntry, error)
@@ -7160,11 +7158,11 @@ func ReadFile(fsys FS, name string) ([]byte, error)
 //assume fsys.(ReadLinkFS)
 func ReadLink(fsys FS, name string) (string, error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 //assume fsys.(StatFS)
 func Stat(fsys FS, name string) (FileInfo, error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 //assume fsys.(SubFS)
 func Sub(fsys FS, dir string) (FS, error)
 
@@ -7179,12 +7177,12 @@ type DirEntry interface {
 	IsDir() bool
 	//local @recv
 	Type() FileMode
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Info() (FileInfo, error)
 }
 
 type File interface {
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Stat() (FileInfo, error)
 	//local : @recv @arg
 	Read([]byte) (int, error)
@@ -7203,7 +7201,7 @@ type FileInfo interface {
 	ModTime() time.Time
 	//local @recv
 	IsDir() bool
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Sys() any
 }
 
@@ -7222,7 +7220,7 @@ func (e *PathError) Timeout() bool
 func (e *PathError) Unwrap() error
 
 type ReadDirFS interface {
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	ReadDir(name string) ([]DirEntry, error)
 }
 
@@ -7239,17 +7237,17 @@ type ReadFileFS interface {
 type ReadLinkFS interface {
 	//local @recv
 	ReadLink(name string) (string, error)
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	Lstat(name string) (FileInfo, error)
 }
 
 type StatFS interface {
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Stat(name string) (FileInfo, error)
 }
 
 type SubFS interface {
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Sub(dir string) (FS, error)
 }
 
@@ -7258,7 +7256,7 @@ package ioutil
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NopCloser(r io.Reader) io.ReadCloser
 
 //local r
@@ -7297,7 +7295,7 @@ func Fatalf(format string, v ...any)
 //local readonly v if fmt.Appendln(_, v...)
 func Fatalln(v ...any)
 
-//local @ret <-> out
+//local out ==> @ret
 func New(out io.Writer, prefix string, flag int) *Logger
 
 //local readonly v if fmt.Sprint(v...)
@@ -7369,7 +7367,7 @@ func (l *Logger) SetOutput(w io.Writer)
 //local l
 func (l *Logger) SetPrefix(prefix string)
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *Logger) Writer() io.Writer
 
 -- log/slog --
@@ -7383,10 +7381,10 @@ func (v Value) Equal(w Value) bool
 
 // Written by drfinfer from the code.
 
-//local @ret <-> value
+//local value ==> @ret
 func Any(key string, value any) Attr
 
-//local @ret <-> v
+//local v <==> @ret
 func AnyValue(v any) Value
 
 //local ctx
@@ -7395,13 +7393,13 @@ func DebugContext(ctx context.Context, msg string, args ...any)
 //local ctx
 func ErrorContext(ctx context.Context, msg string, args ...any)
 
-//local @ret <-> args
+//local args ==> @ret
 func Group(key string, args ...any) Attr
 
-//local @ret <-> attrs
+//local attrs ==> @ret
 func GroupAttrs(key string, attrs ...Attr) Attr
 
-//local @ret <-> as
+//local as ==> @ret
 func GroupValue(as ...Attr) Value
 
 //local ctx
@@ -7413,18 +7411,18 @@ func Log(ctx context.Context, level Level, msg string, args ...any)
 //local ctx
 func LogAttrs(ctx context.Context, level Level, msg string, attrs ...Attr)
 
-//local @ret <-> h
+//local h ==> @ret
 func New(h Handler) *Logger
 
-//local @ret <-> w
-//local @ret <-> opts
+//local w ==> @ret
+//local opts ==> @ret
 func NewJSONHandler(w io.Writer, opts *HandlerOptions) *JSONHandler
 
-//local @ret <-> handlers
+//local handlers ==> @ret
 func NewMultiHandler(handlers ...Handler) *MultiHandler
 
-//local @ret <-> w
-//local @ret <-> opts
+//local w ==> @ret
+//local opts ==> @ret
 func NewTextHandler(w io.Writer, opts *HandlerOptions) *TextHandler
 
 //local ctx
@@ -7442,6 +7440,8 @@ type Handler interface {
 	Enabled(context.Context, Level) bool
 	//local @arg0
 	Handle(context.Context, Record) error
+	//local @recv <==> @ret
+	WithGroup(name string) Handler
 }
 
 //local : h @arg0
@@ -7450,7 +7450,10 @@ func (h *JSONHandler) Enabled(_ context.Context, level Level) bool
 //local @arg0
 func (h *JSONHandler) Handle(_ context.Context, r Record) error
 
-//local @ret0 <-> b
+//local h ==> @ret
+func (h *JSONHandler) WithGroup(name string) Handler
+
+//local b <==> @ret0
 func (l Level) AppendText(b []byte) ([]byte, error)
 
 //local : l data
@@ -7460,7 +7463,7 @@ func (l *Level) UnmarshalJSON(data []byte) error
 func (l *Level) UnmarshalText(data []byte) error
 
 //local v
-//local @ret0 <-> b
+//local b <==> @ret0
 func (v *LevelVar) AppendText(b []byte) ([]byte, error)
 
 //local v
@@ -7497,7 +7500,7 @@ func (l *Logger) Enabled(ctx context.Context, level Level) bool
 //local ctx
 func (l *Logger) ErrorContext(ctx context.Context, msg string, args ...any)
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *Logger) Handler() Handler
 
 //local ctx
@@ -7512,11 +7515,17 @@ func (l *Logger) LogAttrs(ctx context.Context, level Level, msg string, attrs ..
 //local ctx
 func (l *Logger) WarnContext(ctx context.Context, msg string, args ...any)
 
+//local l <==> @ret
+func (l *Logger) WithGroup(name string) *Logger
+
 //local : h ctx
 func (h *MultiHandler) Enabled(ctx context.Context, l Level) bool
 
 //local ctx
 func (h *MultiHandler) Handle(ctx context.Context, r Record) error
+
+//local h ==> @ret
+func (h *MultiHandler) WithGroup(name string) Handler
 
 //local r
 func (r *Record) Add(args ...any)
@@ -7527,7 +7536,7 @@ func (r *Record) AddAttrs(attrs ...Attr)
 //local f
 func (r Record) Attrs(f func(Attr) bool)
 
-//local @ret <-> r
+//local r <==> @ret
 func (r Record) Clone() Record
 
 //local r
@@ -7542,6 +7551,9 @@ func (h *TextHandler) Enabled(_ context.Context, level Level) bool
 //local @arg0
 func (h *TextHandler) Handle(_ context.Context, r Record) error
 
+//local h ==> @ret
+func (h *TextHandler) WithGroup(name string) Handler
+
 //local v
 func (v Value) Bool() bool
 
@@ -7551,7 +7563,7 @@ func (v Value) Duration() time.Duration
 //local v
 func (v Value) Float64() float64
 
-//local @ret <-> v
+//local v <==> @ret
 func (v Value) Group() []Attr
 
 //local v
@@ -7560,7 +7572,7 @@ func (v Value) Int64() int64
 //local v
 func (v Value) Kind() Kind
 
-//local @ret <-> v
+//local v <==> @ret
 //assume v.any.(LogValuer)
 func (v Value) LogValuer() LogValuer
 
@@ -7579,7 +7591,7 @@ func (w *Writer) Write(b []byte) (int, error)
 package maps
 
 //assume local m
-//local @ret <-> m
+//local m ==> @ret
 func clone(m any) any
 
 //local eq
@@ -7593,7 +7605,7 @@ func DeleteFunc[M ~map[K]V, K comparable, V any](m M, del func(K, V) bool)
 
 // Written by drfinfer from the code.
 
-//local @ret <-> m
+//local m ==> @ret
 func Clone[M ~map[K]V, K comparable, V any](m M) M
 
 //local seq
@@ -7643,29 +7655,29 @@ func subVV(z, x, y []Word) (c Word)
 func writeMultiple(s fmt.State, text string, count int)
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Abs(x *Float) *Float
 
 //local x
 func (x *Float) Acc() Accuracy
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Add(x, y *Float) *Float
 
 //local x
-//local @ret <-> buf
+//local buf <==> @ret
 func (x *Float) Append(buf []byte, fmt byte, prec int) []byte
 
 //local x
-//local @ret0 <-> b
+//local b <==> @ret0
 func (x *Float) AppendText(b []byte) ([]byte, error)
 
 //local : x y
 func (x *Float) Cmp(y *Float) int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Copy(x *Float) *Float
 
 //local x
@@ -7684,7 +7696,7 @@ func (z *Float) GobDecode(buf []byte) error
 func (x *Float) GobEncode() ([]byte, error)
 
 //local x
-//local @ret0 <-> z
+//local z <==> @ret0
 func (x *Float) Int(z *Int) (*Int, Accuracy)
 
 //local x
@@ -7709,65 +7721,65 @@ func (x *Float) MinPrec() uint
 func (x *Float) Mode() RoundingMode
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Mul(x, y *Float) *Float
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Neg(x *Float) *Float
 
-//local @ret0 <-> z
+//local z <==> @ret0
 func (z *Float) Parse(s string, base int) (f *Float, b int, err error)
 
 //local x
 func (x *Float) Prec() uint
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Quo(x, y *Float) *Float
 
 //local x
-//local @ret0 <-> z
+//local z <==> @ret0
 func (x *Float) Rat(z *Rat) (*Rat, Accuracy)
 
 //local : z s
 func (z *Float) Scan(s fmt.ScanState, ch rune) error
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Set(x *Float) *Float
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetFloat64(x float64) *Float
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetInf(signbit bool) *Float
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetInt(x *Int) *Float
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetInt64(x int64) *Float
 
 //local mant
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetMantExp(mant *Float, exp int) *Float
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetMode(mode RoundingMode) *Float
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetPrec(prec uint) *Float
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetRat(x *Rat) *Float
 
-//local @ret0 <-> z
+//local z <==> @ret0
 func (z *Float) SetString(s string) (*Float, bool)
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) SetUint64(x uint64) *Float
 
 //local x
@@ -7777,14 +7789,14 @@ func (x *Float) Sign() int
 func (x *Float) Signbit() bool
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Sqrt(x *Float) *Float
 
 //local x
 func (x *Float) String() string
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Float) Sub(x, y *Float) *Float
 
 //local x
@@ -7797,30 +7809,30 @@ func (x *Float) Uint64() (uint64, Accuracy)
 func (z *Float) UnmarshalText(text []byte) error
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Abs(x *Int) *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Add(x, y *Int) *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) And(x, y *Int) *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) AndNot(x, y *Int) *Int
 
 //local x
-//local @ret <-> buf
+//local buf <==> @ret
 func (x *Int) Append(buf []byte, base int) []byte
 
 //local x
-//local @ret0 <-> b
+//local b <==> @ret0
 func (x *Int) AppendText(b []byte) (text []byte, err error)
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Binomial(n, k int64) *Int
 
 //local x
@@ -7829,7 +7841,7 @@ func (x *Int) Bit(i int) uint
 //local x
 func (x *Int) BitLen() int
 
-//local @ret <-> x
+//local x <==> @ret
 func (x *Int) Bits() []Word
 
 //local x
@@ -7842,25 +7854,25 @@ func (x *Int) Cmp(y *Int) (r int)
 func (x *Int) CmpAbs(y *Int) int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Div(x, y *Int) *Int
 
 //local : x y
-//local @ret0 <-> z
-//local @ret1 <-> m
+//local z <==> @ret0
+//local m <==> @ret1
 func (z *Int) DivMod(x, y, m *Int) (*Int, *Int)
 
 //local : x y
-//local @ret0 <-> z
-//local @ret1 <-> r
+//local z <==> @ret0
+//local r <==> @ret1
 func (z *Int) Divide(x, y, r *Int, mode RoundingMode) (*Int, *Int)
 
 //local : x y m
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Exp(x, y, m *Int) *Int
 
 //local x
-//local @ret <-> buf
+//local buf <==> @ret
 func (x *Int) FillBytes(buf []byte) []byte
 
 //local x
@@ -7870,7 +7882,7 @@ func (x *Int) Float64() (float64, Accuracy)
 func (x *Int) Format(s fmt.State, ch rune)
 
 //local : x y a b
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) GCD(x, y, a, b *Int) *Int
 
 //local : z buf
@@ -7889,7 +7901,7 @@ func (x *Int) IsInt64() bool
 func (x *Int) IsUint64() bool
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Lsh(x *Int, n uint) *Int
 
 //local x
@@ -7899,99 +7911,99 @@ func (x *Int) MarshalJSON() ([]byte, error)
 func (x *Int) MarshalText() (text []byte, err error)
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Mod(x, y *Int) *Int
 
 //local : g n
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) ModInverse(g, n *Int) *Int
 
 //local : x p
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) ModSqrt(x, p *Int) *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Mul(x, y *Int) *Int
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) MulRange(a, b int64) *Int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Neg(x *Int) *Int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Not(x *Int) *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Or(x, y *Int) *Int
 
 //local x
 func (x *Int) ProbablyPrime(n int) bool
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Quo(x, y *Int) *Int
 
 //local : x y
-//local @ret0 <-> z
-//local @ret1 <-> r
+//local z <==> @ret0
+//local r <==> @ret1
 func (z *Int) QuoRem(x, y, r *Int) (*Int, *Int)
 
 //local : rnd n
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Rand(rnd *rand.Rand, n *Int) *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Rem(x, y *Int) *Int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Rsh(x *Int, n uint) *Int
 
 //local : z s
 func (z *Int) Scan(s fmt.ScanState, ch rune) error
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Set(x *Int) *Int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) SetBit(x *Int, i int, b uint) *Int
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) SetBits(abs []Word) *Int
 
 //local buf
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) SetBytes(buf []byte) *Int
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) SetInt64(x int64) *Int
 
-//local @ret0 <-> z
+//local z <==> @ret0
 func (z *Int) SetString(s string, base int) (*Int, bool)
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) SetUint64(x uint64) *Int
 
 //local x
 func (x *Int) Sign() int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Sqrt(x *Int) *Int
 
 //local x
 func (x *Int) String() string
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Sub(x, y *Int) *Int
 
 //local x
@@ -8010,25 +8022,25 @@ func (z *Int) UnmarshalJSON(text []byte) error
 func (z *Int) UnmarshalText(text []byte) error
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Int) Xor(x, y *Int) *Int
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Abs(x *Rat) *Rat
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Add(x, y *Rat) *Rat
 
 //local x
-//local @ret0 <-> b
+//local b <==> @ret0
 func (x *Rat) AppendText(b []byte) ([]byte, error)
 
 //local : x y
 func (x *Rat) Cmp(y *Rat) int
 
-//local @ret <-> x
+//local x <==> @ret
 func (x *Rat) Denom() *Int
 
 //local x
@@ -8050,7 +8062,7 @@ func (z *Rat) GobDecode(buf []byte) error
 func (x *Rat) GobEncode() ([]byte, error)
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Inv(x *Rat) *Rat
 
 //local x
@@ -8060,18 +8072,18 @@ func (x *Rat) IsInt() bool
 func (x *Rat) MarshalText() (text []byte, err error)
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Mul(x, y *Rat) *Rat
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Neg(x *Rat) *Rat
 
-//local @ret <-> x
+//local x <==> @ret
 func (x *Rat) Num() *Int
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Quo(x, y *Rat) *Rat
 
 //local x
@@ -8081,30 +8093,30 @@ func (x *Rat) RatString() string
 func (z *Rat) Scan(s fmt.ScanState, ch rune) error
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Set(x *Rat) *Rat
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) SetFloat64(f float64) *Rat
 
 //local : a b
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) SetFrac(a, b *Int) *Rat
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) SetFrac64(a, b int64) *Rat
 
 //local x
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) SetInt(x *Int) *Rat
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) SetInt64(x int64) *Rat
 
-//local @ret0 <-> z
+//local z <==> @ret0
 func (z *Rat) SetString(s string) (*Rat, bool)
 
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) SetUint64(x uint64) *Rat
 
 //local x
@@ -8114,7 +8126,7 @@ func (x *Rat) Sign() int
 func (x *Rat) String() string
 
 //local : x y
-//local @ret <-> z
+//local z <==> @ret
 func (z *Rat) Sub(x, y *Rat) *Rat
 
 //local : z text
@@ -8131,11 +8143,11 @@ package rand
 
 // Written by drfinfer from the code.
 
-//local @ret <-> src
+//local src ==> @ret
 //assume src.(Source64)
 func New(src Source) *Rand
 
-//local @ret <-> r
+//local r ==> @ret
 func NewZipf(r *Rand, s float64, v float64, imax uint64) *Zipf
 
 //local p
@@ -8212,17 +8224,17 @@ package rand
 
 // Written by drfinfer from the code.
 
-//local @ret <-> src
+//local src ==> @ret
 func New(src Source) *Rand
 
-//local @ret <-> r
+//local r ==> @ret
 func NewZipf(r *Rand, s float64, v float64, imax uint64) *Zipf
 
 //local swap
 func Shuffle(n int, swap func(i, j int))
 
 //local c
-//local @ret0 <-> b
+//local b <==> @ret0
 func (c *ChaCha8) AppendBinary(b []byte) ([]byte, error)
 
 //local c
@@ -8241,7 +8253,7 @@ func (c *ChaCha8) Uint64() uint64
 func (c *ChaCha8) UnmarshalBinary(data []byte) error
 
 //local p
-//local @ret0 <-> b
+//local b <==> @ret0
 func (p *PCG) AppendBinary(b []byte) ([]byte, error)
 
 //local p
@@ -8342,16 +8354,16 @@ func (pr partReader) Read(d []byte) (int, error)
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader, boundary string) *Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
 //assume local r
 func readMIMEHeader(r *textproto.Reader, maxMemory, maxHeaders int64) (textproto.MIMEHeader, error)
 
-//local @ret0 <-> fh
+//local fh <==> @ret0
 func (fh *FileHeader) Open() (File, error)
 
 //local f
@@ -8369,10 +8381,10 @@ func (p *Part) FormName() string
 //local : p d
 func (p *Part) Read(d []byte) (n int, err error)
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) NextPart() (*Part, error)
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) NextRawPart() (*Part, error)
 
 //local w
@@ -8381,13 +8393,13 @@ func (w *Writer) Boundary() string
 //local w
 func (w *Writer) Close() error
 
-//local @ret0 <-> w
+//local w <==> @ret0
 func (w *Writer) CreateFormField(fieldname string) (io.Writer, error)
 
-//local @ret0 <-> w
+//local w <==> @ret0
 func (w *Writer) CreateFormFile(fieldname, filename string) (io.Writer, error)
 
-//local @ret0 <-> w
+//local w <==> @ret0
 func (w *Writer) CreatePart(header textproto.MIMEHeader) (io.Writer, error)
 
 //local w
@@ -8404,10 +8416,10 @@ package quotedprintable
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r io.Reader) *Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w io.Writer) *Writer
 
 //local : r p
@@ -8494,9 +8506,9 @@ type Conn interface {
 	Read(b []byte) (n int, err error)
 	//local b
 	Write(b []byte) (n int, err error)
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	LocalAddr() Addr
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	RemoteAddr() Addr
 }
 
@@ -8550,7 +8562,7 @@ type Error interface {
 func (a HardwareAddr) String() string
 
 //local ip
-//local @ret0 <-> b
+//local b <==> @ret0
 func (ip IP) AppendText(b []byte) ([]byte, error)
 
 //local ip
@@ -8592,10 +8604,10 @@ func (ip IP) Mask(mask IPMask) IP
 //local ip
 func (ip IP) String() string
 
-//local @ret <-> ip
+//local ip <==> @ret
 func (ip IP) To16() IP
 
-//local @ret <-> ip
+//local ip <==> @ret
 func (ip IP) To4() IP
 
 //local : ip text
@@ -8616,7 +8628,7 @@ func (c *IPConn) ReadFromIP(b []byte) (int, *IPAddr, error)
 //local : b oob
 func (c *IPConn) ReadMsgIP(b, oob []byte) (n, oobn, flags int, addr *IPAddr, err error)
 
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *IPConn) SyscallConn() (syscall.RawConn, error)
 
 //local : b oob
@@ -8649,7 +8661,7 @@ func (ifi *Interface) Addrs() ([]Addr, error)
 //local ifi
 func (ifi *Interface) MulticastAddrs() ([]Addr, error)
 
-//local @ret0 <-> lc
+//local lc ==> @ret0
 func (lc *ListenConfig) Listen(ctx context.Context, network, address string) (Listener, error)
 
 //local lc
@@ -8662,7 +8674,7 @@ func (lc *ListenConfig) MultipathTCP() bool
 func (lc *ListenConfig) SetMultipathTCP(use bool)
 
 type Listener interface {
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Addr() Addr
 }
 
@@ -8687,7 +8699,7 @@ type PacketConn interface {
 	ReadFrom(p []byte) (n int, addr Addr, err error)
 	//local p
 	WriteTo(p []byte, addr Addr) (n int, err error)
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	LocalAddr() Addr
 }
 
@@ -8737,16 +8749,16 @@ func (a *TCPAddr) String() string
 //local c
 func (c *TCPConn) MultipathTCP() (bool, error)
 
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *TCPConn) SyscallConn() (syscall.RawConn, error)
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *TCPListener) Addr() Addr
 
 //local l
 func (l *TCPListener) SetDeadline(t time.Time) error
 
-//local @ret0 <-> l
+//local l ==> @ret0
 func (l *TCPListener) SyscallConn() (syscall.RawConn, error)
 
 //local a
@@ -8773,7 +8785,7 @@ func (c *UDPConn) ReadMsgUDP(b, oob []byte) (n, oobn, flags int, addr *UDPAddr, 
 //local : b oob
 func (c *UDPConn) ReadMsgUDPAddrPort(b, oob []byte) (n, oobn, flags int, addr netip.AddrPort, err error)
 
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *UDPConn) SyscallConn() (syscall.RawConn, error)
 
 //local : b oob
@@ -8806,7 +8818,7 @@ func (c *UnixConn) ReadFromUnix(b []byte) (int, *UnixAddr, error)
 //local : b oob
 func (c *UnixConn) ReadMsgUnix(b, oob []byte) (n, oobn, flags int, addr *UnixAddr, err error)
 
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *UnixConn) SyscallConn() (syscall.RawConn, error)
 
 //local : b oob
@@ -8818,7 +8830,7 @@ func (c *UnixConn) WriteTo(b []byte, addr Addr) (int, error)
 //local b
 func (c *UnixConn) WriteToUnix(b []byte, addr *UnixAddr) (int, error)
 
-//local @ret <-> l
+//local l <==> @ret
 func (l *UnixListener) Addr() Addr
 
 //local l
@@ -8827,16 +8839,16 @@ func (l *UnixListener) SetDeadline(t time.Time) error
 //local l
 func (l *UnixListener) SetUnlinkOnClose(unlink bool)
 
-//local @ret0 <-> l
+//local l ==> @ret0
 func (l *UnixListener) SyscallConn() (syscall.RawConn, error)
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *conn) LocalAddr() Addr
 
 //local b
 func (c *conn) Read(b []byte) (int, error)
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *conn) RemoteAddr() Addr
 
 //local b
@@ -8925,9 +8937,9 @@ type ResponseWriter interface {
 	// The documentation says that a handler must not use a ResponseWriter after it returns.
 	//
 	//local @recv
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Header() Header
-	//local @ret1 <-> @recv
+	//local @recv <==> @ret1
 	//local : @recv @arg
 	Write([]byte) (int, error)
 	//local @recv
@@ -8952,7 +8964,7 @@ type Handler interface {
 //
 //local exclude
 //assume local h
-//local @ret0 <-> h
+//local h <==> @ret0
 func (h Header) sortedKeyValues(exclude map[string]bool) (kvs []keyValues, hs *headerSorter)
 
 // Written by drfinfer from the code.
@@ -8963,30 +8975,30 @@ func DetectContentType(data []byte) string
 //local w
 func Error(w ResponseWriter, error string, code int)
 
-//local @ret <-> fsys
+//local fsys ==> @ret
 func FS(fsys fs.FS) FileSystem
 
-//local @ret <-> root
+//local root ==> @ret
 func FileServer(root FileSystem) Handler
 
-//local @ret <-> root
+//local root ==> @ret
 func FileServerFS(root fs.FS) Handler
 
-//local @ret <-> w
-//local @ret <-> r
+//local w ==> @ret
+//local r ==> @ret
 func MaxBytesReader(w ResponseWriter, r io.ReadCloser, n int64) io.ReadCloser
 
-//local @ret <-> fs
+//local fs ==> @ret
 func NewFileTransport(fs FileSystem) RoundTripper
 
-//local @ret <-> fsys
+//local fsys ==> @ret
 func NewFileTransportFS(fsys fs.FS) RoundTripper
 
-//local @ret0 <-> ctx
+//local ctx ==> @ret0
 //assume body.(io.ReadCloser)
 func NewRequestWithContext(ctx context.Context, method, url string, body io.Reader) (*Request, error)
 
-//local @ret <-> rw
+//local rw ==> @ret
 func NewResponseController(rw ResponseWriter) *ResponseController
 
 //local : w r
@@ -8995,8 +9007,8 @@ func NotFound(w ResponseWriter, r *Request)
 //local data
 func PostForm(url string, data url.Values) (resp *Response, err error)
 
-//local @ret0 <-> r
-//local @ret0 <-> req
+//local r <==> @ret0
+//local req <==> @ret0
 func ReadResponse(r *bufio.Reader, req *Request) (*Response, error)
 
 //local : w r
@@ -9014,7 +9026,7 @@ func ServeFileFS(w ResponseWriter, r *Request, fsys fs.FS, name string)
 //local : w cookie
 func SetCookie(w ResponseWriter, cookie *Cookie)
 
-//local @ret <-> h
+//local h ==> @ret
 func TimeoutHandler(h Handler, dt time.Duration, msg string) Handler
 
 //local : w r f
@@ -9031,7 +9043,7 @@ func logf(r *Request, format string, args ...any)
 //assume local r
 func readMIMEHeader(r *textproto.Reader, maxMemory, maxHeaders int64) (textproto.MIMEHeader, error)
 
-//local @ret0 <-> r
+//local r <==> @ret0
 //assume reflect.ValueOf(r).Field(0).Interface().(io.Reader)
 func unwrapNopCloser(r io.Reader) (underlyingReader io.Reader, isNopCloser bool)
 
@@ -9077,7 +9089,7 @@ func (c *CrossOriginProtection) SetDenyHandler(h Handler)
 type File interface {
 	//local @recv
 	Readdir(count int) ([]fs.FileInfo, error)
-	//local @ret0 <-> @recv
+	//local @recv <==> @ret0
 	Stat() (fs.FileInfo, error)
 }
 
@@ -9104,7 +9116,7 @@ func (h Header) Get(key string) string
 //local h
 func (h Header) Set(key, value string)
 
-//local @ret <-> h
+//local h <==> @ret
 func (h Header) Values(key string) []string
 
 //local : h w
@@ -9151,11 +9163,11 @@ func (r *Request) AddCookie(c *Cookie)
 //local r
 func (r *Request) BasicAuth() (username, password string, ok bool)
 
-//local @ret <-> r
-//local @ret <-> ctx
+//local r ==> @ret
+//local ctx ==> @ret
 func (r *Request) Clone(ctx context.Context) *Request
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Request) Context() context.Context
 
 //local r
@@ -9167,7 +9179,7 @@ func (r *Request) Cookies() []*Cookie
 //local r
 func (r *Request) CookiesNamed(name string) []*Cookie
 
-//local @ret0 <-> r
+//local r ==> @ret0
 func (r *Request) MultipartReader() (*multipart.Reader, error)
 
 //local r
@@ -9191,8 +9203,8 @@ func (r *Request) SetPathValue(name, value string)
 //local r
 func (r *Request) UserAgent() string
 
-//local @ret <-> r
-//local @ret <-> ctx
+//local r ==> @ret
+//local ctx ==> @ret
 func (r *Request) WithContext(ctx context.Context) *Request
 
 //local w
@@ -9204,7 +9216,7 @@ func (r *Request) WriteProxy(w io.Writer) error
 //local r
 func (r *Response) Cookies() []*Cookie
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Response) Location() (*url.URL, error)
 
 //local r
@@ -9359,7 +9371,7 @@ package cookiejar
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> o
+//local o ==> @ret0
 func New(o *Options) (*Jar, error)
 
 //local u
@@ -9380,7 +9392,7 @@ package fcgi
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r <==> @ret
 func ProcessEnv(r *http.Request) map[string]string
 
 -- net/http/httptest --
@@ -9388,20 +9400,24 @@ package httptest
 
 // Written by drfinfer from the code.
 
-//local @ret <-> ctx
+//local body ==> @ret
+func NewRequest(method, target string, body io.Reader) *http.Request
+
+//local ctx ==> @ret
+//local body ==> @ret
 //assume body.(io.ReadCloser)
 func NewRequestWithContext(ctx context.Context, method, target string, body io.Reader) *http.Request
 
-//local @ret <-> handler
+//local handler ==> @ret
 func NewUnstartedServer(handler http.Handler) *Server
 
 //local rw
 func (rw *ResponseRecorder) Flush()
 
-//local @ret <-> rw
+//local rw <==> @ret
 func (rw *ResponseRecorder) Header() http.Header
 
-//local @ret <-> rw
+//local rw <==> @ret
 func (rw *ResponseRecorder) Result() *http.Response
 
 //local : rw buf
@@ -9413,10 +9429,10 @@ func (rw *ResponseRecorder) WriteHeader(code int)
 //local rw
 func (rw *ResponseRecorder) WriteString(str string) (int, error)
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Server) Certificate() *x509.Certificate
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Server) Client() *http.Client
 
 //local s
@@ -9428,10 +9444,10 @@ package httptrace
 
 // Written by drfinfer from the code.
 
-//local @ret <-> ctx
+//local ctx <==> @ret
 func ContextClientTrace(ctx context.Context) *ClientTrace
 
-//local @ret <-> trace
+//local trace <==> @ret
 func WithClientTrace(ctx context.Context, trace *ClientTrace) context.Context
 
 -- net/http/httputil --
@@ -9449,22 +9465,22 @@ func (p *ReverseProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request)
 //assume dest.(io.Closer)
 func DumpRequest(req *http.Request, body bool) ([]byte, error)
 
-//local @ret <-> r
+//local r ==> @ret
 func NewChunkedReader(r io.Reader) io.Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewChunkedWriter(w io.Writer) io.WriteCloser
 
-//local @ret <-> r
+//local r ==> @ret
 func NewClientConn(c net.Conn, r *bufio.Reader) *ClientConn
 
-//local @ret <-> r
+//local r ==> @ret
 func NewProxyClientConn(c net.Conn, r *bufio.Reader) *ClientConn
 
-//local @ret <-> r
+//local r ==> @ret
 func NewServerConn(c net.Conn, r *bufio.Reader) *ServerConn
 
-//local @ret <-> target
+//local target ==> @ret
 func NewSingleHostReverseProxy(target *url.URL) *ReverseProxy
 
 type BufferPool interface {
@@ -9474,14 +9490,14 @@ type BufferPool interface {
 	Put([]byte)
 }
 
-//local @ret0 <-> cc
-//local @ret1 <-> cc
+//local cc <==> @ret0
+//local cc <==> @ret1
 func (cc *ClientConn) Hijack() (c net.Conn, r *bufio.Reader)
 
 //local cc
 func (cc *ClientConn) Pending() int
 
-//local @ret0 <-> cc
+//local cc <==> @ret0
 func (cc *ClientConn) Read(req *http.Request) (resp *http.Response, err error)
 
 //local : r target
@@ -9498,8 +9514,8 @@ func (p *ReverseProxy) handleUpgradeResponse(rw http.ResponseWriter, req *http.R
 //local readonly args if (*log.Logger).Printf(_, _, args...), log.Printf(_, args...)
 func (p *ReverseProxy) logf(format string, args ...any)
 
-//local @ret0 <-> sc
-//local @ret1 <-> sc
+//local sc <==> @ret0
+//local sc <==> @ret1
 func (sc *ServerConn) Hijack() (net.Conn, *bufio.Reader)
 
 //local sc
@@ -9536,7 +9552,7 @@ package mail
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> r
+//local r ==> @ret0
 func ReadMessage(r io.Reader) (msg *Message, err error)
 
 //local a
@@ -9568,22 +9584,22 @@ package netip
 //local slice
 func AddrFromSlice(slice []byte) (ip Addr, ok bool)
 
-//local @ret <-> ip
+//local ip ==> @ret
 func AddrPortFrom(ip Addr, port uint16) AddrPort
 
-//local @ret <-> ip
+//local ip ==> @ret
 func PrefixFrom(ip Addr, bits int) Prefix
 
 //local ip
-//local @ret0 <-> b
+//local b <==> @ret0
 func (ip Addr) AppendBinary(b []byte) ([]byte, error)
 
 //local ip
-//local @ret0 <-> b
+//local b <==> @ret0
 func (ip Addr) AppendText(b []byte) ([]byte, error)
 
 //local ip
-//local @ret <-> b
+//local b <==> @ret
 func (ip Addr) AppendTo(b []byte) []byte
 
 //local ip
@@ -9646,13 +9662,13 @@ func (ip Addr) MarshalBinary() ([]byte, error)
 //local ip
 func (ip Addr) MarshalText() ([]byte, error)
 
-//local @ret <-> ip
+//local ip <==> @ret
 func (ip Addr) Next() Addr
 
-//local @ret0 <-> ip
+//local ip ==> @ret0
 func (ip Addr) Prefix(b int) (Prefix, error)
 
-//local @ret <-> ip
+//local ip <==> @ret
 func (ip Addr) Prev() Addr
 
 //local ip
@@ -9661,7 +9677,7 @@ func (ip Addr) String() string
 //local ip
 func (ip Addr) StringExpanded() string
 
-//local @ret <-> ip
+//local ip <==> @ret
 func (ip Addr) Unmap() Addr
 
 //local : ip b
@@ -9670,25 +9686,25 @@ func (ip *Addr) UnmarshalBinary(b []byte) error
 //local : ip text
 func (ip *Addr) UnmarshalText(text []byte) error
 
-//local @ret <-> ip
+//local ip <==> @ret
 func (ip Addr) WithZone(zone string) Addr
 
 //local ip
 func (ip Addr) Zone() string
 
-//local @ret <-> p
+//local p <==> @ret
 func (p AddrPort) Addr() Addr
 
 //local p
-//local @ret0 <-> b
+//local b <==> @ret0
 func (p AddrPort) AppendBinary(b []byte) ([]byte, error)
 
 //local p
-//local @ret0 <-> b
+//local b <==> @ret0
 func (p AddrPort) AppendText(b []byte) ([]byte, error)
 
 //local p
-//local @ret <-> b
+//local b <==> @ret
 func (p AddrPort) AppendTo(b []byte) []byte
 
 //local : p p2
@@ -9715,19 +9731,19 @@ func (p *AddrPort) UnmarshalBinary(b []byte) error
 //local : p text
 func (p *AddrPort) UnmarshalText(text []byte) error
 
-//local @ret <-> p
+//local p <==> @ret
 func (p Prefix) Addr() Addr
 
 //local p
-//local @ret0 <-> b
+//local b <==> @ret0
 func (p Prefix) AppendBinary(b []byte) ([]byte, error)
 
 //local p
-//local @ret0 <-> b
+//local b <==> @ret0
 func (p Prefix) AppendText(b []byte) ([]byte, error)
 
 //local p
-//local @ret <-> b
+//local b <==> @ret
 func (p Prefix) AppendTo(b []byte) []byte
 
 //local p
@@ -9751,7 +9767,7 @@ func (p Prefix) MarshalBinary() ([]byte, error)
 //local p
 func (p Prefix) MarshalText() ([]byte, error)
 
-//local @ret <-> p
+//local p ==> @ret
 func (p Prefix) Masked() Prefix
 
 //local : p o
@@ -9803,10 +9819,10 @@ package jsonrpc
 
 // Written by drfinfer from the code.
 
-//local @ret <-> conn
+//local conn ==> @ret
 func NewClientCodec(conn io.ReadWriteCloser) rpc.ClientCodec
 
-//local @ret <-> conn
+//local conn ==> @ret
 func NewServerCodec(conn io.ReadWriteCloser) rpc.ServerCodec
 
 //local : c r
@@ -9834,7 +9850,7 @@ func (c *Client) Auth(a Auth) error
 //local c
 func (c *Client) Close() error
 
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *Client) Data() (io.WriteCloser, error)
 
 //local c
@@ -9858,7 +9874,7 @@ func (c *Client) Rcpt(to string) error
 //local c
 func (c *Client) Reset() error
 
-//local @ret0 <-> c
+//local c ==> @ret0
 func (c *Client) TLSConnectionState() (state tls.ConnectionState, ok bool)
 
 //local c
@@ -9875,21 +9891,21 @@ package textproto
 //
 //local validateFirstLine
 //assume local r
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) readContinuedLineSlice(lim int64, validateFirstLine func([]byte) error) ([]byte, error)
 
 // Written by drfinfer from the code.
 
-//local @ret <-> conn
+//local conn ==> @ret
 func NewConn(conn io.ReadWriteCloser) *Conn
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReader(r *bufio.Reader) *Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriter(w *bufio.Writer) *Writer
 
-//local @ret <-> b
+//local b <==> @ret
 func TrimBytes(b []byte) []byte
 
 //local c
@@ -9914,7 +9930,7 @@ func (h MIMEHeader) Get(key string) string
 //local h
 func (h MIMEHeader) Set(key, value string)
 
-//local @ret <-> h
+//local h <==> @ret
 func (h MIMEHeader) Values(key string) []string
 
 //local p
@@ -9932,7 +9948,7 @@ func (p *Pipeline) StartRequest(id uint)
 //local p
 func (p *Pipeline) StartResponse(id uint)
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Reader) DotReader() io.Reader
 
 //local r
@@ -9941,7 +9957,7 @@ func (r *Reader) ReadCodeLine(expectCode int) (code int, message string, err err
 //local r
 func (r *Reader) ReadContinuedLine() (string, error)
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) ReadContinuedLineBytes() ([]byte, error)
 
 //local r
@@ -9953,7 +9969,7 @@ func (r *Reader) ReadDotLines() ([]string, error)
 //local r
 func (r *Reader) ReadLine() (string, error)
 
-//local @ret0 <-> r
+//local r <==> @ret0
 func (r *Reader) ReadLineBytes() ([]byte, error)
 
 //local r
@@ -9962,7 +9978,7 @@ func (r *Reader) ReadMIMEHeader() (MIMEHeader, error)
 //local r
 func (r *Reader) ReadResponse(expectCode int) (code int, message string, err error)
 
-//local @ret <-> w
+//local w <==> @ret
 func (w *Writer) DotWriter() io.WriteCloser
 
 //local w
@@ -9973,7 +9989,7 @@ func (w *Writer) PrintfLine(format string, args ...any) error
 package url
 
 //local elem
-//local @ret <-> u
+//local u ==> @ret
 //local readonly u
 //unique @ret
 func (u *URL) JoinPath(elem ...string) *URL
@@ -9996,10 +10012,10 @@ func (e *Error) Timeout() bool
 func (e *Error) Unwrap() error
 
 //local u
-//local @ret0 <-> b
+//local b <==> @ret0
 func (u *URL) AppendBinary(b []byte) ([]byte, error)
 
-//local @ret <-> u
+//local u ==> @ret
 func (u *URL) Clone() *URL
 
 //local u
@@ -10017,7 +10033,7 @@ func (u *URL) IsAbs() bool
 //local u
 func (u *URL) MarshalBinary() (text []byte, err error)
 
-//local @ret0 <-> u
+//local u ==> @ret0
 func (u *URL) Parse(ref string) (*URL, error)
 
 //local u
@@ -10032,8 +10048,8 @@ func (u *URL) Redacted() string
 //local u
 func (u *URL) RequestURI() string
 
-//local @ret <-> u
-//local @ret <-> ref
+//local u ==> @ret
+//local ref ==> @ret
 func (u *URL) ResolveReference(ref *URL) *URL
 
 //local u
@@ -10054,7 +10070,7 @@ func (u *Userinfo) Username() string
 //local v
 func (v Values) Add(key, value string)
 
-//local @ret <-> vs
+//local vs ==> @ret
 func (vs Values) Clone() Values
 
 //local v
@@ -10159,7 +10175,7 @@ func (f *File) Stat() (FileInfo, error)
 //local f
 func (f *File) Sync() error
 
-//local @ret0 <-> f
+//local f ==> @ret0
 func (f *File) SyscallConn() (syscall.RawConn, error)
 
 //local f
@@ -10213,7 +10229,7 @@ func (p *ProcessState) Success() bool
 //local p
 func (p *ProcessState) Sys() any
 
-//local @ret <-> p
+//local p <==> @ret
 func (p *ProcessState) SysUsage() any
 
 //local p
@@ -10237,7 +10253,7 @@ func (r *Root) Close() error
 //local r
 func (r *Root) Create(name string) (*File, error)
 
-//local @ret <-> r
+//local r <==> @ret
 func (r *Root) FS() fs.FS
 
 //local r
@@ -10325,7 +10341,7 @@ func Command(name string, arg ...string) *Cmd
 // Written by drfinfer from the code.
 
 //local arg
-//local @ret <-> ctx
+//local ctx ==> @ret
 func CommandContext(ctx context.Context, name string, arg ...string) *Cmd
 
 //local c
@@ -10342,9 +10358,6 @@ func (c *Cmd) StdoutPipe() (io.ReadCloser, error)
 
 //local c
 func (c *Cmd) String() string
-
-//local c
-func (c *Cmd) Wait() error
 
 //local e
 func (e *Error) Error() string
@@ -10437,7 +10450,7 @@ func _cgoCheckResult(interface{})
 //assume local @arg0
 func _cgo_runtime_cgocall(unsafe.Pointer, uintptr) int32
 
-//local @ret0 <-> p
+//local p <==> @ret0
 func (p *Plugin) Lookup(symName string) (Symbol, error)
 
 -- reflect --
@@ -10568,11 +10581,11 @@ func typedmemmove(t *abi.Type, dst, src unsafe.Pointer)
 // This copies *v.ptr, or returns v.ptr.
 //
 //assume local v
-//local @ret <-> v
+//local v <==> @ret
 func packEfaceData(v Value) unsafe.Pointer
 
 //assume local ptr
-//local @ret <-> ptr
+//local ptr ==> @ret
 func copyVal(typ *abi.Type, fl flag, ptr unsafe.Pointer) Value
 
 // If v is an interface, assignTo uses v's memory for the converted value. So this may
@@ -10602,23 +10615,26 @@ func ChanOf(dir ChanDir, t Type) Type
 //local : dst src
 func Copy(dst, src Value) int
 
+//local y
+func DeepEqual(x, y any) bool
+
 //local : in out
 func FuncOf(in, out []Type, variadic bool) Type
 
-//local @ret <-> v
+//local v <==> @ret
 func Indirect(v Value) Value
 
-//local @ret <-> fn
+//local fn ==> @ret
 func MakeFunc(typ Type, fn func(args []Value) (results []Value)) Value
 
 //assume mt.(Type)
 //assume ti.(Type)
 func MapOf(key, elem Type) Type
 
-//local @ret <-> p
+//local p ==> @ret
 func NewAt(typ Type, p unsafe.Pointer) Value
 
-//local @ret <-> p
+//local p ==> @ret
 func SliceAt(typ Type, p unsafe.Pointer, n int) Value
 
 //assume slice.(Type)
@@ -10628,14 +10644,14 @@ func SliceOf(t Type) Type
 //local fields
 func StructOf(fields []StructField) Type
 
-//local @ret0 <-> v
+//local v <==> @ret0
 func TypeAssert[T any](v Value) (T, bool)
 
 //assume local ptr
 func addReflectOff(ptr unsafe.Pointer) int32
 
 //assume local @arg
-//local @ret <-> @arg
+//local @arg ==> @ret
 func adjustAIXGCDataForRuntime(*byte) *byte
 
 //assume local : stackArgsType f stackArgs regArgs
@@ -10657,22 +10673,22 @@ func chanrecv(ch unsafe.Pointer, nb bool, val unsafe.Pointer) (selected, receive
 func chansend0(ch unsafe.Pointer, val unsafe.Pointer, nb bool) bool
 
 //assume local : t old
-//local @ret <-> t
-//local @ret <-> old
+//local t ==> @ret
+//local old ==> @ret
 func growslice(t *abi.Type, old unsafeheader.Slice, num int) unsafeheader.Slice
 
 //assume local dst
 func ifaceE2I(t *abi.Type, src any, dst unsafe.Pointer)
 
 //assume local : t m key
-//local @ret <-> t
-//local @ret <-> m
-//local @ret <-> key
+//local t ==> @ret
+//local m ==> @ret
+//local key ==> @ret
 func mapaccess(t *abi.Type, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)
 
 //assume local : t m
-//local @ret <-> t
-//local @ret <-> m
+//local t ==> @ret
+//local m ==> @ret
 func mapaccess_faststr(t *abi.Type, m unsafe.Pointer, key string) (val unsafe.Pointer)
 
 //assume local : t m key val
@@ -10694,15 +10710,15 @@ func maplen(m unsafe.Pointer) int
 func memmove(dst, src unsafe.Pointer, size uintptr)
 
 //assume local ptrInModule
-//local @ret <-> ptrInModule
+//local ptrInModule ==> @ret
 func resolveNameOff(ptrInModule unsafe.Pointer, off int32) unsafe.Pointer
 
 //assume local rtype
-//local @ret <-> rtype
+//local rtype ==> @ret
 func resolveTextOff(rtype unsafe.Pointer, off int32) unsafe.Pointer
 
 //assume local rtype
-//local @ret <-> rtype
+//local rtype ==> @ret
 func resolveTypeOff(rtype unsafe.Pointer, off int32) unsafe.Pointer
 
 //assume local @arg
@@ -10724,23 +10740,23 @@ func typedslicecopy(t *abi.Type, dst, src unsafeheader.Slice) int
 func typehash(t *abi.Type, p unsafe.Pointer, h uintptr) uintptr
 
 //assume local @arg
-//local @ret <-> @arg
+//local @arg ==> @ret
 func unsafe_New(*abi.Type) unsafe.Pointer
 
 //assume local @arg0
-//local @ret <-> @arg0
+//local @arg0 ==> @ret
 func unsafe_NewArray(*abi.Type, int) unsafe.Pointer
 
 //assume local : t ptr
 func unsafeslice(t *abi.Type, ptr unsafe.Pointer, len int)
 
-//local @ret <-> iter
+//local iter ==> @ret
 func (iter *MapIter) Key() Value
 
 //local iter
 func (iter *MapIter) Reset(v Value)
 
-//local @ret <-> iter
+//local iter ==> @ret
 func (iter *MapIter) Value() Value
 
 //local m
@@ -10777,27 +10793,30 @@ func (v Value) Close()
 func (v Value) Equal(u Value) bool
 
 //local index
-//local @ret <-> v
+//local v <==> @ret
 func (v Value) FieldByIndex(index []int) Value
 
 //local index
-//local @ret0 <-> v
+//local v <==> @ret0
 func (v Value) FieldByIndexErr(index []int) (Value, error)
 
-//local @ret <-> v
+//local v <==> @ret
 func (v Value) FieldByName(name string) Value
 
 //local match
-//local @ret <-> v
+//local v <==> @ret
 func (v Value) FieldByNameFunc(match func(string) bool) Value
 
-//local @ret <-> v
+//local v ==> @ret
+func (v Value) MapIndex(key Value) Value
+
+//local v ==> @ret
 func (v Value) MapRange() *MapIter
 
-//local @ret <-> v
+//local v ==> @ret
 func (v Value) Method(i int) Value
 
-//local @ret <-> v
+//local v ==> @ret
 func (v Value) MethodByName(name string) Value
 
 //local v
@@ -10857,10 +10876,10 @@ func (v Value) SetUint(x uint64)
 //local v
 func (v Value) SetZero()
 
-//local @ret <-> v
+//local v ==> @ret
 func (v Value) Slice(i, j int) Value
 
-//local @ret <-> v
+//local v ==> @ret
 func (v Value) Slice3(i, j, k int) Value
 
 //local v
@@ -10917,7 +10936,7 @@ func (re *Regexp) ReplaceAllString(src, repl string) string
 
 // The documentation says that the caller must not modify the result.
 //
-//local @ret <-> re
+//local re <==> @ret
 //local readonly re
 //immutable @ret
 func (re *Regexp) SubexpNames() []string
@@ -10925,7 +10944,7 @@ func (re *Regexp) SubexpNames() []string
 // This takes a machine from a pool, and the machine refers to re, r and b. The
 // machine is cleared before it goes back to the pool.
 //
-//local @ret <-> dstCap
+//local dstCap <==> @ret
 //assume local : re r b
 func (re *Regexp) find(r io.RuneReader, b []byte, s string, pos int, ncap int, dstCap []int) []int
 
@@ -10934,7 +10953,7 @@ func (re *Regexp) find(r io.RuneReader, b []byte, s string, pos int, ncap int, d
 //
 //local re
 //assume local b
-//local @ret <-> b
+//local b ==> @ret
 func (re *Regexp) FindAll(b []byte, n int) [][]byte
 
 //local readonly re
@@ -10951,22 +10970,22 @@ func Match(pattern string, b []byte) (matched bool, err error)
 func MatchReader(pattern string, r io.RuneReader) (matched bool, err error)
 
 //local re
-//local @ret0 <-> b
+//local b <==> @ret0
 func (re *Regexp) AppendText(b []byte) ([]byte, error)
 
-//local @ret <-> re
+//local re ==> @ret
 func (re *Regexp) Copy() *Regexp
 
 //local : re template src match
-//local @ret <-> dst
+//local dst <==> @ret
 func (re *Regexp) Expand(dst []byte, template []byte, src []byte, match []int) []byte
 
 //local : re match
-//local @ret <-> dst
+//local dst <==> @ret
 func (re *Regexp) ExpandString(dst []byte, template string, src string, match []int) []byte
 
 //local re
-//local @ret <-> b
+//local b <==> @ret
 func (re *Regexp) Find(b []byte) []byte
 
 //local : re b
@@ -11102,7 +11121,7 @@ func Callers(skip int, pc []uintptr) int
 // A Frames keeps callers.
 //
 //assume local callers
-//local @ret <-> callers
+//local callers ==> @ret
 func CallersFrames(callers []uintptr) *Frames
 
 //assume local ci
@@ -11145,11 +11164,11 @@ func (r *MemProfileRecord) InUseBytes() int64
 func (r *MemProfileRecord) InUseObjects() int64
 
 //assume local r
-//local @ret <-> r
+//local r <==> @ret
 func (r *MemProfileRecord) Stack() []uintptr
 
 //assume local r
-//local @ret <-> r
+//local r <==> @ret
 func (r *StackRecord) Stack() []uintptr
 
 //assume local p
@@ -11196,27 +11215,27 @@ func exitThread(wait *atomic.Uint32)
 func futex(addr unsafe.Pointer, op int32, val uint32, ts *timespec, addr2 unsafe.Pointer, val3 uint32) int32
 
 //assume local : t m
-//local @ret <-> m
+//local m <==> @ret
 func mapaccess1_fast32(t *abi.MapType, m *maps.Map, key uint32) unsafe.Pointer
 
 //assume local : t m
-//local @ret <-> m
+//local m <==> @ret
 func mapaccess1_fast64(t *abi.MapType, m *maps.Map, key uint64) unsafe.Pointer
 
 //assume local : t m
-//local @ret <-> m
+//local m <==> @ret
 func mapaccess1_faststr(t *abi.MapType, m *maps.Map, ky string) unsafe.Pointer
 
 //assume local : t m
-//local @ret0 <-> m
+//local m <==> @ret0
 func mapaccess2_fast32(t *abi.MapType, m *maps.Map, key uint32) (unsafe.Pointer, bool)
 
 //assume local : t m
-//local @ret0 <-> m
+//local m <==> @ret0
 func mapaccess2_fast64(t *abi.MapType, m *maps.Map, key uint64) (unsafe.Pointer, bool)
 
 //assume local : t m
-//local @ret0 <-> m
+//local m <==> @ret0
 func mapaccess2_faststr(t *abi.MapType, m *maps.Map, ky string) (unsafe.Pointer, bool)
 
 //assume local ptr
@@ -11329,7 +11348,7 @@ package metrics
 //local v
 func (v Value) Float64() float64
 
-//local @ret <-> v
+//local v <==> @ret
 func (v Value) Float64Histogram() *Float64Histogram
 
 //local v
@@ -11361,8 +11380,8 @@ func Label(ctx context.Context, key string) (string, bool)
 //local args
 func Labels(args ...string) LabelSet
 
-//local @ret <-> ctx
-//local @ret <-> labels
+//local ctx ==> @ret
+//local labels ==> @ret
 func WithLabels(ctx context.Context, labels LabelSet) context.Context
 
 //assume local p
@@ -11390,7 +11409,7 @@ func runtime_FrameStartLine(f *runtime.Frame) int
 func runtime_FrameSymbolName(f *runtime.Frame) string
 
 //assume local stk
-//local @ret <-> stk
+//local stk <==> @ret
 func runtime_expandFinalInlineFrame(stk []uintptr) []uintptr
 
 //local p
@@ -11408,9 +11427,9 @@ func (p *Profile) Remove(value any)
 type countProfile interface {
 	//local @recv
 	Len() int
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Stack(i int) []uintptr
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Label(i int) *labelMap
 }
 
@@ -11429,7 +11448,7 @@ func Log(ctx context.Context, category, message string)
 //local readonly args if fmt.Sprintf(_, args...)
 func Logf(ctx context.Context, category, format string, args ...any)
 
-//local @ret0 <-> pctx
+//local pctx ==> @ret0
 func NewTask(pctx context.Context, taskType string) (ctx context.Context, task *Task)
 
 //local ctx
@@ -11467,7 +11486,7 @@ func SortedStableFunc[E any](seq iter.Seq[E], cmp func(E, E) int) []E
 // The result is a new slice with the same elements.
 //
 //assume local slices
-//local @ret <-> slices
+//local slices ==> @ret
 func Concat[S ~[]E, E any](slices ...S) S
 
 //local v
@@ -11498,13 +11517,13 @@ func SortFunc[S ~[]E, E any](x S, cmp func(a, b E) int)
 func SortStableFunc[S ~[]E, E any](x S, cmp func(a, b E) int)
 
 //local cmp
-//local @ret <-> x
+//local x <==> @ret
 //local readonly x
 //local : cmp.a cmp.b
 func MinFunc[S ~[]E, E any](x S, cmp func(a, b E) int) E
 
 //local cmp
-//local @ret <-> x
+//local x <==> @ret
 //local readonly x
 //local : cmp.a cmp.b
 func MaxFunc[S ~[]E, E any](x S, cmp func(a, b E) int) E
@@ -11525,12 +11544,12 @@ func EqualFunc[S1 ~[]E1, S2 ~[]E2, E1, E2 any](s1 S1, s2 S2, eq func(E1, E2) boo
 func CompareFunc[S1 ~[]E1, S2 ~[]E2, E1, E2 any](s1 S1, s2 S2, cmp func(E1, E2) int) int
 
 //local eq
-//local @ret <-> s
+//local s <==> @ret
 //local : eq.@arg0 eq.@arg1
 func CompactFunc[S ~[]E, E any](s S, eq func(E, E) bool) S
 
 //local del
-//local @ret <-> s
+//local s <==> @ret
 //local del.@arg
 func DeleteFunc[S ~[]E, E any](s S, del func(E) bool) S
 
@@ -11605,40 +11624,40 @@ func rotateCmpFunc[E any](data []E, a, m, b int, cmp func(a, b E) int)
 // Written by drfinfer from the code.
 
 //local seq
-//local @ret <-> s
+//local s <==> @ret
 func AppendSeq[Slice ~[]E, E any](s Slice, seq iter.Seq[E]) Slice
 
 //local x
 func BinarySearch[S ~[]E, E cmp.Ordered](x S, target E) (int, bool)
 
-//local @ret <-> s
+//local s <==> @ret
 func Clip[S ~[]E, E any](s S) S
 
-//local @ret <-> s
+//local s ==> @ret
 func Clone[S ~[]E, E any](s S) S
 
 //local seq
 func Collect[E any](seq iter.Seq[E]) []E
 
-//local @ret <-> s
+//local s <==> @ret
 func Compact[S ~[]E, E comparable](s S) S
 
 //local : s1 s2
 func Compare[S ~[]E, E cmp.Ordered](s1, s2 S) int
 
-//local @ret <-> s
+//local s <==> @ret
 func Delete[S ~[]E, E any](s S, i, j int) S
 
 //local : s1 s2
 func Equal[S ~[]E, E comparable](s1, s2 S) bool
 
-//local @ret <-> s
+//local s <==> @ret
 func Grow[S ~[]E, E any](s S, n int) S
 
 //local : s v
 func Index[S ~[]E, E comparable](s S, v E) int
 
-//local @ret <-> s
+//local s <==> @ret
 func Insert[S ~[]E, E any](s S, i int, v ...E) S
 
 //local x
@@ -11650,10 +11669,10 @@ func Max[S ~[]E, E cmp.Ordered](x S) E
 //local x
 func Min[S ~[]E, E cmp.Ordered](x S) E
 
-//local @ret <-> x
+//local x ==> @ret
 func Repeat[S ~[]E, E any](x S, count int) S
 
-//local @ret <-> s
+//local s <==> @ret
 func Replace[S ~[]E, E any](s S, i, j int, v ...E) S
 
 //local s
@@ -11697,7 +11716,7 @@ func IntsAreSorted(x []int) bool
 //local data
 func IsSorted(data Interface) bool
 
-//local @ret <-> data
+//local data ==> @ret
 func Reverse(data Interface) Interface
 
 //local f
@@ -11783,34 +11802,34 @@ package strconv
 
 // Written by drfinfer from the code.
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendBool(dst []byte, b bool) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendFloat(dst []byte, f float64, fmt byte, prec, bitSize int) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendInt(dst []byte, i int64, base int) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendQuote(dst []byte, s string) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendQuoteRune(dst []byte, r rune) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendQuoteRuneToASCII(dst []byte, r rune) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendQuoteRuneToGraphic(dst []byte, r rune) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendQuoteToASCII(dst []byte, s string) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendQuoteToGraphic(dst []byte, s string) []byte
 
-//local @ret <-> dst
+//local dst <==> @ret
 func AppendUint(dst []byte, i uint64, base int) []byte
 
 //local e
@@ -11838,7 +11857,7 @@ func ContainsFunc(s string, f func(rune) bool) bool
 //local f
 func FieldsFunc(s string, f func(rune) bool) []string
 
-//local @ret <-> f
+//local f ==> @ret
 func FieldsFuncSeq(s string, f func(rune) bool) iter.Seq[string]
 
 //local f
@@ -11871,7 +11890,7 @@ func TrimLeftFunc(s string, f func(rune) bool) string
 //local f
 func TrimRightFunc(s string, f func(rune) bool) string
 
-//local @ret <-> w
+//local w <==> @ret
 //assume w.(io.StringWriter)
 func getStringWriter(w io.Writer) io.StringWriter
 
@@ -11975,7 +11994,7 @@ func (o *Once) Do(f func())
 // Every key and value that this repo stores in a Map is frozen.
 
 //local key
-//local @ret0 <-> m
+//local m <==> @ret0
 //local contended m
 //frozen value
 func (m *Map) Load(key any) (value any, ok bool)
@@ -12012,7 +12031,7 @@ func poolRaceAddr(x any) unsafe.Pointer
 
 // Written by drfinfer from the code.
 
-//local @ret <-> l
+//local l ==> @ret
 func NewCond(l Locker) *Cond
 
 //assume local s
@@ -12070,7 +12089,7 @@ func (rw *RWMutex) Lock()
 //local rw
 func (rw *RWMutex) RLock()
 
-//local @ret <-> rw
+//local rw <==> @ret
 func (rw *RWMutex) RLocker() Locker
 
 //local rw
@@ -12102,7 +12121,7 @@ package atomic
 // pointer that is stored must be global.
 
 //assume local addr
-//local old <-> addr
+//local addr <==> old
 func SwapPointer(addr *unsafe.Pointer, new unsafe.Pointer) (old unsafe.Pointer)
 
 // old is only compared.
@@ -12111,7 +12130,7 @@ func SwapPointer(addr *unsafe.Pointer, new unsafe.Pointer) (old unsafe.Pointer)
 func CompareAndSwapPointer(addr *unsafe.Pointer, old, new unsafe.Pointer) (swapped bool)
 
 //assume local addr
-//local val <-> addr
+//local addr <==> val
 func LoadPointer(addr *unsafe.Pointer) (val unsafe.Pointer)
 
 //assume local addr
@@ -12281,13 +12300,13 @@ func (x *Int64) Swap(new int64) (old int64)
 //local : x old
 func (x *Pointer[T]) CompareAndSwap(old, new *T) (swapped bool)
 
-//local @ret <-> x
+//local x <==> @ret
 func (x *Pointer[T]) Load() *T
 
 //local x
 func (x *Pointer[T]) Store(val *T)
 
-//local @ret <-> x
+//local x <==> @ret
 func (x *Pointer[T]) Swap(new *T) (old *T)
 
 //local x
@@ -12356,13 +12375,13 @@ func (x *Uintptr) Swap(new uintptr) (old uintptr)
 //local : v old
 func (v *Value) CompareAndSwap(old, new any) (swapped bool)
 
-//local @ret <-> v
+//local v <==> @ret
 func (v *Value) Load() (val any)
 
 //local v
 func (v *Value) Store(val any)
 
-//local @ret <-> v
+//local v <==> @ret
 func (v *Value) Swap(new any) (old any)
 
 -- syscall --
@@ -12473,16 +12492,16 @@ func Munmap(b []byte) (err error)
 func Nanosleep(time *Timespec, leftover *Timespec) (err error)
 
 //local buf
-//local @ret2 <-> names
+//local names <==> @ret2
 func ParseDirent(buf []byte, max int, names []string) (consumed int, count int, newnames []string)
 
-//local @ret0 <-> b
+//local b ==> @ret0
 func ParseNetlinkMessage(b []byte) ([]NetlinkMessage, error)
 
-//local @ret0 <-> m
+//local m ==> @ret0
 func ParseNetlinkRouteAttr(m *NetlinkMessage) ([]NetlinkRouteAttr, error)
 
-//local @ret0 <-> b
+//local b ==> @ret0
 func ParseSocketControlMessage(b []byte) ([]SocketControlMessage, error)
 
 //local m
@@ -12657,7 +12676,7 @@ func runtimeClearenv(env map[string]int)
 func (cmsg *Cmsghdr) SetLen(length int)
 
 type Conn interface {
-	//local @ret0 <-> @recv
+	//local @recv ==> @ret0
 	SyscallConn() (RawConn, error)
 }
 
@@ -12731,10 +12750,10 @@ type TB interface {
 	//local @recv
 	SkipNow()
 	//local @recv
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Context() context.Context
 	//local @recv
-	//local @ret <-> @recv
+	//local @recv <==> @ret
 	Output() io.Writer
 	//local @recv
 	Fail()
@@ -12749,11 +12768,11 @@ type TB interface {
 //local f
 func AllocsPerRun(runs int, f func()) (avg float64)
 
-//local @ret <-> deps
-//local @ret <-> tests
-//local @ret <-> benchmarks
-//local @ret <-> fuzzTargets
-//local @ret <-> examples
+//local deps ==> @ret
+//local tests ==> @ret
+//local benchmarks ==> @ret
+//local fuzzTargets ==> @ret
+//local examples ==> @ret
 func MainStart(deps testDeps, tests []InternalTest, benchmarks []InternalBenchmark, fuzzTargets []InternalFuzzTarget, examples []InternalExample) *M
 
 //local c
@@ -12830,7 +12849,7 @@ func (p *chattyPrinter) Printf(testName, format string, args ...any)
 //local readonly args if fmt.Fprintf(_, _, args...)
 func (p *chattyPrinter) Updatef(testName, format string, args ...any)
 
-//local @ret <-> c
+//local c <==> @ret
 func (c *common) Context() context.Context
 
 //local args
@@ -12949,13 +12968,13 @@ func TestFS(fsys fs.FS, expected ...string) error
 //local fsys
 func (fsys MapFS) Glob(pattern string) ([]string, error)
 
-//local @ret0 <-> fsys
+//local fsys ==> @ret0
 func (fsys MapFS) Lstat(name string) (fs.FileInfo, error)
 
-//local @ret0 <-> fsys
+//local fsys ==> @ret0
 func (fsys MapFS) Open(name string) (fs.File, error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 func (fsys MapFS) ReadDir(name string) ([]fs.DirEntry, error)
 
 //local fsys
@@ -12964,10 +12983,10 @@ func (fsys MapFS) ReadFile(name string) ([]byte, error)
 //local fsys
 func (fsys MapFS) ReadLink(name string) (string, error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 func (fsys MapFS) Stat(name string) (fs.FileInfo, error)
 
-//local @ret0 <-> fsys
+//local fsys <==> @ret0
 func (fsys MapFS) Sub(dir string) (fs.FS, error)
 
 //assume t.fsys.(fs.ReadDirFS)
@@ -12994,19 +13013,19 @@ package iotest
 
 // Written by drfinfer from the code.
 
-//local @ret <-> r
+//local r ==> @ret
 func DataErrReader(r io.Reader) io.Reader
 
-//local @ret <-> r
+//local r ==> @ret
 func HalfReader(r io.Reader) io.Reader
 
-//local @ret <-> r
+//local r ==> @ret
 func NewReadLogger(prefix string, r io.Reader) io.Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func NewWriteLogger(prefix string, w io.Writer) io.Writer
 
-//local @ret <-> r
+//local r ==> @ret
 func OneByteReader(r io.Reader) io.Reader
 
 //local : r content
@@ -13014,10 +13033,10 @@ func OneByteReader(r io.Reader) io.Reader
 //assume r.(io.ReaderAt)
 func TestReader(r io.Reader, content []byte) error
 
-//local @ret <-> r
+//local r ==> @ret
 func TimeoutReader(r io.Reader) io.Reader
 
-//local @ret <-> w
+//local w ==> @ret
 func TruncateWriter(w io.Writer, n int64) io.Writer
 
 -- testing/quick --
@@ -13054,6 +13073,10 @@ package slogtest
 //local results
 func TestHandler(h slog.Handler, results func() []map[string]any) error
 
+//local wantVal ==> @ret
+//assume fmt.Sprintf(_, _)
+func hasAttr(key string, wantVal any) check
+
 //local readonly r if fmt.Sprintf(_, r.v)
 func (r *replace) String() string
 
@@ -13068,7 +13091,7 @@ package scanner
 //local pos
 func (pos *Position) IsValid() bool
 
-//local @ret <-> s
+//local s <==> @ret
 func (s *Scanner) Init(src io.Reader) *Scanner
 
 //local s
@@ -13090,10 +13113,10 @@ func (b *Writer) addLine(flushed bool)
 
 // Written by drfinfer from the code.
 
-//local @ret <-> output
+//local output <==> @ret
 func NewWriter(output io.Writer, minwidth, tabwidth, padding int, padchar byte, flags uint) *Writer
 
-//local @ret <-> b
+//local b <==> @ret
 func (b *Writer) Init(output io.Writer, minwidth, tabwidth, padding int, padchar byte, flags uint) *Writer
 
 //local buf
@@ -13134,7 +13157,7 @@ func JSEscape(w io.Writer, b []byte)
 //local args
 func JSEscaper(args ...any) string
 
-//local @ret <-> t
+//local t <==> @ret
 func Must(t *Template, err error) *Template
 
 //local : fsys patterns
@@ -13161,26 +13184,26 @@ func safeCall(fun reflect.Value, args []reflect.Value) (val reflect.Value, err e
 //local t
 func (t *Template) DefinedTemplates() string
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Delims(left, right string) *Template
 
 //local : t wr data
 func (t *Template) ExecuteTemplate(wr io.Writer, name string, data any) error
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Funcs(funcMap FuncMap) *Template
 
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Lookup(name string) *Template
 
 //local t
 func (t *Template) Name() string
 
-//local @ret <-> t
+//local t ==> @ret
 func (t *Template) New(name string) *Template
 
 //local opt
-//local @ret <-> t
+//local t <==> @ret
 func (t *Template) Option(opt ...string) *Template
 
 //local : fsys patterns
@@ -13189,7 +13212,7 @@ func (t *Template) ParseFS(fsys fs.FS, patterns ...string) (*Template, error)
 //local filenames
 func (t *Template) ParseFiles(filenames ...string) (*Template, error)
 
-//local @ret <-> t
+//local t ==> @ret
 func (t *Template) Templates() []*Template
 
 //local : s v
@@ -13204,25 +13227,25 @@ package parse
 //local n
 func IsEmptyTree(n Node) bool
 
-//local @ret <-> funcs
+//local funcs ==> @ret
 func New(name string, funcs ...map[string]any) *Tree
 
 //local a
 func (a *ActionNode) String() string
 
-//local @ret <-> b
+//local b ==> @ret
 func (b *BoolNode) Copy() Node
 
 //local b
 func (b *BoolNode) String() string
 
-//local @ret <-> b
+//local b ==> @ret
 func (b *BranchNode) Copy() Node
 
 //local b
 func (b *BranchNode) String() string
 
-//local @ret <-> b
+//local b ==> @ret
 func (b *BreakNode) Copy() Node
 
 //local b
@@ -13231,7 +13254,7 @@ func (b *BreakNode) String() string
 //local c
 func (c *ChainNode) Add(field string)
 
-//local @ret <-> c
+//local c ==> @ret
 func (c *ChainNode) Copy() Node
 
 //local c
@@ -13240,19 +13263,19 @@ func (c *ChainNode) String() string
 //local c
 func (c *CommandNode) String() string
 
-//local @ret <-> c
+//local c ==> @ret
 func (c *CommentNode) Copy() Node
 
 //local c
 func (c *CommentNode) String() string
 
-//local @ret <-> c
+//local c ==> @ret
 func (c *ContinueNode) Copy() Node
 
 //local c
 func (c *ContinueNode) String() string
 
-//local @ret <-> d
+//local d ==> @ret
 func (d *DotNode) Copy() Node
 
 //local d
@@ -13261,16 +13284,16 @@ func (d *DotNode) String() string
 //local d
 func (d *DotNode) Type() NodeType
 
-//local @ret <-> f
+//local f ==> @ret
 func (f *FieldNode) Copy() Node
 
 //local f
 func (f *FieldNode) String() string
 
-//local @ret <-> i
+//local i <==> @ret
 func (i *IdentifierNode) SetPos(pos Pos) *IdentifierNode
 
-//local @ret <-> i
+//local i <==> @ret
 func (i *IdentifierNode) SetTree(t *Tree) *IdentifierNode
 
 //local i
@@ -13279,7 +13302,7 @@ func (i *IdentifierNode) String() string
 //local l
 func (l *ListNode) String() string
 
-//local @ret <-> n
+//local n ==> @ret
 func (n *NilNode) Copy() Node
 
 //local n
@@ -13297,7 +13320,7 @@ type Node interface {
 	Position() Pos
 }
 
-//local @ret <-> n
+//local n ==> @ret
 func (n *NumberNode) Copy() Node
 
 //local n
@@ -13306,7 +13329,7 @@ func (n *NumberNode) String() string
 //local p
 func (p *PipeNode) String() string
 
-//local @ret <-> s
+//local s ==> @ret
 func (s *StringNode) Copy() Node
 
 //local s
@@ -13315,7 +13338,7 @@ func (s *StringNode) String() string
 //local t
 func (t *TemplateNode) String() string
 
-//local @ret <-> t
+//local t ==> @ret
 func (t *TextNode) Copy() Node
 
 //local t
@@ -13328,7 +13351,7 @@ func (t *Tree) ErrorContext(n Node) (location, context string)
 //assume e.(error)
 func (t *Tree) recover(errp *error)
 
-//local @ret <-> v
+//local v ==> @ret
 func (v *VariableNode) Copy() Node
 
 //local v
@@ -13394,13 +13417,13 @@ func (t *Ticker) Reset(d Duration)
 //local t
 func (t *Ticker) Stop()
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (t Time) AppendBinary(b []byte) ([]byte, error)
 
-//local @ret <-> b
+//local b <==> @ret
 func (t Time) AppendFormat(b []byte, layout string) []byte
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (t Time) AppendText(b []byte) ([]byte, error)
 
 //local : t data
@@ -13452,7 +13475,7 @@ package utf16
 
 // Written by drfinfer from the code.
 
-//local @ret <-> a
+//local a <==> @ret
 func AppendRune(a []uint16, r rune) []uint16
 
 //local s
@@ -13481,7 +13504,7 @@ func Valid(p []byte) bool
 
 // Written by drfinfer from the code.
 
-//local @ret <-> p
+//local p <==> @ret
 func AppendRune(p []byte, r rune) []byte
 
 //local p
@@ -13492,7 +13515,7 @@ package unique
 
 // Written by drfinfer from the code.
 
-//local @ret <-> h
+//local h <==> @ret
 func (h Handle[T]) Value() T
 
 -- uuid --
@@ -13500,7 +13523,7 @@ package uuid
 
 // Written by drfinfer from the code.
 
-//local @ret0 <-> b
+//local b <==> @ret0
 func (u UUID) AppendText(b []byte) ([]byte, error)
 
 //local : u b

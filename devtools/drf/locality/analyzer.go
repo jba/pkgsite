@@ -401,6 +401,9 @@ func (n *Inferred) checkClaims(c *Checker, f *ssa.Function, fn *types.Func, clai
 			if slices.Contains(r.From, i) && !claim.Results[j].Local && !slices.Contains(claim.Results[j].From, i) {
 				fails = append(fails, Failure{Pos: f.Pos(), Full: true, Msg: fmt.Sprintf("result %d of %s can refer to %s, but the assumption file doesn't say so", j, fn.Name(), f.Params[i].Name())})
 			}
+			if c := claim.Results[j]; slices.Contains(r.Old, i) && slices.Contains(c.From, i) && !slices.Contains(c.Old, i) {
+				fails = append(fails, arrowFailure(f, i, j, false))
+			}
 		}
 	}
 	return fails

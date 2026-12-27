@@ -407,6 +407,7 @@ func (c *Checker) CheckFunc(f *ssa.Function, m *marks.Func) []Failure {
 			fails = append(fails, c.CheckParam(f, i, m)...)
 		}
 	}
+	fails = append(fails, c.checkArrows(f, m)...)
 	return append(fails, c.checkBody(f, m, map[*ssa.Function]bool{})...)
 }
 
@@ -538,13 +539,21 @@ func dropRecv(m *marks.Func) *marks.Func {
 	m = m.Clone()
 	m.Params = m.Params[1:]
 	for i := range m.Results {
-		var from []int
-		for _, p := range m.Results[i].From {
-			if p > 0 {
-				from = append(from, p-1)
+		shift := func(ps []int) []int {
+			var r []int
+			for _, p := range ps {
+				if p > 0 {
+					r = append(r, p-1)
+				}
 			}
+			return r
 		}
-		m.Results[i].From = from
+		old := len(m.Results[i].Old) > 0
+		m.Results[i].From = shift(m.Results[i].From)
+		m.Results[i].Old = shift(m.Results[i].Old)
+		if old && len(m.Results[i].Old) == 0 {
+			m.Results[i].Old = slices.Clone(m.Results[i].From)
+		}
 	}
 	return m
 }
@@ -583,6 +592,7 @@ type mismatch struct {
 	cond bool
 	// result is the index of a result that refers to a parameter or is local, or -1.
 	result int
+	old    bool // the result might not be new
 }
 
 // mismatches returns all the reasons for covers.
@@ -658,6 +668,9 @@ func (c *Checker) mismatches(have, want *marks.Func, sig *types.Signature) []mis
 			if paramOf(want, p).Local && !slices.Contains(w.From, p) {
 				r = append(r, mismatch{msg: fmt.Sprintf("its result %d is local if %s is", j, name(p)), param: p, result: j})
 			}
+		}
+		if (len(w.From) > 0 || w.New) && isNew(w) && !isNew(h) && !isAggregate(sig.Results().At(j).Type()) {
+			r = append(r, mismatch{msg: fmt.Sprintf("its result %d might not be new", j), param: -1, result: j, old: true})
 		}
 	}
 	return r

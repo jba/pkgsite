@@ -114,7 +114,7 @@ func (a *flow) instr(instr ssa.Instruction) {
 			if a.c.globalField(i.X) {
 				a.set(i, extSet)
 			} else {
-				a.set(i, a.load(a.value(i.X)))
+				a.set(i, a.typed(i.Type(), a.load(a.value(i.X))))
 			}
 		case token.ARROW:
 			// Only a global value can be sent (L3.3, L5).
@@ -593,6 +593,7 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 	}
 	sig := instr.Common().Signature()
 	for j := range sig.Results().Len() {
+		key := callResult{instr, j}
 		var res marks.Result
 		if f.marks != nil && j < len(f.marks.Results) {
 			res = f.marks.Results[j]
@@ -600,11 +601,26 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 		switch {
 		case a.src.call == instr && a.src.result == j:
 			a.setResult(instr, j, deepSet)
-		case res.Unique && len(res.From) == 0 && !res.Local:
-			// Nothing else refers to the result.
-			o := a.object([2]any{instr, j}, object{})
-			a.rawStore(setOf(o), extSet)
+		case isNew(res):
+			// Nothing else refers to the result. What is in it could be anything that the
+			// function has. It can also refer to itself.
+			var typ types.Type
+			if p, ok := sig.Results().At(j).Type().Underlying().(*types.Pointer); ok {
+				typ = p.Elem()
+			}
+			o := a.object(key, object{typ: typ})
+			in := setOf(o, ext)
+			for _, p := range res.From {
+				if p < len(sets) {
+					in.union(a.reach(sets[p]))
+				}
+			}
+			a.rawStore(setOf(o), in)
 			a.setResult(instr, j, setOf(o))
+			if len(res.From) == 0 || pointerLike(sig.Results().At(j).Type()) {
+				continue
+			}
+			a.setResult(instr, j, extSet)
 		default:
 			a.setResult(instr, j, extSet)
 		}
@@ -617,6 +633,29 @@ func (a *flow) callOne(instr ssa.CallInstruction, f callee, args []ssa.Value) {
 			a.setResult(instr, j, lentArgs)
 		}
 	}
+}
+
+// typed returns the objects in s that a value of type t can refer to. We know the types
+// only of new results, which seem to refer to themselves, and of functions.
+func (a *flow) typed(t types.Type, s objset) objset {
+	var r objset
+	for o := range s.all {
+		if canPointInto(t, a.objects[o].typ) && (a.objects[o].fn == nil || !isPointer(t)) {
+			r.add(o)
+		}
+	}
+	return r
+}
+
+func isPointer(t types.Type) bool {
+	_, ok := t.Underlying().(*types.Pointer)
+	return ok
+}
+
+// A callResult is the key of the object for a new result.
+type callResult struct {
+	instr ssa.CallInstruction
+	index int
 }
 
 func (a *flow) setResult(instr ssa.CallInstruction, j int, s objset) {

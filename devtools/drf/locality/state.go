@@ -104,6 +104,8 @@ type object struct {
 	// than the local value, refers to directly. It is the index of the parameter plus one.
 	// Such an object is like ext, but it lets us say where a value is stored.
 	param int
+	// typ is the type of the object that a new result points to, if it is a pointer.
+	typ types.Type
 	// closure is set if the object is a closure.
 	closure *ssa.MakeClosure
 	// fixed is set if pointers can't be stored in the object, because of its type.

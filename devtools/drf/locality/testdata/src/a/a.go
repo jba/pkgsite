@@ -1,4 +1,4 @@
-// want package:"6 marks"
+// want package:"10 marks"
 // Package a has the examples in the section on locality in "Modes in Go".
 package a
 
@@ -224,7 +224,7 @@ func localResult(p *Node) *Node {
 func identity(p *Node) *Node { return p }
 
 //drf:local p
-//drf:local @ret <-> p
+//drf:local p <==> @ret
 func newBox(p *Node) *Box { return &Box{p} }
 
 //drf:local q
@@ -235,10 +235,125 @@ func identities(q *Node) {
 	globalBox = newBox(q) // want `stored in the global variable globalBox`
 }
 
+type Tree struct {
+	parent *Tree
+	kids   []*Tree
+	node   *Node
+	last   *Tree
+}
+
+//drf:local t ==> @ret
+func child(t *Tree) *Tree { return &Tree{parent: t} }
+
+//drf:local t ==> @ret
+func grandchild(t *Tree) *Tree {
+	c := child(child(t))
+	if t.node == nil {
+		return nil
+	}
+	return c
+}
+
+//drf:local t ==> @ret
+func parent(t *Tree) *Tree { // want `the result might be t or a part of it, so the mark must be t <==> @ret`
+	if t.parent == nil {
+		return &Tree{}
+	}
+	return t.parent
+}
+
+//drf:local t <==> @ret
+func addChild(t *Tree) *Tree {
+	c := &Tree{}
+	t.kids = append(t.kids, c)
+	return c
+}
+
+//drf:local t ==> @ret
+func addChildWrong(t *Tree) *Tree { // want `the result might not be new, so the mark must be t <==> @ret`
+	c := &Tree{}
+	t.kids = append(t.kids, c)
+	return c
+}
+
+//drf:local t ==> @ret0
+//drf:local t ==> @ret1
+func twice(t *Tree) (*Tree, *Tree) { // want `the mark must be t <==> @ret0` `the mark must be t <==> @ret1`
+	c := child(t)
+	return c, c
+}
+
+//drf:local t <==> @ret
+//drf:local n ==> @ret
+func either(t *Tree, n *Node) *Tree {
+	if t.node == nil {
+		return t
+	}
+	return &Tree{node: n}
+}
+
+//drf:local t <==> @ret
+//drf:local n ==> @ret
+func eitherNode(t *Tree, n *Node) *Node { // want `the result might be n or a part of it, so the mark must be n <==> @ret`
+	if t.node == nil {
+		return n
+	}
+	return t.node
+}
+
+type Pair struct{ a, b *Node }
+
+//drf:local n ==> @ret
+func pair(n *Node) Pair { return Pair{a: n} }
+
+//drf:local p ==> @ret
+func samePair(p Pair) Pair { return p } // want `the mark must be p <==> @ret`
+
+//drf:local @ret <== t // want `write the parameter before the result, as in the declaration`
+func badOrder(t *Tree) *Tree { return child(t) }
+
+var globalTree *Tree
+
+// A caller can store a local value in a new object, even if the object holds a global.
+//
+//drf:local n
+func callers(n *Node, t, u *Tree) {
+	c := child(t)
+	c.node = n
+	c.kids = []*Tree{{node: n}}
+	c.kids = append(c.kids, &Tree{node: n}) // want `appended to a slice that outlives the function`
+	c.parent.node = n                       // want `stored in the field node of an object that outlives the function`
+
+	d := child(u)
+	d.node = n
+	globalTree = d // want `stored in the global variable globalTree`
+
+	e := either(t, nil)
+	e.node = n // want `stored in the field node of an object that outlives the function`
+}
+
+type Parent interface {
+	//drf:local @recv ==> @ret
+	Child() *Tree
+	//drf:local @recv <==> @ret
+	Other() *Tree
+}
+
+//drf:local t <==> @ret
+func (t *Tree) Child() *Tree { return t }
+
+//drf:local t ==> @ret
+func (t *Tree) Other() *Tree { return child(t) }
+
+//drf:local x
+func asParent(x *Node, t *Tree) Parent {
+	return t // want `Child doesn't keep the marks of .*Child: its result 0 might not be new`
+}
+
 // Returning a closure that returns the parameter would let it escape.
 //
 //drf:local p
-//drf:local @ret <-> p
+//drf:local p <==> @ret
 func getter(p *Node) func() *Node {
 	return func() *Node { return p } // want `returned from a function literal that other code can call`
 }

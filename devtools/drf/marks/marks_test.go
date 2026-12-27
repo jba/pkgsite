@@ -36,14 +36,18 @@ func TestParse(t *testing.T) {
 		{"//assume x.(interface{ Is(error) bool }) // why", true, &Directive{Assume: true, Asserted: "x.(interface{Is(error) bool})"}, ""},
 		{"//assume", true, &Directive{Assume: true}, ""},
 		{"//default frozen", true, &Directive{Modes: []string{"frozen"}}, ""},
-		{"//local @ret <-> p", true, &Directive{Equal: [2]string{"@ret", "p"}}, ""},
-		{"//unique @ret <-> p", true, &Directive{}, ""},
-		{"//readonly @ret <-> p", true, nil, "more than two modes"},
+		{"//local p <==> @ret", true, &Directive{Equal: [2]string{"p", "@ret"}, Arrow: "<==>"}, ""},
+		{"//local p ==> @ret", true, &Directive{Equal: [2]string{"p", "@ret"}, Arrow: "==>"}, ""},
+		{"//local p <== q", true, &Directive{Equal: [2]string{"p", "q"}, Arrow: "<=="}, ""},
+		{"//local @ret <-> p", true, nil, "write <==> or ==>"},
+		{"//unique p <==> @ret", true, nil, "only for locality"},
+		{"//local p q ==> @ret", true, nil, "one mode and two names"},
+		{"//local p ==> @ret if f(p)", true, nil, "can't have a condition"},
 		{"//immutable p", true, &Directive{Modes: []string{"immutable"}, Names: []string{"p"}}, ""},
 		{"//assert mode(p) == mode(@ret)", true, &Directive{Equal: [2]string{"p", "@ret"}}, ""},
 		{"//assert contention(p) == contention(@ret)", true, &Directive{}, ""},
 		{"//guard mu", true, &Directive{}, ""},
-		{"//shared @ret <-> p", true, nil, "more than two modes"},
+		{"//shared p ==> @ret", true, nil, "only for locality"},
 		{"//local global p", true, nil, "two modes for locality"},
 		{"//locl p", true, nil, "unknown mode"},
 		{"//local x if", true, nil, "no condition after if"},
@@ -87,7 +91,7 @@ func TestResolveFunc(t *testing.T) {
 
 //drf:local : t @arg1 f.x
 //drf:global g
-//drf:local @ret0 <-> b
+//drf:local b <==> @ret0
 //drf:unique @ret1
 func (t *T) F(b []byte, _ *int, f func(x *int), g *int) ([]byte, *int) { return b, nil }
 
@@ -111,12 +115,12 @@ type T struct{}
 	want := &Func{
 		Params: []Param{
 			{Local: true, Explicit: true},
-			{Local: true}, // because of <->
+			{Local: true}, // because of <==>
 			{Local: true, Explicit: true},
 			{Func: &Func{Params: []Param{{Local: true, Explicit: true}}, Results: []Result{}}},
 			{Global: true},
 		},
-		Results: []Result{{From: []int{1}}, {Unique: true}},
+		Results: []Result{{From: []int{1}, Old: []int{1}}, {Unique: true}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)

@@ -51,9 +51,12 @@ zone when it is first used.
 
 //assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
-//local @ret <-> p says that only about locality: the result is local if and only
-if p is. It fits a result that holds p but has state of its own. It is short for
+//local p <==> @ret says that only about locality: the result is local if and only if
+p is. The result may be p, a part of p, or a new object that holds p. It is short for
 //assert locality(p) == locality(@ret).
+//local p ==> @ret says that if p is local, so is the result. The result is always a
+new object, which may hold p. So even if p is global, the caller can store a local value
+directly in the result, and then the result is local.
 
 //assume local p above a function means that nothing checks the mark, even when the
 checker looks at the function's body. The comment says why it is right.
@@ -176,15 +179,15 @@ var ErrObjectNotExist error
 // state, which can change, so only their locality comes from the receiver.
 //
 //shared c
-//local @ret <-> c
+//local c ==> @ret
 func (c *Client) Bucket(name string) *BucketHandle
 
 //shared b
-//local @ret <-> b
+//local b ==> @ret
 func (b *BucketHandle) Object(name string) *ObjectHandle
 
 //shared b
-//local @ret <-> b
+//local b ==> @ret
 func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 
 // Close isn't marked, because it sets fields of c, which its buckets read.

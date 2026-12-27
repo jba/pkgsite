@@ -59,7 +59,8 @@ func (n *Inferred) Func(f *types.Func) *marks.Func {
 		}
 		if n.current != nil && n.current.Pkg() != f.Pkg() {
 			hidden := n.hidden[f]
-			if slices.ContainsFunc(m.Params, func(p marks.Param) bool { return len(p.Into) > 0 }) || slices.Contains(hidden, true) {
+			if slices.ContainsFunc(m.Params, func(p marks.Param) bool { return len(p.Into) > 0 }) || slices.Contains(hidden, true) ||
+				n.hidden != nil && slices.ContainsFunc(m.Results, func(r marks.Result) bool { return r.New }) {
 				// Other packages know only what the assumption files say.
 				m = m.Clone()
 				for i := range m.Params {
@@ -67,6 +68,9 @@ func (n *Inferred) Func(f *types.Func) *marks.Func {
 					if i < len(hidden) && hidden[i] {
 						m.Params[i].ReadOnly = false
 					}
+				}
+				for j := range m.Results {
+					m.Results[j].New = m.Results[j].New && n.hidden == nil
 				}
 			}
 		}
@@ -132,6 +136,10 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 			}
 		}
 		any := !m.Empty()
+		for j := range m.Results {
+			// For an interface method, only what the assumption file says counts.
+			m.Results[j].New = f.Signature().Recv() == nil || !types.IsInterface(f.Signature().Recv().Type())
+		}
 		off := 0
 		if r := f.Signature().Recv(); r != nil {
 			off = 1
@@ -242,12 +250,33 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 		}
 	}
 
+	// notNew holds the results that might not be new. Until the end, all the parameters of
+	// such a result are in Old; see arrows.
+	notNew := map[*types.Func][]bool{}
+	setOld := func(f *types.Func, j int) {
+		m := n.Marks[f]
+		if notNew[f] == nil {
+			notNew[f] = make([]bool, len(m.Results))
+		}
+		notNew[f][j] = true
+		m.Results[j].New = false
+		m.Results[j].Old = slices.Clone(m.Results[j].From)
+		changed(f)
+	}
+	mightBeNew := func(f *types.Func, j int) bool {
+		r := n.Marks[f].Results[j]
+		return !r.Local && (notNew[f] == nil || !notNew[f][j]) && (r.New || len(r.From) > 0)
+	}
+
 	lower := func(f *types.Func, param int, why Failure) {
 		m := n.Marks[f]
 		p := &m.Params[param]
 		switch {
 		case why.Result >= 0:
 			m.AddFrom(why.Result, param)
+			if notNew[f] != nil && notNew[f][why.Result] {
+				m.AddOld(why.Result, param)
+			}
 		case len(why.Into) > 0:
 			p.Local = false
 			p.If = nil
@@ -262,13 +291,13 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 			p.Into = nil
 			p.If = nil
 			for j := range m.Results {
-				var from []int
-				for _, p := range m.Results[j].From {
-					if p != param {
-						from = append(from, p)
-					}
+				r := &m.Results[j]
+				same := func(p int) bool { return p == param }
+				r.From = slices.DeleteFunc(slices.Clone(r.From), same)
+				r.Old = slices.DeleteFunc(slices.Clone(r.Old), same)
+				if notNew[f] != nil && notNew[f][j] {
+					r.Old = slices.Clone(r.From)
 				}
-				m.Results[j].From = from
 			}
 			n.why(f, param, why)
 		}
@@ -318,10 +347,21 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 						lower(f, i, fl)
 					}
 				}
+				for j, old := range c.notNew(body, func(j int) bool { return mightBeNew(f, j) }) {
+					if old {
+						setOld(f, j)
+					}
+				}
 				continue
 			}
 			for _, impl := range impls[f] {
 				for _, mm := range c.mismatches(n.Func(impl), m, impl.Signature()) {
+					if mm.old {
+						if mightBeNew(f, mm.result) {
+							setOld(f, mm.result)
+						}
+						continue
+					}
 					if mm.param < 0 || m.Params[mm.param].Assumed && mm.result < 0 {
 						continue
 					}
@@ -362,6 +402,92 @@ func (n *Inferred) Infer(c *Checker, fns []*ssa.Function, impls map[*types.Func]
 	unknown = true
 	pushAll()
 	settle()
+	n.used = nil
+	n.arrows(c, bodies, order, notNew)
+	for f, fs := range impls {
+		m := n.Marks[f]
+		if m == nil || m.Params[0].Assumed {
+			continue
+		}
+		for j := range m.Results {
+			if !isAggregate(f.Signature().Results().At(j).Type()) {
+				continue
+			}
+			for _, impl := range fs {
+				if im := n.Func(impl); im != nil {
+					for _, i := range im.Results[j].Old {
+						if slices.Contains(m.Results[j].From, i) {
+							m.AddOld(j, i)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// arrows works out which parameters a result that isn't new might be a part of. The others
+// can have ==>.
+func (n *Inferred) arrows(c *Checker, bodies map[*types.Func]*ssa.Function, order []*types.Func, notNew map[*types.Func][]bool) {
+	type key struct {
+		f *types.Func
+		j int
+	}
+	parts := map[key][]int{}
+	changed := true
+	partsOf := func(f *types.Func, j int, r marks.Result) []int {
+		if bodies[f] != nil {
+			return oldParams(r.From, parts[key{f, j}], notNew[f] != nil && notNew[f][j])
+		}
+		return r.Old
+	}
+	type todo struct {
+		key
+		i int
+		a *flow
+	}
+	var work []todo
+	for _, f := range order {
+		m, body := n.Marks[f], bodies[f]
+		n.current = f
+		for i, p := range m.Params {
+			var a *flow
+			for j, r := range m.Results {
+				if !slices.Contains(r.From, i) || p.Assumed || r.Local {
+					continue
+				}
+				if t := body.Signature.Results().At(j).Type(); len(r.Old) == 0 && !isAggregate(t) {
+					continue
+				}
+				if a == nil {
+					if a = c.checkParam(body, i, m); a == nil {
+						break
+					}
+				}
+				work = append(work, todo{key{f, j}, i, a})
+			}
+		}
+	}
+	for changed {
+		changed = false
+		for _, w := range work {
+			n.current = w.f
+			if !slices.Contains(parts[w.key], w.i) && w.a.mayBePart(w.j, partsOf) {
+				parts[w.key] = append(parts[w.key], w.i)
+				changed = true
+			}
+		}
+	}
+	for _, f := range order {
+		m := n.Marks[f]
+		for j := range m.Results {
+			r := &m.Results[j]
+			if slices.ContainsFunc(r.From, func(i int) bool { return m.Params[i].Assumed }) {
+				continue
+			}
+			r.Old = oldParams(r.From, parts[key{f, j}], notNew[f] != nil && notNew[f][j])
+		}
+	}
 }
 
 func (n *Inferred) why(f *types.Func, param int, why Failure) {
@@ -400,7 +526,9 @@ func SeedOf(f *types.Func, m *marks.Func) *marks.Func {
 		}
 	}
 	for i := range m.Results {
-		m.Results[i].From = slices.DeleteFunc(m.Results[i].From, func(p int) bool { return !m.Params[p].Assumed })
+		computed := func(p int) bool { return !m.Params[p].Assumed }
+		m.Results[i].From = slices.DeleteFunc(m.Results[i].From, computed)
+		m.Results[i].Old = slices.DeleteFunc(m.Results[i].Old, computed)
 	}
 	return m
 }
