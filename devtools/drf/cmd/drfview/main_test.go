@@ -33,6 +33,14 @@ func F(p *b.T) string {
 	return fmt.Sprint(x, plat)
 }
 
+func (*S) H(
+	a, b *int, f func(int, *S), _ ...any,
+) (*S, error) {
+	return nil, nil
+}
+
+var V1, V2 int
+
 type I interface {
 	M(p []int)
 }
@@ -94,6 +102,17 @@ type S struct {
 	//frozen
 	next *S
 }
+
+//local : @recv b
+//readonly b
+//contended : f.@arg1 @arg3 *a
+//local a if fmt.Print(a)
+//unique @ret0
+//local f // for a reason
+func (*S) H(a, b *int, f func(int, *S), _ ...any) (*S, error)
+
+//immutable
+var V2 int
 
 //local q
 func G() int
@@ -172,7 +191,7 @@ func TestLinks(t *testing.T) {
 			"p a/a.go:11", "Field b/b.go:4", "Name b/b.go:9",
 			"v vendor/dep.example/v", "V vendor/dep.example/v/v.go:3",
 			"x a/a.go:12", "plat " + plat,
-			"S a/a.go:20",
+			"S a/a.go:28", "S a/a.go:28", "S a/a.go:28", "S a/a.go:28",
 		}},
 		{"a", "plat_plan9.go", "plan9/amd64", []string{"plat a/plat_plan9.go:3"}},
 		{"a", "gen.go", "ignore", []string{`"example.com/m/b" b`, "b b", "T b/b.go:3"}},
@@ -202,16 +221,25 @@ func TestLinks(t *testing.T) {
 
 func TestMarks(t *testing.T) {
 	tr, warnings := loadTest(t)
+	f := findFile(t, tr, "a", "a.go")
 	var got []string
-	for _, m := range findFile(t, tr, "a", "a.go").marks {
+	for _, m := range f.marks {
 		for _, s := range m.text {
 			got = append(got, fmt.Sprintf("%d:%s%s", m.line, m.indent, s))
+		}
+		for _, in := range m.inline {
+			rest, _, _ := strings.Cut(string(f.src[in.offset:]), "\n")
+			got = append(got, in.text+" "+rest)
 		}
 	}
 	want := []string{
 		"11:// This is why.", "11://", "11://drf:assume local p", "11://drf:local @ret <-> p",
-		"17:\t//drf:local : @recv p",
-		"22:\t//drf:frozen",
+		"16://drf:contended *a", "16://drf:local a if fmt.Print(a)", "16://drf:local f // for a reason",
+		"@local *S) H(", "@local @readonly b *int, f func(int, *S), _ ...any,", "@contended *S), _ ...any,",
+		"@contended _ ...any,", "@unique *S, error) {",
+		"@immutable V2 int",
+		"25:\t//drf:local @recv", "@local p []int)",
+		"@frozen next *S",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)
@@ -234,8 +262,14 @@ func TestRender(t *testing.T) {
 	if got, want := utf16Len(f.src[:f.links[i].offset]), f.links[i].offset-3; got != want {
 		t.Errorf("got UTF-16 offset %d, want %d", got, want)
 	}
-	if len(src.Marks) != 3 || src.Marks[1][1] != "\t//drf:local : @recv p" {
+	if len(src.Marks) != 5 || src.Marks[3][1] != "\t//drf:local @recv" {
 		t.Errorf("got marks %v", src.Marks)
+	}
+	// The offsets of inline marks are in UTF-16 units too.
+	if n := len(src.Inline); n != 8 {
+		t.Errorf("got %d inline marks, want 8: %v", n, src.Inline)
+	} else if got, want := src.Inline[n-1], (any)("@frozen"); got[1] != want || got[0] != strings.Index(src.Text, "next *S")-3 {
+		t.Errorf("got last inline mark %v, want @frozen before next", got)
 	}
 
 	for _, test := range []struct {

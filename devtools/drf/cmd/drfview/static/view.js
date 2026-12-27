@@ -352,12 +352,25 @@ function drawFile(f, data) {
   const text = data.text;
   let html = '';
   let end = 0;
-  // span adds a piece of text in a class. A span can't go past the end of a line.
+  const inline = data.inline || [];
+  let nextMark = 0;
+  // plain adds the text up to an offset, with the inline marks in it or at its end. A mark is
+  // never inside a token.
+  const plain = to => {
+    for (; nextMark < inline.length && inline[nextMark][0] <= to; nextMark++) {
+      const [offset, mark] = inline[nextMark];
+      html += `${esc(text.slice(end, offset))}<span class="d">${esc(mark)}</span> `;
+      end = offset;
+    }
+    html += esc(text.slice(end, to));
+    end = to;
+  };
+  // span returns a piece of text in a class. A span can't go past the end of a line.
   const span = (cls, s) =>
     s.split('\n').map(l => (l ? `<span class="${cls}">${esc(l)}</span>` : '')).join('\n');
   for (const m of text.matchAll(token)) {
     const s = m[0];
-    html += esc(text.slice(end, m.index));
+    plain(m.index);
     end = m.index + s.length;
     const link = links.get(m.index);
     const c = s[0];
@@ -369,7 +382,7 @@ function drawFile(f, data) {
     else piece = esc(s);
     html += link ? `<a href="#${link}">${piece}</a>` : piece;
   }
-  html += esc(text.slice(end));
+  plain(text.length);
 
   const marks = Map.groupBy(data.marks, m => m[0]);
   const lines = html.split('\n');
@@ -377,10 +390,13 @@ function drawFile(f, data) {
   const out = [];
   lines.forEach((l, i) => {
     const n = i + 1;
+    // A declaration with marks begins at the element with class j, for jump.
+    let cls = '';
     for (const [, ...ls] of marks.get(n) || []) {
-      out.push(`<div class="m">${esc(ls.join('\n'))}</div>`);
+      if (ls.length) out.push(`<div class="m j">${esc(ls.join('\n'))}</div>`);
+      else cls = ' class="j"';
     }
-    out.push(`<div id="L${n}"><a class="n" href="#${f.slug}-L${n}" data-n="${n}" aria-label="Line ${n}"></a>${l}</div>`);
+    out.push(`<div id="L${n}"${cls}><a class="n" href="#${f.slug}-L${n}" data-n="${n}" aria-label="Line ${n}"></a>${l}</div>`);
   });
   let banner = '';
   if (f.build === 'ignore') {
@@ -395,7 +411,7 @@ function drawFile(f, data) {
 // jump goes to the next mark, or to the one before if dir is -1.
 function jump(dir) {
   const here = innerHeight / 4;
-  const marks = [...document.querySelectorAll('#source .m')];
+  const marks = [...document.querySelectorAll('#source .j')];
   const top = e => e.getBoundingClientRect().top - here;
   const e = dir > 0 ? marks.find(e => top(e) > 2) : marks.findLast(e => top(e) < -2);
   if (e) scrollToLine(e);

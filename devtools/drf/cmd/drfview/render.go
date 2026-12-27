@@ -17,6 +17,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing/fstest"
 	"unicode/utf8"
 )
@@ -83,7 +84,10 @@ type declJS struct {
 // A sourceJS is a Go file.
 type sourceJS struct {
 	Text  string  `json:"text"`
-	Marks [][]any `json:"marks"` // line, then the lines of text to show above it
+	Marks [][]any `json:"marks"` // line of a declaration, then the lines of text to show above it
+	// Inline holds the marks to show inside a line: the offset in UTF-16 code units, and
+	// the text. They are in order.
+	Inline [][2]any `json:"inline,omitempty"`
 	// Targets holds two numbers for each declaration that the file links to: the number of
 	// the file and the line. For a package, they are the number of the package and 0.
 	Targets []int `json:"targets"`
@@ -218,12 +222,21 @@ var _ fs.FS = site{}
 // render returns the data to show f.
 func (f *file) render() sourceJS {
 	out := sourceJS{Text: string(f.src), Marks: [][]any{}, Targets: []int{}}
+	var inline []inlineMark
 	for _, m := range f.marks {
 		entry := []any{m.line}
 		for _, s := range m.text {
 			entry = append(entry, m.indent+s)
 		}
 		out.Marks = append(out.Marks, entry)
+		inline = append(inline, m.inline...)
+	}
+	slices.SortStableFunc(inline, func(a, b inlineMark) int { return a.offset - b.offset })
+	units, from := 0, 0
+	for _, m := range inline {
+		units += utf16Len(f.src[from:m.offset])
+		from = m.offset
+		out.Inline = append(out.Inline, [2]any{units, m.text})
 	}
 	targets := map[[2]int]int{}
 	var links []byte
