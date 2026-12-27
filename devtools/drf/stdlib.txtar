@@ -4235,20 +4235,9 @@ func Sprintf(format string, a ...any) string
 
 // The address is only printed.
 //
+//local arg
 //assume local value
 func (p *pp) fmtPointer(arg any, value reflect.Value, verb rune)
-
-// p keeps a in p.arg and p.value. Every function that gets p from newPrinter calls p.free,
-// which clears both, before it returns.
-//
-//assume local a
-func (p *pp) doPrint(a []any)
-
-//assume local a
-func (p *pp) doPrintln(a []any)
-
-//assume local a
-func (p *pp) doPrintf(format string, a []any)
 
 type Stringer interface {
 	//local @recv
@@ -4370,6 +4359,7 @@ type Scanner interface {
 	Scan(state ScanState, verb rune) error
 }
 
+//local : arg value
 //assume arg.(Formatter)
 //assume arg.(GoStringer)
 //assume arg.(error)
@@ -10205,6 +10195,12 @@ func copyVal(typ *abi.Type, fl flag, ptr unsafe.Pointer) Value
 //
 //assume local v
 func (v Value) Set(x Value)
+
+// This calls the runtime's map code, which calls the hash and equality functions that the
+// compiler makes for the key's type. They don't keep the key.
+//
+//assume local iter
+func (iter *MapIter) Next() bool
 
 // Written by drfinfer from the code.
 
