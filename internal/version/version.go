@@ -45,7 +45,7 @@ func (t Type) String() string {
 	return string(t)
 }
 
-//drf:frozen
+//drf:immutable
 var pseudoVersionRE = regexp.MustCompile(`^v[0-9]+\.(0\.0-|\d+\.\d+-([^+]*\.)?0\.)\d{14}-[A-Za-z0-9]+(\+incompatible)?$`)
 
 // IsPseudo reports whether a valid version v is a pseudo-version.

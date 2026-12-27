@@ -98,15 +98,15 @@ func (t Bool) Not() Bool {
 }
 
 var (
-	//drf:frozen
+	//drf:immutable
 	yesBytes = []byte(`"Y"`)
-	//drf:frozen
+	//drf:immutable
 	noBytes = []byte(`"N"`)
-	//drf:frozen
+	//drf:immutable
 	maybeBytes = []byte(`"?"`)
 )
 
-//drf:frozen @ret0
+//drf:immutable @ret0
 func (t Bool) MarshalJSON() ([]byte, error) {
 	switch t {
 	case Yes:

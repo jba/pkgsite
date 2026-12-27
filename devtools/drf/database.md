@@ -175,8 +175,8 @@ replace the first kind, because `local` isn't one of the modes that a type can h
   such a field, and pgx returned fresh slices when tried, so this can't happen
   today. The method is marked `//drf:local value`, as the interface requires, and
   its body breaks that mark.
-- **Tests write frozen globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
-  are frozen as far as the servers are concerned, but tests assign them.
+- **Tests write immutable globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
+  are immutable as far as the servers are concerned, but tests assign them.
 
 No data race was found in this package.
 

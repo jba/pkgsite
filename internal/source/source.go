@@ -154,7 +154,7 @@ func (i *Info) RawURL(pathname string) string {
 
 // map of common urlTemplates
 //
-//drf:frozen
+//drf:immutable
 var urlTemplatesByKind = map[string]urlTemplates{
 	"github":    githubURLTemplates,
 	"gitlab":    gitlabURLTemplates,
@@ -334,7 +334,7 @@ func NewStdlibInfo(version string) (_ *Info, err error) {
 // csNonXRepos is a set of repos hosted at https://cs.opensource.google/go,
 // that are not an x/repo.
 //
-//drf:frozen
+//drf:immutable
 var csNonXRepos = map[string]bool{
 	"dl":        true,
 	"proposal":  true,
@@ -346,7 +346,7 @@ var csNonXRepos = map[string]bool{
 //
 // x/scratch is not included.
 //
-//drf:frozen
+//drf:immutable
 var csXRepos = map[string]bool{
 	"x/arch":       true,
 	"x/benchmarks": true,
@@ -852,7 +852,7 @@ type urlTemplates struct {
 }
 
 var (
-	//drf:frozen
+	//drf:immutable
 	githubURLTemplates = urlTemplates{
 		Directory: "{repo}/tree/{commit}/{dir}",
 		File:      "{repo}/blob/{commit}/{file}",
@@ -860,42 +860,42 @@ var (
 		Raw:       "{repo}/raw/{commit}/{file}",
 	}
 
-	//drf:frozen
+	//drf:immutable
 	bitbucketURLTemplates = urlTemplates{
 		Directory: "{repo}/src/{commit}/{dir}",
 		File:      "{repo}/src/{commit}/{file}",
 		Line:      "{repo}/src/{commit}/{file}#lines-{line}",
 		Raw:       "{repo}/raw/{commit}/{file}",
 	}
-	//drf:frozen
+	//drf:immutable
 	giteaURLTemplates = urlTemplates{
 		Directory: "{repo}/src/{commit}/{dir}",
 		File:      "{repo}/src/{commit}/{file}",
 		Line:      "{repo}/src/{commit}/{file}#L{line}",
 		Raw:       "{repo}/raw/{commit}/{file}",
 	}
-	//drf:frozen
+	//drf:immutable
 	googlesourceURLTemplates = urlTemplates{
 		Directory: "{repo}/+/{commit}/{dir}",
 		File:      "{repo}/+/{commit}/{file}",
 		Line:      "{repo}/+/{commit}/{file}#{line}",
 		// Gitiles has no support for serving raw content at this time.
 	}
-	//drf:frozen
+	//drf:immutable
 	gitlabURLTemplates = urlTemplates{
 		Directory: "{repo}/-/tree/{commit}/{dir}",
 		File:      "{repo}/-/blob/{commit}/{file}",
 		Line:      "{repo}/-/blob/{commit}/{file}#L{line}",
 		Raw:       "{repo}/-/raw/{commit}/{file}",
 	}
-	//drf:frozen
+	//drf:immutable
 	cgitURLTemplates = urlTemplates{
 		Directory: "{repo}/tree/{dir}?{commit}",
 		File:      "{repo}/tree/{file}?{commit}",
 		Line:      "{repo}/tree/{file}?{commit}#n{line}",
 		Raw:       "{repo}/plain/{file}?{commit}",
 	}
-	//drf:frozen
+	//drf:immutable
 	csopensourceTemplates = urlTemplates{
 		Directory: "{repo}/+/{commit}:{dir}",
 		File:      "{repo}/+/{commit}:{file}",

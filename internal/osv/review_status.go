@@ -17,7 +17,7 @@ const (
 	ReviewStatusReviewed
 )
 
-//drf:frozen
+//drf:immutable
 var statusStrs = []string{
 	ReviewStatusUnknown:    "",
 	ReviewStatusUnreviewed: "UNREVIEWED",
@@ -31,7 +31,7 @@ func (r ReviewStatus) String() string {
 	return statusStrs[r]
 }
 
-//drf:frozen @ret
+//drf:immutable @ret
 func ReviewStatusValues() []string {
 	return statusStrs[1:]
 }

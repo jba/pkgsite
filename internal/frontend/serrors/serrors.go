@@ -61,7 +61,7 @@ func InvalidVersionError(fullPath, requestedVersion string) error {
 //
 // It is returned for many requests at the same time, so it must not be modified.
 //
-//drf:frozen
+//drf:immutable
 var ErrUnitNotFoundWithoutFetch = &ServerError{
 	Status: http.StatusNotFound,
 	Epage: &page.ErrorPage{

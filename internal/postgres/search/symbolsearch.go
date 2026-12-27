@@ -65,7 +65,7 @@ const filterSymbol = `
 // standard library packages, since non-standard library packages will have a
 // dot.
 //
-//drf:frozen
+//drf:immutable
 var filterPackageDotSymbol = fmt.Sprintf(`
 		lower(symbol_name) = lower($1)
 		AND (
@@ -74,7 +74,7 @@ var filterPackageDotSymbol = fmt.Sprintf(`
 		)`,
 	"uuid_generate_v5(uuid_nil(), split_part($3, '.', 1))")
 
-//drf:frozen
+//drf:immutable
 var multiwordCTE = fmt.Sprintf(`
 	SELECT
 		ssd.unit_id,
@@ -129,7 +129,7 @@ func toTSQuery(arg string) string {
 
 // regexpPostgresArg finds $N arg in a postgres expression.
 //
-//drf:frozen
+//drf:immutable
 var regexpPostgresArg = regexp.MustCompile(`\$[0-9]+`)
 
 // processArg returns a postgres expression which converts all of the

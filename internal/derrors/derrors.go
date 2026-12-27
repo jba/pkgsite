@@ -15,7 +15,7 @@ import (
 
 //lint:file-ignore ST1012 prefixing error values with Err would stutter
 
-//drf:frozen
+//drf:immutable
 var (
 	// Unsupported operation indicates that a requested operation cannot be performed, because it
 	// is unsupported. It is used here instead of errors.ErrUnsupported until we are able to depend
@@ -121,7 +121,7 @@ var (
 	ReprocessDBModuleInsertInvalid = errors.New("reprocess db module insert invalid")
 )
 
-//drf:frozen
+//drf:immutable
 var codes = []struct {
 	err  error
 	code int

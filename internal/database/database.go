@@ -114,7 +114,7 @@ func (db *DB) IsRetryable() bool {
 	return db.tx != nil && isRetryable(db.opts.Isolation)
 }
 
-//drf:frozen
+//drf:immutable
 var passwordRegexp = regexp.MustCompile(`password=\S+`)
 
 func redactPassword(dbinfo string) string {
@@ -605,7 +605,7 @@ func buildUpsertConflictAction(columns, conflictColumns []string) string {
 // to a reasonable size.)
 // It is a variable for testing.
 //
-//drf:frozen
+//drf:immutable
 var maxBulkUpdateArrayLen = 10000
 
 // BulkUpdate executes multiple UPDATE statements in a transaction.

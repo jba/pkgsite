@@ -20,12 +20,12 @@ type Regexp struct {
 	str  string
 	once sync.Once
 	//drf:guard once
-	//drf:global frozen
+	//drf:global immutable
 	rx *regexp.Regexp
 }
 
 //drf:local contended r
-//drf:frozen @ret
+//drf:immutable @ret
 func (r *Regexp) re() *regexp.Regexp {
 	r.once.Do(r.build)
 	return r.rx
@@ -80,12 +80,12 @@ func (r *Regexp) MatchString(s string) bool {
 }
 
 //drf:local contended r
-//drf:frozen @ret
+//drf:immutable @ret
 func (r *Regexp) SubexpNames() []string {
 	return r.re().SubexpNames()
 }
 
-//drf:frozen
+//drf:immutable
 var inTest = len(os.Args) > 0 && strings.HasSuffix(strings.TrimSuffix(os.Args[0], ".exe"), ".test")
 
 // New creates a new lazy regexp, delaying the compiling work until it is first

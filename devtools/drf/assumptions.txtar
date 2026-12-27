@@ -44,6 +44,11 @@ locked before it returns or panics. Readonly says nothing about whether the func
 keeps p or whether other code changes it. So most directives here say local readonly.
 A parameter that is both can be given a shared value.
 
+//frozen p means that nobody ever changes p, except for data in it that is protected.
+//immutable p means that nobody changes that data either. Use immutable when p has no
+protected data. A time.Time can only be frozen, because package time fills in the local
+zone when it is first used.
+
 //assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
 object that holds p. So the caller may do with the result whatever it may do with p.
 //local @ret <-> p says that only about locality: the result is local if and only
@@ -93,7 +98,7 @@ func WrapConn(c driver.Conn, options ...TraceOption) driver.Conn
 -- github.com/golang-migrate/migrate/v4 --
 package migrate
 
-//frozen
+//immutable
 var ErrNoChange error
 
 -- github.com/jackc/pgx/v5 --
@@ -148,7 +153,7 @@ package logging
 type Entry struct {
 	// Log keeps the map, and another goroutine reads it later.
 	//
-	//global frozen
+	//global immutable
 	Labels map[string]string
 }
 
@@ -164,7 +169,7 @@ func (l *Logger) Log(e Entry)
 -- cloud.google.com/go/storage --
 package storage
 
-//frozen
+//immutable
 var ErrObjectNotExist error
 
 // The results of Bucket, Object and Objects refer to the Client. They have their own
@@ -211,7 +216,7 @@ func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
 -- google.golang.org/api/iterator --
 package iterator
 
-//frozen
+//immutable
 var Done error
 
 -- github.com/google/safehtml/template --

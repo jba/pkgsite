@@ -33,7 +33,7 @@ type Client struct {
 	//drf:frozen @value
 	cache map[string]any
 	//drf:guard mu
-	//drf:global frozen
+	//drf:global frozen readonly
 	modified time.Time // the modified time of the DB
 	//drf:guard mu
 	modifiedFetched time.Time // when we last read the modified time from the source
@@ -403,7 +403,7 @@ func (c *Client) vulns(ctx context.Context) ([]VulnMeta, error) {
 // After this time, consider our value of modified to be stale.
 // var for testing.
 //
-//drf:frozen
+//drf:immutable
 var modifiedStaleDur = 5 * time.Minute
 
 // get returns the contents of endpoint as a T, checking the cache first.

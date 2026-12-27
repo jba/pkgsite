@@ -55,7 +55,7 @@ func (l *License) RemoveNonRedistributableData() {
 }
 
 var (
-	//drf:frozen
+	//drf:immutable
 	FileNames = []string{
 		"COPYING",
 		"COPYING.md",
@@ -107,7 +107,7 @@ var (
 	// licensecheck, that allow redistribution, and also have a name that is an OSI or SPDX
 	// identifier.
 	//
-	//drf:frozen
+	//drf:immutable
 	standardRedistributableLicenseTypes = []string{
 		// Licenses acceptable by OSI.
 		"AFL-3.0",
@@ -175,7 +175,7 @@ var (
 	// correct URL. This is used for licenses where the URL has changed or does
 	// not follow the standard pattern.
 	//
-	//drf:frozen
+	//drf:immutable
 	licenseURLOverrides = map[string]string{
 		// HPND is a retired license, and the URL has changed.
 		"HPND": "https://opensource.org/license/historical-php",
@@ -184,7 +184,7 @@ var (
 	// These aren't technically licenses, but they are recognized by
 	// licensecheck and safe to ignore.
 	//
-	//drf:frozen
+	//drf:immutable
 	ignorableLicenseTypes = map[string]bool{
 		"CC-Notice":          true,
 		"GooglePatentClause": true,
@@ -197,7 +197,7 @@ var (
 	// licensecheck, that allow redistribution. It consists of the standard
 	// types along with some exception types.
 	//
-	//drf:frozen
+	//drf:immutable
 	redistributableLicenseTypes = map[string]bool{}
 )
 
@@ -212,7 +212,7 @@ func init() {
 
 // nonOSILicenses lists licenses that are not approved by OSI.
 //
-//drf:frozen
+//drf:immutable
 var nonOSILicenses = map[string]bool{
 	"AGPL-3.0-only":                 true,
 	"AGPL-3.0-or-later":             true,

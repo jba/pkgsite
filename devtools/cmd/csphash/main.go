@@ -82,7 +82,7 @@ func main() {
 	}
 }
 
-//drf:frozen
+//drf:immutable
 var hashRegexp = regexp.MustCompile(`'sha256-([^']+)'`)
 
 // extractHashes scans the given file for CSP-style hashes and returns them.
@@ -126,11 +126,11 @@ var (
 	// Assume none of the attribute values contain a '>'.
 	// Regexp flag `i` means case-insensitive.
 	//
-	//drf:frozen
+	//drf:immutable
 	scriptStartRegexp = regexp.MustCompile(`(?i:<script>|<script\s[^>]*>)`)
 	// Assume all scripts end with a full close tag.
 	//
-	//drf:frozen
+	//drf:immutable
 	scriptEndRegexp = regexp.MustCompile(`(?i:</script>)`)
 )
 

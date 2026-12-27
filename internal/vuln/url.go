@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 )
 
-//drf:frozen
+//drf:immutable
 var errNotAbsolute = errors.New("path is not absolute")
 
 // URLToFilePath converts a file-scheme url to a file path.

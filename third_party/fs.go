@@ -6,6 +6,6 @@ package thirdparty
 
 import "embed"
 
-//drf:frozen
+//drf:immutable
 //go:embed dialog-polyfill/*
 var FS embed.FS

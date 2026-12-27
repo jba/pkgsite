@@ -79,8 +79,8 @@ it holds `mu` each time. It was checked by hand.
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
-  every `time.Time` field that is copied this way is marked `global frozen`: three in
-  this package and two in `osv.Entry`.
+  every `time.Time` field that is copied this way is marked `global frozen`: two in
+  `osv.Entry`, and three in this package, which are also `readonly`.
 - **Goroutines make `frozen` spread.** `byIDs` uses the client in goroutines, so its
   receiver must be frozen, not just shared. So must the receiver of every method
   that calls it.
@@ -102,8 +102,9 @@ from them into new structs:
 
 - `VulnMeta.Aliases` is marked readonly, because a readonly value can be stored only in
   a readonly field (V6).
-- `Modified` is marked frozen. Nothing in a `time.Time` is protected, so frozen means the
-  same as immutable for it (V11), and it needs no other mark.
+- `Modified` is marked `global frozen readonly`, and so is `Client.modified`, which is
+  set from it. They can't be immutable, because the location in a `time.Time` can be the
+  local zone, which package `time` fills in when it is first used, under a `sync.Once`.
 - `entries` is `local uncontended readonly`. A parameter that is only `local readonly`
   can be shared (V10), and a field can't hold a shared value.
 
@@ -112,7 +113,7 @@ from them into new structs:
 - The facts about outside functions are in `assumptions.txtar`. The one that matters
   most is that `json.Unmarshal` returns only new memory, so a value can be frozen
   after it is decoded.
-- `modifiedStaleDur` is frozen, although a test assigns it.
+- `modifiedStaleDur` is immutable, although a test assigns it.
 
 ## Not checked
 

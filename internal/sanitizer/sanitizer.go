@@ -177,7 +177,7 @@ func addRelNoFollow(attrs []html.Attribute) []html.Attribute {
 //drf:frozen
 var allowAttrMap map[string]map[string]func(string) bool
 
-//drf:frozen
+//drf:immutable
 var allowElemsMap map[string]bool
 
 func init() {
@@ -197,7 +197,7 @@ func init() {
 // allowElems is the list of elements that are allowed in the
 // sanitized html.
 //
-//drf:frozen
+//drf:immutable
 var allowElems = []string{
 	"a",
 	"abbr",
@@ -368,7 +368,7 @@ var allowAttrs = []allowAttr{
 // roundtripAttrs is a map from attribute keys which should be checked
 // against roundtripURL to maps of tags which are allowed to have them.
 //
-//drf:frozen
+//drf:immutable
 var roundtripAttrs = map[string]map[string]bool{
 	"src":    {"img": true},
 	"srcset": {"source": true},
