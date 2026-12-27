@@ -3,8 +3,10 @@
 package a
 
 import (
+	"archive/tar"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
 
 	"b"
@@ -424,4 +426,29 @@ func errorText(x any) string {
 //drf:local x
 func toError(x any) error {
 	return x.(error) // want `local value is converted to error` `nothing shows that the methods of this error`
+}
+
+// The result of tar.NewReader is local if and only if its argument is. The mark is
+// "local @ret <-> r", in stdlib.txtar.
+
+var savedReader *tar.Reader
+
+// Without a mark, r is global.
+func twoReaders(r io.Reader) {
+	_ = tar.NewReader(r)
+	savedReader = tar.NewReader(r) // ok: the result is global, because r is
+}
+
+// This is the same, but the directive makes the checker look at the function.
+//
+//drf:global r
+func twoReadersGlobal(r io.Reader) {
+	_ = tar.NewReader(r)
+	savedReader = tar.NewReader(r) // ok
+}
+
+//drf:local r
+func twoReadersLocal(r io.Reader) {
+	_ = tar.NewReader(r)           // ok: the result is dropped
+	savedReader = tar.NewReader(r) // want `local value is stored in the global variable savedReader`
 }
