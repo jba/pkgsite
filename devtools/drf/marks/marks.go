@@ -491,6 +491,18 @@ func find(sig *types.Signature, f *Func, name string) (ref, error) {
 	return find(inner, *pf, rest)
 }
 
+// ResultName returns the name for result i in directives: the one that the declaration gives
+// it, or else @ret or, if there are several results, @ret0 and so on.
+func ResultName(sig *types.Signature, i int) string {
+	if name := sig.Results().At(i).Name(); name != "" && name != "_" {
+		return name
+	}
+	if sig.Results().Len() == 1 {
+		return "@ret"
+	}
+	return fmt.Sprintf("@ret%d", i)
+}
+
 func find1(sig *types.Signature, f *Func, name string) (ref, types.Type, error) {
 	recv := 0
 	if sig.Recv() != nil {

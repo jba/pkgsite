@@ -1209,8 +1209,8 @@ func sealGeneric(out []byte, g *GCM, nonce, plaintext, additionalData []byte)
 //local x
 func shiftLeft(x *[aes.BlockSize]byte) byte
 
-//local in <==> @ret0
-//local in <==> @ret1
+//local in <==> head
+//local in <==> tail
 func sliceForAppend(in []byte, n int) (head, tail []byte)
 
 //local : c m
@@ -2066,7 +2066,7 @@ func (v *Element) Set(a *Element) *Element
 func (v *Element) SetBytes(x []byte) (*Element, error)
 
 //local : u v
-//local r <==> @ret0
+//local r <==> R
 func (r *Element) SqrtRatio(u, v *Element) (R *Element, wasSquare int)
 
 //local x
@@ -2260,7 +2260,7 @@ func newPrivateKey(seed *[32]byte, p parameters) *PrivateKey
 func newPublicKey(pub *PublicKey, pk []byte, p parameters) (*PublicKey, error)
 
 //local t1
-//local pk <==> @ret0
+//local pk <==> ρ
 func pkDecode(pk []byte, t1 [][n]uint16, p parameters) (ρ []byte, err error)
 
 //local : ρ t1
@@ -2277,7 +2277,7 @@ func sampleInBall(rho []byte, p parameters) ringElement
 func sampleNTT(rho []byte, s, r byte) nttElement
 
 //local : z h
-//local sig <==> @ret0
+//local sig <==> ch
 func sigDecode(sig []byte, z []ringElement, h [][n]byte, p parameters) (ch []byte, err error)
 
 //local : ch z h
@@ -2289,8 +2289,8 @@ func signInternal(priv *PrivateKey, μ *[64]byte, random *[32]byte) []byte
 //local sk
 func skDecode(sk []byte, p parameters) (ρ, K [32]byte, tr [64]byte, s1, s2, t0 []ringElement, err error)
 
-//local in <==> @ret0
-//local in <==> @ret1
+//local in <==> head
+//local in <==> tail
 func sliceForAppend(in []byte, n int) (head, tail []byte)
 
 //local : pub μ sig
@@ -2365,11 +2365,11 @@ func kemDecaps(dk *DecapsulationKey768, c *[CiphertextSize768]byte) (K []byte)
 func kemDecaps1024(dk *DecapsulationKey1024, c *[CiphertextSize1024]byte) (K []byte)
 
 //local : ek m
-//local cc <==> @ret1
+//local cc <==> c
 func kemEncaps(cc *[CiphertextSize768]byte, ek *EncapsulationKey768, m *[messageSize]byte) (K, c []byte)
 
 //local : ek m
-//local cc <==> @ret1
+//local cc <==> c
 func kemEncaps1024(cc *[CiphertextSize1024]byte, ek *EncapsulationKey1024, m *[messageSize]byte) (K, c []byte)
 
 //local : dk d z
@@ -2462,8 +2462,8 @@ func sampleNTT(rho []byte, ii, jj byte) nttElement
 //local s
 func samplePolyCBD(s []byte, b byte) ringElement
 
-//local in <==> @ret0
-//local in <==> @ret1
+//local in <==> head
+//local in <==> tail
 func sliceForAppend(in []byte, n int) (head, tail []byte)
 
 //local dk
@@ -2498,7 +2498,7 @@ func (ek *EncapsulationKey1024) EncapsulateInternal(m *[32]byte) (sharedKey, cip
 func (ek *EncapsulationKey1024) bytes(b []byte) []byte
 
 //local ek
-//local cc <==> @ret1
+//local cc <==> ciphertext
 func (ek *EncapsulationKey1024) encapsulate(cc *[CiphertextSize1024]byte) (sharedKey, ciphertext []byte)
 
 //local ek
@@ -2515,7 +2515,7 @@ func (ek *EncapsulationKey768) EncapsulateInternal(m *[32]byte) (sharedKey, ciph
 func (ek *EncapsulationKey768) bytes(b []byte) []byte
 
 //local ek
-//local cc <==> @ret1
+//local cc <==> ciphertext
 func (ek *EncapsulationKey768) encapsulate(cc *[CiphertextSize768]byte) (sharedKey, ciphertext []byte)
 
 -- crypto/internal/fips140/nistec --
@@ -3989,7 +3989,7 @@ func AppendFloat(dst []byte, src float64, bits int) []byte
 func AppendQuote(dst, src []byte, flags *jsonflags.Flags) ([]byte, error)
 
 //local src
-//local dst <==> @ret0
+//local dst <==> v
 func AppendUnquote(dst, src []byte) (v []byte, err error)
 
 //local : x y
@@ -5516,7 +5516,7 @@ func (wc *workerClient) fuzz(ctx context.Context, entryIn CorpusEntry, args fuzz
 func (wc *workerClient) minimize(ctx context.Context, entryIn CorpusEntry, args minimizeArgs) (entryOut CorpusEntry, resp minimizeResponse, retErr error)
 
 //local ws
-//local args ==> @ret
+//local args ==> resp
 func (ws *workerServer) minimize(ctx context.Context, args minimizeArgs) (resp minimizeResponse)
 
 //local : ws ctx mem args
@@ -7365,7 +7365,7 @@ func (Uint64) kind() *kind
 //local @recv
 func (Uint64) wrap(x *op) Uint64
 
-//local x ==> @ret
+//local x ==> z
 func (x Uint64x8) ToUint8x64() (z Uint8x64)
 
 //local @recv
@@ -7374,7 +7374,7 @@ func (Uint64x8) kind() *kind
 //local @recv
 func (Uint64x8) wrap(x *op) Uint64x8
 
-//local x ==> @ret
+//local x ==> z
 func (x Uint8x64) ToUint64x8() (z Uint64x8)
 
 //local @recv
@@ -7780,7 +7780,7 @@ package singleflight
 // Written by drfinfer from the code.
 
 //local fn
-//local g <==> @ret0
+//local g <==> v
 func (g *Group) Do(key string, fn func() (any, error)) (v any, err error, shared bool)
 
 //local g
@@ -7831,7 +7831,7 @@ func fmtX(dst []byte, prec int, fmt byte, neg bool, mant uint64, exp, mantBits i
 //local a
 func formatBase10(a []byte, u uint64)
 
-//local dst <==> @ret0
+//local dst <==> d
 func formatBits(dst []byte, u uint64, base int, neg, append_ bool) (d []byte, s string)
 
 //local dst <==> @ret
@@ -7951,7 +7951,7 @@ func (ht *HashTrieMap[K, V]) CompareAndSwap(key K, old, new V) (swapped bool)
 func (ht *HashTrieMap[K, V]) Delete(key K)
 
 //local key
-//local ht <==> @ret0
+//local ht <==> value
 func (ht *HashTrieMap[K, V]) Load(key K) (value V, ok bool)
 
 //local key
@@ -7964,9 +7964,9 @@ func (ht *HashTrieMap[K, V]) Range(yield func(K, V) bool)
 func (ht *HashTrieMap[K, V]) Store(key K, new V)
 
 //local : key valEqual value
-//local ht <==> @ret0
-//local ht <==> @ret2
-//local ht <==> @ret3
+//local ht <==> i
+//local ht <==> slot
+//local ht <==> n
 func (ht *HashTrieMap[K, V]) find(key K, hash uintptr, valEqual equalFunc, value V) (i *indirect[K, V], hashShift uint, slot *atomic.Pointer[node[K, V]], n *node[K, V])
 
 //local ht
@@ -8385,14 +8385,14 @@ func (s GoroutineExecStats) NonOverlappingStats() map[string]time.Duration
 //local s
 func (s GoroutineExecStats) UnknownTime() time.Duration
 
-//local s <==> @ret
+//local s <==> r
 func (s GoroutineExecStats) clone() (r GoroutineExecStats)
 
 //local v
-//local s <==> @ret
+//local s <==> r
 func (s GoroutineExecStats) sub(v GoroutineExecStats) (r GoroutineExecStats)
 
-//local g <==> @ret
+//local g <==> ret
 func (g *GoroutineSummary) snapshotStat(lastTs Time) (ret GoroutineExecStats)
 
 //local c
@@ -8746,7 +8746,7 @@ func Parse(r io.Reader, vers version.Version) (Trace, error)
 //assume r.(io.Seeker)
 func newParser(r io.Reader, ver version.Version) (*parser, error)
 
-//local buf <==> @ret1
+//local buf <==> rem
 func readValFrom(buf []byte) (v uint64, rem []byte, err error)
 
 //local ev
@@ -9053,14 +9053,14 @@ package txtar
 //local a
 func Format(a *Archive) []byte
 
-//local data <==> @ret0
-//local data <==> @ret2
+//local data <==> before
+//local data <==> after
 func findFileMarker(data []byte) (before []byte, name string, after []byte)
 
 //local data <==> @ret
 func fixNL(data []byte) []byte
 
-//local data <==> @ret1
+//local data <==> after
 func isMarker(data []byte) (name string, after []byte)
 
 -- internal/types/errors --
@@ -9743,13 +9743,13 @@ func parseUnknownFrame(_ *frameCache, fh FrameHeader, countError func(string), p
 //local : @arg0 countError p
 func parseWindowUpdateFrame(_ *frameCache, fh FrameHeader, countError func(string), p []byte) (Frame, error)
 
-//local p <==> @ret0
+//local p <==> remain
 func readByte(p []byte) (remain []byte, b byte, err error)
 
 //local : buf r
 func readFrameHeader(buf []byte, r io.Reader) (FrameHeader, error)
 
-//local p <==> @ret0
+//local p <==> remain
 func readUint32(p []byte) (remain []byte, v uint32, err error)
 
 //local c
@@ -10885,8 +10885,8 @@ func chacha20Poly1305Seal(dst []byte, key []uint32, src, ad []byte)
 //local : state key nonce
 func setupState(state *[16]uint32, key *[32]byte, nonce []byte)
 
-//local in <==> @ret0
-//local in <==> @ret1
+//local in <==> head
+//local in <==> tail
 func sliceForAppend(in []byte, n int) (head, tail []byte)
 
 //local p
@@ -11715,7 +11715,7 @@ func (h *ResourceHeader) SetEDNS0(udpPayloadLen int, extRCode RCode, dnssecOK bo
 func (h *ResourceHeader) fixLen(msg []byte, lenOff int, preLen int) error
 
 //local : h compression
-//local oldMsg <==> @ret0
+//local oldMsg <==> msg
 func (h *ResourceHeader) pack(oldMsg []byte, compression map[string]uint16, compressionOff int) (msg []byte, lenOff int, err error)
 
 //local : h msg
@@ -11744,7 +11744,7 @@ func (r *SRVResource) realType() Type
 //local r
 func (r *SVCBResource) DeleteParam(key SVCParamKey) bool
 
-//local r <==> @ret0
+//local r <==> value
 func (r *SVCBResource) GetParam(key SVCParamKey) (value []byte, ok bool)
 
 //local r
@@ -11886,7 +11886,7 @@ func appendVarInt(dst []byte, n byte, i uint64) []byte
 //local : buf v
 func huffmanDecode(buf *bytes.Buffer, maxLen int, v []byte) error
 
-//local p <==> @ret1
+//local p <==> remain
 func readVarInt(n byte, p []byte) (i uint64, remain []byte, err error)
 
 //local d
@@ -11941,8 +11941,8 @@ func (d *Decoder) parseFieldLiteral(n uint8, it indexType) error
 func (d *Decoder) parseHeaderFieldRepr() error
 
 //local d
-//local p ==> @ret0
-//local p <==> @ret1
+//local p ==> u
+//local p <==> remain
 func (d *Decoder) readString(p []byte) (u undecodedString, remain []byte, err error)
 
 //local e
@@ -12432,7 +12432,7 @@ package quic
 func addrPortFromAddr(addr net.Addr) (netip.AddrPort, error)
 
 //local b <==> @ret0
-//local b <==> @ret1
+//local b <==> data
 func appendCmsg(b []byte, level, typ int32, size int) (_, data []byte)
 
 //local b <==> @ret
@@ -12468,7 +12468,7 @@ func consumeConnectionCloseApplicationFrame(b []byte) (code uint64, reason strin
 //local b
 func consumeConnectionCloseTransportFrame(b []byte) (code transportError, frameType uint64, reason string, n int)
 
-//local b <==> @ret1
+//local b <==> data
 func consumeCryptoFrame(b []byte) (off int64, data []byte, n int)
 
 //local b
@@ -12483,10 +12483,10 @@ func consumeMaxStreamDataFrame(b []byte) (id streamID, max int64, n int)
 //local b
 func consumeMaxStreamsFrame(b []byte) (typ streamType, max int64, n int)
 
-//local b <==> @ret2
+//local b <==> connID
 func consumeNewConnectionIDFrame(b []byte) (seq, retire int64, connID []byte, resetToken statelessResetToken, n int)
 
-//local b <==> @ret0
+//local b <==> token
 func consumeNewTokenFrame(b []byte) (token []byte, n int)
 
 //local b
@@ -12507,7 +12507,7 @@ func consumeStopSendingFrame(b []byte) (id streamID, code uint64, n int)
 //local b
 func consumeStreamDataBlockedFrame(b []byte) (id streamID, max int64, n int)
 
-//local b <==> @ret3
+//local b <==> data
 func consumeStreamFrame(b []byte) (id streamID, off int64, fin bool, data []byte, n int)
 
 //local b
@@ -12516,7 +12516,7 @@ func consumeStreamsBlockedFrame(b []byte) (typ streamType, max int64, n int)
 //local : outunsent outacked
 func dataToSend(start, end int64, outunsent, outacked rangeset[int64], pto bool) (sendStart, size int64)
 
-//local pkt <==> @ret0
+//local pkt <==> id
 func dstConnIDForDatagram(pkt []byte) (id []byte, ok bool)
 
 //local : originalDstConnID p
@@ -12563,13 +12563,13 @@ func newNetPacketConn(pc net.PacketConn) (*netPacketConn, error)
 func newStream(c *Conn, id streamID) *Stream
 
 //local k
-//local pkt ==> @ret0
+//local pkt ==> p
 func parse1RTTPacket(pkt []byte, k *updatingKeyPair, dstConnIDLen int, pnumMax packetNumber) (p shortPacket, err error)
 
 //local : d control
 func parseControl(d *datagram, control []byte)
 
-//local b ==> @ret0
+//local b ==> f
 func parseDebugFrame(b []byte) (f debugFrame, n int)
 
 //local b
@@ -12581,7 +12581,7 @@ func parseDebugFrameConnectionCloseApplication(b []byte) (f debugFrameConnection
 //local b
 func parseDebugFrameConnectionCloseTransport(b []byte) (f debugFrameConnectionCloseTransport, n int)
 
-//local b ==> @ret0
+//local b ==> f
 func parseDebugFrameCrypto(b []byte) (f debugFrameCrypto, n int)
 
 //local b
@@ -12599,10 +12599,10 @@ func parseDebugFrameMaxStreamData(b []byte) (f debugFrameMaxStreamData, n int)
 //local b
 func parseDebugFrameMaxStreams(b []byte) (f debugFrameMaxStreams, n int)
 
-//local b ==> @ret0
+//local b ==> f
 func parseDebugFrameNewConnectionID(b []byte) (f debugFrameNewConnectionID, n int)
 
-//local b ==> @ret0
+//local b ==> f
 func parseDebugFrameNewToken(b []byte) (f debugFrameNewToken, n int)
 
 //local b
@@ -12626,7 +12626,7 @@ func parseDebugFrameRetireConnectionID(b []byte) (f debugFrameRetireConnectionID
 //local b
 func parseDebugFrameStopSending(b []byte) (f debugFrameStopSending, n int)
 
-//local b ==> @ret0
+//local b ==> f
 func parseDebugFrameStream(b []byte) (f debugFrameStream, n int)
 
 //local b
@@ -12635,7 +12635,7 @@ func parseDebugFrameStreamDataBlocked(b []byte) (f debugFrameStreamDataBlocked, 
 //local b
 func parseDebugFrameStreamsBlocked(b []byte) (f debugFrameStreamsBlocked, n int)
 
-//local b ==> @ret0
+//local b ==> p
 func parseGenericLongHeaderPacket(b []byte) (p genericLongPacket, ok bool)
 
 //local b
@@ -12651,16 +12651,16 @@ func parseIn6Pktinfo(b []byte) (netip.Addr, bool)
 func parseInPktinfo(b []byte) (dst netip.Addr, ok bool)
 
 //local k
-//local pkt ==> @ret0
+//local pkt ==> p
 func parseLongHeaderPacket(pkt []byte, k fixedKeys, pnumMax packetNumber) (p longPacket, n int)
 
 //local origDstConnID
-//local b ==> @ret0
+//local b ==> p
 func parseRetryPacket(b, origDstConnID []byte) (p retryPacket, ok bool)
 
-//local pkt <==> @ret0
-//local pkt <==> @ret1
-//local pkt <==> @ret2
+//local pkt <==> dstConnID
+//local pkt <==> srcConnID
+//local pkt <==> versions
 func parseVersionNegotiation(pkt []byte) (dstConnID, srcConnID, versions []byte)
 
 //local pkt
@@ -13027,7 +13027,7 @@ func (s *Stream) outUnlockNoQueue() streamState
 //local s
 func (s *Stream) writeErrorLocked() error
 
-//local acks <==> @ret0
+//local acks <==> nums
 func (acks *ackState) acksToSend(now time.Time) (nums rangeset[packetNumber], ackDelay time.Duration)
 
 //local acks
@@ -13099,7 +13099,7 @@ func (s *connIDState) ackOrLossRetireConnectionID(pnum packetNumber, seq int64, 
 //local : s c
 func (s *connIDState) appendFrames(c *Conn, pnum packetNumber, pto bool) bool
 
-//local s <==> @ret0
+//local s <==> cid
 func (s *connIDState) dstConnID() (cid []byte, ok bool)
 
 //local cid
@@ -13317,7 +13317,7 @@ func (k fixedKeys) isSet() bool
 func (k fixedKeys) protect(hdr, pay []byte, pnumOff int, pnum packetNumber) []byte
 
 //local k
-//local pkt <==> @ret0
+//local pkt <==> pay
 func (k fixedKeys) unprotect(pkt []byte, pnumOff int, pnumMax packetNumber) (pay []byte, num packetNumber, err error)
 
 //local g
@@ -13345,8 +13345,8 @@ func (k headerKey) isSet() bool
 func (k headerKey) protect(hdr []byte, pnumOff int)
 
 //local k
-//local pkt <==> @ret0
-//local pkt <==> @ret1
+//local pkt <==> hdr
+//local pkt <==> pay
 func (k headerKey) unprotect(pkt []byte, pnumOff int, pnumMax packetNumber) (hdr, pay []byte, pnum packetNumber, _ error)
 
 type headerProtection interface {
@@ -13477,7 +13477,7 @@ func (k *packetKey) init(suite uint16, secret []byte)
 func (k packetKey) protect(hdr, pay []byte, pnum packetNumber) []byte
 
 //local : k hdr
-//local pay <==> @ret0
+//local pay <==> dec
 func (k packetKey) unprotect(hdr, pay []byte, pnum packetNumber) (dec []byte, err error)
 
 //local k
@@ -13796,7 +13796,7 @@ func (k *updatingKeyPair) needAckEliciting() bool
 func (k *updatingKeyPair) protect(hdr, pay []byte, pnumOff int, pnum packetNumber) []byte
 
 //local k
-//local pkt <==> @ret0
+//local pkt <==> pay
 func (k *updatingKeyPair) unprotect(pkt []byte, pnumOff int, pnumMax packetNumber) (pay []byte, pnum packetNumber, err error)
 
 //local k

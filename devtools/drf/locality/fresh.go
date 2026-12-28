@@ -389,10 +389,7 @@ func (c *Checker) checkArrows(f *ssa.Function, m *marks.Func) []Failure {
 }
 
 func arrowFailure(f *ssa.Function, i, j int, part bool) Failure {
-	name, ret := f.Params[i].Name(), "@ret"
-	if f.Signature.Results().Len() > 1 {
-		ret += string(rune('0' + j))
-	}
+	name, ret := f.Params[i].Name(), marks.ResultName(f.Signature, j)
 	why := "might not be new"
 	if part {
 		why = "might be " + name + " or a part of it"

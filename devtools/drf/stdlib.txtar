@@ -735,16 +735,16 @@ func NewWriter(w io.Writer) *Writer
 //local w <==> @ret
 func NewWriterSize(w io.Writer, size int) *Writer
 
-//local data <==> @ret1
+//local data <==> token
 func ScanBytes(data []byte, atEOF bool) (advance int, token []byte, err error)
 
-//local data <==> @ret1
+//local data <==> token
 func ScanLines(data []byte, atEOF bool) (advance int, token []byte, err error)
 
-//local data <==> @ret1
+//local data <==> token
 func ScanRunes(data []byte, atEOF bool) (advance int, token []byte, err error)
 
-//local data <==> @ret1
+//local data <==> token
 func ScanWords(data []byte, atEOF bool) (advance int, token []byte, err error)
 
 //local data <==> @ret
@@ -768,13 +768,13 @@ func (b *Reader) ReadByte() (byte, error)
 //local b
 func (b *Reader) ReadBytes(delim byte) ([]byte, error)
 
-//local b <==> @ret0
+//local b <==> line
 func (b *Reader) ReadLine() (line []byte, isPrefix bool, err error)
 
 //local b
 func (b *Reader) ReadRune() (r rune, size int, err error)
 
-//local b <==> @ret0
+//local b <==> line
 func (b *Reader) ReadSlice(delim byte) (line []byte, err error)
 
 //local b
@@ -797,7 +797,7 @@ func (b *Reader) UnreadRune() error
 //assume w.(io.ReaderFrom)
 func (b *Reader) WriteTo(w io.Writer) (n int64, err error)
 
-//local b <==> @ret1
+//local b <==> finalFragment
 func (b *Reader) collectFragments(delim byte) (fullBuffers [][]byte, finalFragment []byte, totalLen int, err error)
 
 //local b
@@ -902,21 +902,21 @@ func ContainsRune(b []byte, r rune) bool
 func Count(s, sep []byte) int
 
 //local sep
-//local s <==> @ret0
-//local s <==> @ret1
+//local s <==> before
+//local s <==> after
 func Cut(s, sep []byte) (before, after []byte, found bool)
 
 //local sep
-//local s <==> @ret0
-//local s <==> @ret1
+//local s <==> before
+//local s <==> after
 func CutLast(s, sep []byte) (before, after []byte, found bool)
 
 //local prefix
-//local s <==> @ret0
+//local s <==> after
 func CutPrefix(s, prefix []byte) (after []byte, found bool)
 
 //local suffix
-//local s <==> @ret0
+//local s <==> before
 func CutSuffix(s, suffix []byte) (before []byte, found bool)
 
 //local : a b
@@ -1184,7 +1184,7 @@ func (b *Buffer) empty() bool
 //local b
 func (b *Buffer) grow(n int) int
 
-//local b <==> @ret0
+//local b <==> line
 func (b *Buffer) readSlice(delim byte) (line []byte, err error)
 
 //local b
@@ -2172,8 +2172,8 @@ func newGCM(cipher Block, nonceSize, tagSize int) (AEAD, error)
 //assume cipher.(gcmAble)
 func newGCMFallback(cipher Block, nonceSize, tagSize int) (AEAD, error)
 
-//local in <==> @ret0
-//local in <==> @ret1
+//local in <==> head
+//local in <==> tail
 func sliceForAppend(in []byte, n int) (head, tail []byte)
 
 type AEAD interface {
@@ -2840,7 +2840,7 @@ func NewMLKEMPublicKey(pub crypto.Encapsulator) (PublicKey, error)
 func NewRecipient(enc []byte, k PrivateKey, kdf KDF, aead AEAD, info []byte) (*Recipient, error)
 
 //local : pk aead info
-//local kdf ==> @ret1
+//local kdf ==> s
 func NewSender(pk PublicKey, kdf KDF, aead AEAD, info []byte) (enc []byte, s *Sender, err error)
 
 //local : k kdf aead info ciphertext
@@ -3873,12 +3873,12 @@ func skipUint16LengthPrefixed(s *cryptobyte.String) bool
 //local s
 func skipUint8LengthPrefixed(s *cryptobyte.String) bool
 
-//local in <==> @ret0
-//local in <==> @ret1
+//local in <==> head
+//local in <==> tail
 func sliceForAppend(in []byte, n int) (head, tail []byte)
 
-//local secret <==> @ret0
-//local secret <==> @ret1
+//local secret <==> s1
+//local secret <==> s2
 func splitPreMasterSecret(secret []byte) (s1, s2 []byte)
 
 //local : c supportedCurves supportedPoints
@@ -3932,8 +3932,8 @@ func (c *ClientHelloInfo) Context() context.Context
 //assume c.PrivateKey.(crypto.Decrypter)
 func (chi *ClientHelloInfo) SupportsCertificate(c *Certificate) error
 
-//local cs <==> @ret0
-//local cs <==> @ret1
+//local cs <==> ticket
+//local cs <==> state
 func (cs *ClientSessionState) ResumptionState() (ticket []byte, state *SessionState, err error)
 
 //local c ==> @ret
@@ -4040,7 +4040,7 @@ func (c *Conn) loadSession(hello *clientHelloMsg) (
 func (c *Conn) maxPayloadSizeForWrite(typ recordType) int
 
 //local c
-//local conn ==> @ret
+//local conn ==> err
 func (c *Conn) newRecordHeaderError(conn net.Conn, msg string) (err RecordHeaderError)
 
 //local serverHello
@@ -5025,7 +5025,7 @@ func resultFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, ar
 func rowsiFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (driver.Rows, error)
 
 //local : db ctx release
-//local dc ==> @ret0
+//local dc ==> res
 //assume dc.ci.(driver.ExecerContext)
 //assume dc.ci.(driver.Execer)
 //assume local args
@@ -5059,7 +5059,7 @@ func Named(name string, value any) NamedArg
 func Open(driverName, dataSourceName string) (*DB, error)
 
 //local rv
-//local buf <==> @ret0
+//local buf <==> b
 func asBytes(buf []byte, rv reflect.Value) (b []byte, ok bool)
 
 //local readonly src if fmt.Sprintf(_, src)
@@ -6221,7 +6221,7 @@ func (t *LineTable) initFileMap()
 //local t
 func (t *LineTable) isGo12() bool
 
-//local t <==> @ret0
+//local t <==> b
 func (t *LineTable) parse(targetPC uint64, targetLine int) (b []byte, pc uint64, line int)
 
 //local t
@@ -6269,7 +6269,7 @@ func (s *Sym) Static() bool
 //local s
 func (s *Sym) nameWithoutInst() string
 
-//local t <==> @ret1
+//local t <==> fn
 func (t *Table) LineToPC(file string, line int) (pc uint64, fn *Func, err error)
 
 //local t <==> @ret
@@ -6281,7 +6281,7 @@ func (t *Table) LookupSym(name string) *Sym
 //local t <==> @ret
 func (t *Table) PCToFunc(pc uint64) *Func
 
-//local t <==> @ret2
+//local t <==> fn
 func (t *Table) PCToLine(pc uint64) (file string, line int, fn *Func)
 
 //local t <==> @ret
@@ -6635,7 +6635,7 @@ func appendBase128Int(dst []byte, n int64) []byte
 //local dst <==> @ret
 func appendFourDigits(dst []byte, v int) []byte
 
-//local dst <==> @ret0
+//local dst <==> ret
 func appendGeneralizedTime(dst []byte, t time.Time) (ret []byte, err error)
 
 //local dst <==> @ret
@@ -6650,7 +6650,7 @@ func appendTimeCommon(dst []byte, t time.Time) []byte
 //local dst <==> @ret
 func appendTwoDigits(dst []byte, v int) []byte
 
-//local dst <==> @ret0
+//local dst <==> ret
 func appendUTCTime(dst []byte, t time.Time) (ret []byte, err error)
 
 //local bytes
@@ -6665,7 +6665,7 @@ func makeBody(value reflect.Value, params fieldParameters) (e encoder, err error
 //local params
 func makeField(v reflect.Value, params fieldParameters) (e encoder, err error)
 
-//local oid <==> @ret0
+//local oid <==> e
 func makeObjectIdentifier(oid []int) (e encoder, err error)
 
 //local bmpString
@@ -6677,7 +6677,7 @@ func parseBase128Int(bytes []byte, initOffset int) (ret, offset int, err error)
 //local bytes
 func parseBigInt(bytes []byte) (*big.Int, error)
 
-//local bytes ==> @ret0
+//local bytes ==> ret
 func parseBitString(bytes []byte) (ret BitString, err error)
 
 //local bytes
@@ -6972,8 +6972,8 @@ func decodeFast(bs []byte, order ByteOrder, data any) bool
 //local : bs order data
 func encodeFast(bs []byte, order ByteOrder, data any)
 
-//local buf <==> @ret0
-//local buf <==> @ret1
+//local buf <==> buf2
+//local buf <==> pos
 func ensure(buf []byte, n int) (buf2, pos []byte)
 
 //local data <==> @ret1
@@ -7150,7 +7150,7 @@ func (r *Reader) FieldPos(field int) (line, column int)
 //local r
 func (r *Reader) InputOffset() int64
 
-//local r <==> @ret0
+//local r <==> record
 func (r *Reader) Read() (record []string, err error)
 
 //local r
@@ -8761,7 +8761,7 @@ package pem
 
 // Written by drfinfer from the code.
 
-//local data <==> @ret1
+//local data <==> rest
 func Decode(data []byte) (p *Block, rest []byte)
 
 //local : out b
@@ -8770,8 +8770,8 @@ func Encode(out io.Writer, b *Block) error
 //local b
 func EncodeToMemory(b *Block) []byte
 
-//local data <==> @ret0
-//local data <==> @ret1
+//local data <==> line
+//local data <==> rest
 func getLine(data []byte) (line, rest []byte, consumed int)
 
 //local data <==> @ret
@@ -9644,7 +9644,7 @@ type ScanState interface {
 	//local @recv
 	SkipSpace()
 	//local f
-	//local @recv <==> @ret0
+	//local @recv <==> token
 	Token(skipSpace bool, f func(rune) bool) (token []byte, err error)
 	//local @recv
 	Width() (wid int, ok bool)
@@ -9782,7 +9782,7 @@ func (s *ss) ReadRune() (r rune, size int, err error)
 func (s *ss) SkipSpace()
 
 //local f
-//local s <==> @ret0
+//local s <==> tok
 func (s *ss) Token(skipSpace bool, f func(rune) bool) (tok []byte, err error)
 
 //local s
@@ -9903,7 +9903,7 @@ package ast
 
 type Visitor interface {
 	//local @recv
-	//local @recv <==> @ret
+	//local @recv <==> w
 	Visit(node Node) (w Visitor)
 }
 
@@ -10456,7 +10456,7 @@ func (s *ReturnStmt) Pos() token.Pos
 //local @recv
 func (*ReturnStmt) stmtNode()
 
-//local s <==> @ret
+//local s <==> alt
 func (s *Scope) Insert(obj *Object) (alt *Object)
 
 //local s <==> @ret
@@ -10602,7 +10602,7 @@ func (s *directiveScanner) takeNonSpace() string
 //local f <==> @ret
 func (f inspector) Visit(node Node) Visitor
 
-//local s <==> @ret
+//local s <==> top
 func (s *nodeStack) pop(pos token.Pos) (top Node)
 
 //local s
@@ -10644,12 +10644,12 @@ func isGoBuildComment(line []byte) bool
 //local r ==> @ret
 func newImportReader(name string, r io.Reader) *importReader
 
-//local content <==> @ret0
-//local content <==> @ret1
+//local content <==> trimmed
+//local content <==> goBuild
 func parseFileHeader(content []byte) (trimmed, goBuild []byte, sawBinaryOnly bool, err error)
 
-//local data <==> @ret0
-//local data <==> @ret1
+//local data <==> word
+//local data <==> rest
 func parseWord(data []byte) (word, rest []byte)
 
 //local f <==> @ret0
@@ -11142,7 +11142,7 @@ func customizeRecv(f *Func, recvTypeName string, embeddedIsPtr bool, level int) 
 //local : b comments
 func exampleOutput(b *ast.BlockStmt, comments []*ast.CommentGroup) (output string, unordered, ok bool)
 
-//local typ <==> @ret0
+//local typ <==> list
 func fields(typ ast.Expr) (list []*ast.Field, isStruct bool)
 
 //local : lit filter
@@ -11176,7 +11176,7 @@ func findImportGroupStarts1(origImps []*ast.ImportSpec) []*ast.ImportSpec
 func hasExportedName(list []*ast.Ident) bool
 
 //local b
-//local c <==> @ret1
+//local c <==> last
 func lastComment(b *ast.BlockStmt, c []*ast.CommentGroup) (i int, last *ast.CommentGroup)
 
 //local tparams <==> @ret
@@ -11557,7 +11557,7 @@ func (p *parser) expect2(tok token.Token) (pos token.Pos)
 //local p
 func (p *parser) expectClosing(tok token.Token, context string) token.Pos
 
-//local p <==> @ret
+//local p <==> comment
 func (p *parser) expectSemi() (comment *ast.CommentGroup)
 
 //local : p s
@@ -11613,11 +11613,11 @@ func (p *parser) parseIndexOrSliceOrInstance(x ast.Expr) ast.Expr
 //local typ ==> @ret
 func (p *parser) parseLiteralValue(typ ast.Expr) ast.Expr
 
-//local name ==> @ret
+//local name ==> f
 func (p *parser) parseParamDecl(name *ast.Ident, typeSetsOK bool) (f field)
 
-//local name0 ==> @ret
-//local typ0 ==> @ret
+//local name0 ==> params
+//local typ0 ==> params
 func (p *parser) parseParameterList(name0 *ast.Ident, typ0 ast.Expr, closing token.Token, dddok bool) (params []*ast.Field)
 
 //local x <==> @ret
@@ -12043,8 +12043,8 @@ func (t *tree) deleteMin(zpos **node) (z *node)
 //local t
 func (t *tree) deleteSwap(pos **node)
 
-//local t <==> @ret0
-//local t <==> @ret1
+//local t <==> pos
+//local t <==> parent
 func (t *tree) locate(k key) (pos **node, parent *node)
 
 //local t
@@ -12275,8 +12275,8 @@ func fitsFloat32(x constant.Value) bool
 func fitsFloat64(x constant.Value) bool
 
 //local list
-//local x ==> @ret0
-//local x ==> @ret1
+//local x ==> blist
+//local x ==> tlist
 func flattenUnion(list []ast.Expr, x ast.Expr) (blist, tlist []ast.Expr)
 
 //local readonly typ if fmt.Sprintf(_, typ)
@@ -12408,7 +12408,7 @@ func opPos(x ast.Expr) token.Pos
 //local qf
 func operandString(x *operand, qf Qualifier) string
 
-//local list ==> @ret
+//local list ==> res
 func operandTypes(list []*operand) (res []Type)
 
 //local qf
@@ -12421,7 +12421,7 @@ func pathString(path []Object) string
 func rangeKeyVal(check *Checker, orig Type, allowVersion func(goVersion) bool) (key, val Type, cause string, ok bool)
 
 //local old
-//local in <==> @ret0
+//local in <==> out
 func replaceRecvType(in []*Func, old, new Type) (out []*Func, copied bool)
 
 //local : check rounded
@@ -12478,7 +12478,7 @@ func unpackIndexedExpr(n ast.Node) *indexedExpr
 //local t <==> @ret
 func unpointer(t Type) Type
 
-//local list ==> @ret
+//local list ==> res
 func varTypes(list []*Var) (res []Type)
 
 //local : buf list
@@ -15589,7 +15589,7 @@ var EOF error
 type Reader interface {
 	// The documentation says that Read must not keep p.
 	//
-	//local @recv <==> @ret1
+	//local @recv <==> err
 	//local : @recv p
 	Read(p []byte) (n int, err error)
 }
@@ -15597,7 +15597,7 @@ type Reader interface {
 type Writer interface {
 	// The documentation says that Write must not modify p or keep it.
 	//
-	//local @recv <==> @ret1
+	//local @recv <==> err
 	//local @recv
 	//local readonly p
 	Write(p []byte) (n int, err error)
@@ -15616,15 +15616,15 @@ type Seeker interface {
 }
 
 type ReaderFrom interface {
-	//local @recv <==> @ret1
-	//local r <==> @ret1
+	//local @recv <==> err
+	//local r <==> err
 	//local : @recv r
 	ReadFrom(r Reader) (n int64, err error)
 }
 
 type WriterTo interface {
-	//local @recv <==> @ret1
-	//local w <==> @ret1
+	//local @recv <==> err
+	//local w <==> err
 	//local : @recv w
 	WriteTo(w Writer) (n int64, err error)
 }
@@ -15632,7 +15632,7 @@ type WriterTo interface {
 type ReaderAt interface {
 	// The documentation says that ReadAt must not keep p.
 	//
-	//local @recv <==> @ret1
+	//local @recv <==> err
 	//local : @recv p
 	ReadAt(p []byte, off int64) (n int, err error)
 }
@@ -15663,7 +15663,7 @@ type ByteWriter interface {
 }
 
 type RuneReader interface {
-	//local @recv <==> @ret2
+	//local @recv <==> err
 	//local @recv
 	ReadRune() (r rune, size int, err error)
 }
@@ -15674,7 +15674,7 @@ type RuneScanner interface {
 }
 
 type StringWriter interface {
-	//local @recv <==> @ret1
+	//local @recv <==> err
 	//local @recv
 	WriteString(s string) (n int, err error)
 }
@@ -15760,7 +15760,7 @@ func (w *PipeWriter) CloseWithError(err error) error
 //local : w data
 func (w *PipeWriter) Write(data []byte) (n int, err error)
 
-//local s <==> @ret0
+//local s <==> r
 func (s *SectionReader) Outer() (r ReaderAt, off int64, n int64)
 
 //local : s p
@@ -15901,7 +15901,7 @@ func Stat(fsys FS, name string) (FileInfo, error)
 func Sub(fsys FS, dir string) (FS, error)
 
 //local fs
-//local matches <==> @ret0
+//local matches <==> m
 func glob(fs FS, dir, pattern string, matches []string) (m []string, e error)
 
 //local fsys
@@ -16572,13 +16572,13 @@ func bigEndianWord(buf []byte) Word
 func divWVW(z []Word, xn Word, x []Word, y Word) (r Word)
 
 //local q
-//local A <==> @ret2
-//local B <==> @ret0
-//local Ua <==> @ret3
-//local Ua <==> @ret4
-//local Ub <==> @ret3
-//local Ub <==> @ret4
-//local r <==> @ret1
+//local A <==> nr
+//local B <==> nA
+//local Ua <==> nUa
+//local Ua <==> nUb
+//local Ub <==> nUa
+//local Ub <==> nUb
+//local r <==> nB
 func euclidUpdate(A, B, Ua, Ub, q, r *Int, extended bool) (nA, nB, nr, nUa, nUb *Int)
 
 //local d
@@ -16771,7 +16771,7 @@ func (z *Float) Mul(x, y *Float) *Float
 //local z <==> @ret
 func (z *Float) Neg(x *Float) *Float
 
-//local z <==> @ret0
+//local z <==> f
 func (z *Float) Parse(s string, base int) (f *Float, b int, err error)
 
 //local x
@@ -16873,7 +16873,7 @@ func (z *Float) pow5(n uint64) *Float
 func (z *Float) round(sbit uint)
 
 //local r
-//local z <==> @ret0
+//local z <==> f
 func (z *Float) scan(r io.ByteScanner, base int) (f *Float, b int, err error)
 
 //local z <==> @ret
@@ -16927,7 +16927,7 @@ func (z *Int) AndNot(x, y *Int) *Int
 func (x *Int) Append(buf []byte, base int) []byte
 
 //local x
-//local b <==> @ret0
+//local b <==> text
 func (x *Int) AppendText(b []byte) (text []byte, err error)
 
 //local z <==> @ret
@@ -17330,16 +17330,16 @@ func (x nat) cmp(y nat) (r int)
 func (q nat) convertWords(stk *stack, s []byte, b Word, ndigits int, bb Word, table []divisor)
 
 //local : stk u v
-//local z <==> @ret0
-//local z2 <==> @ret1
+//local z <==> q
+//local z2 <==> r
 func (z nat) div(stk *stack, z2, u, v nat) (q, r nat)
 
 //local : q stk u v
 func (q nat) divBasic(stk *stack, u, v nat)
 
 //local : stk uIn vIn
-//local z <==> @ret0
-//local u <==> @ret1
+//local z <==> q
+//local u <==> r
 func (z nat) divLarge(stk *stack, u, uIn, vIn nat) (q, r nat)
 
 //local : z stk u v
@@ -17349,7 +17349,7 @@ func (z nat) divRecursive(stk *stack, u, v nat)
 func (z nat) divRecursiveStep(stk *stack, u, v nat, depth int)
 
 //local x
-//local z <==> @ret0
+//local z <==> q
 func (z nat) divW(x nat, y Word) (q nat, r Word)
 
 //local : x y m
@@ -17428,7 +17428,7 @@ func (n nat) probablyPrimeMillerRabin(stk *stack, reps int, force2 bool) bool
 func (z nat) random(rand *rand.Rand, limit nat, n int) nat
 
 //local : stk u v
-//local z <==> @ret
+//local z <==> r
 func (z nat) rem(stk *stack, u, v nat) (r nat)
 
 //local x
@@ -17436,7 +17436,7 @@ func (z nat) rem(stk *stack, u, v nat) (r nat)
 func (z nat) rsh(x nat, s uint) nat
 
 //local r
-//local z <==> @ret0
+//local z <==> res
 func (z nat) scan(r io.ByteScanner, base int, fracOk bool) (res nat, b, count int, err error)
 
 //local x
@@ -17661,11 +17661,11 @@ func NewZipf(r *Rand, s float64, v float64, imax uint64) *Zipf
 func Shuffle(n int, swap func(i, j int))
 
 //local prefix
-//local s <==> @ret0
+//local s <==> after
 func cutPrefix(s, prefix []byte) (after []byte, found bool)
 
-//local b <==> @ret0
-//local b <==> @ret1
+//local b <==> buf
+//local b <==> rest
 func readUint8LengthPrefixed(b []byte) (buf, rest []byte, ok bool)
 
 //local c
@@ -18241,8 +18241,8 @@ func lookupProtocol(_ context.Context, name string) (int, error)
 //local x
 func lowerASCIIBytes(x []byte)
 
-//local n <==> @ret0
-//local n <==> @ret1
+//local n <==> ip
+//local n <==> m
 func networkNumberAndMask(n *IPNet) (ip IP, m IPMask)
 
 //local : ifam attrs
@@ -19413,7 +19413,7 @@ type Handler interface {
 //
 //local exclude
 //assume local h
-//local h <==> @ret0
+//local h <==> kvs
 func (h Header) sortedKeyValues(exclude map[string]bool) (kvs []keyValues, hs *headerSorter)
 
 // Written by drfinfer from the code.
@@ -19660,7 +19660,7 @@ func redirectBehavior(reqMethod string, resp *Response, ireq *Request) (redirect
 //local : lastReq newReq
 func refererForURL(lastReq, newReq *url.URL, explicitRef string) string
 
-//local req <==> @ret0
+//local req <==> rewound
 func rewindBody(req *Request) (rewound *Request, err error)
 
 //local valid
@@ -19705,7 +19705,7 @@ func transportFromH1Transport(t *Transport) any
 //local c ==> @ret
 func unencryptedTLSConn(c net.Conn) *tls.Conn
 
-//local r <==> @ret0
+//local r <==> underlyingReader
 //assume reflect.ValueOf(r).Field(0).Interface().(io.Reader)
 func unwrapNopCloser(r io.Reader) (underlyingReader io.Reader, isNopCloser bool)
 
@@ -20484,7 +20484,7 @@ func (c *loggingConn) Write(p []byte) (n int, err error)
 func (h *mapping[K, V]) eachPair(f func(k K, v V) bool)
 
 //local k
-//local h <==> @ret0
+//local h <==> v
 func (h *mapping[K, V]) find(k K) (v V, found bool)
 
 //local l
@@ -20681,16 +20681,16 @@ type rwUnwrapper interface {
 }
 
 //local r
-//local mux <==> @ret0
+//local mux <==> h
 func (mux *serveMux121) findHandler(r *Request) (h Handler, pattern string)
 
 //local mux
 func (mux *serveMux121) handle(pattern string, handler Handler)
 
-//local mux <==> @ret0
+//local mux <==> h
 func (mux *serveMux121) handler(host, path string) (h Handler, pattern string)
 
-//local mux <==> @ret0
+//local mux <==> h
 func (mux *serveMux121) match(path string) (h Handler, pattern string)
 
 //local mux
@@ -21191,7 +21191,7 @@ func NewSingleHostReverseProxy(target *url.URL) *ReverseProxy
 //local : dst src
 func copyHeader(dst, src http.Header)
 
-//local b <==> @ret1
+//local b <==> r2
 func drainBody(b io.ReadCloser) (r1, r2 io.ReadCloser, err error)
 
 //local : a b
@@ -21219,14 +21219,14 @@ type BufferPool interface {
 	Put([]byte)
 }
 
-//local cc <==> @ret0
-//local cc <==> @ret1
+//local cc <==> c
+//local cc <==> r
 func (cc *ClientConn) Hijack() (c net.Conn, r *bufio.Reader)
 
 //local cc
 func (cc *ClientConn) Pending() int
 
-//local cc <==> @ret0
+//local cc <==> resp
 func (cc *ClientConn) Read(req *http.Request) (resp *http.Response, err error)
 
 //local : r target
@@ -21362,7 +21362,7 @@ package mail
 
 // Written by drfinfer from the code.
 
-//local r ==> @ret0
+//local r ==> msg
 func ReadMessage(r io.Reader) (msg *Message, err error)
 
 //local r
@@ -21861,7 +21861,7 @@ func (c *Client) Rcpt(to string) error
 //local c
 func (c *Client) Reset() error
 
-//local c ==> @ret0
+//local c ==> state
 func (c *Client) TLSConnectionState() (state tls.ConnectionState, ok bool)
 
 //local c
@@ -22803,7 +22803,7 @@ func (w *prefixSuffixSaver) Bytes() []byte
 func (w *prefixSuffixSaver) Write(p []byte) (n int, err error)
 
 //local : w dst
-//local p <==> @ret
+//local p <==> pRemain
 func (w *prefixSuffixSaver) fill(dst *[]byte, p []byte) (pRemain []byte)
 
 -- os/signal --
@@ -22943,7 +22943,7 @@ func Walk(root string, fn WalkFunc) error
 //local fn
 func WalkDir(root string, fn fs.WalkDirFunc) error
 
-//local matches <==> @ret0
+//local matches <==> m
 func glob(dir, pattern string, matches []string) (m []string, e error)
 
 //local elem
@@ -23335,14 +23335,14 @@ func isZero(b []byte) bool
 func makeMethodValue(op string, v Value) Value
 
 //assume local : t m key
-//local t ==> @ret
-//local m ==> @ret
-//local key ==> @ret
+//local t ==> val
+//local m ==> val
+//local key ==> val
 func mapaccess(t *abi.Type, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)
 
 //assume local : t m
-//local t ==> @ret
-//local m ==> @ret
+//local t ==> val
+//local m ==> val
 func mapaccess_faststr(t *abi.Type, m unsafe.Pointer, key string) (val unsafe.Pointer)
 
 //local : t m
@@ -23369,8 +23369,8 @@ func maplen(m unsafe.Pointer) int
 //assume local : dst src
 func memmove(dst, src unsafe.Pointer, size uintptr)
 
-//local v <==> @ret0
-//local v <==> @ret2
+//local v <==> rcvrtype
+//local v <==> fn
 func methodReceiver(op string, v Value, methodIndex int) (rcvrtype *abi.Type, t *funcType, fn unsafe.Pointer)
 
 //local : ctxt args
@@ -24381,18 +24381,18 @@ func (p *parser) parseEscape(s string) (r rune, rest string, err error)
 func (p *parser) parseInt(s string) (n int, rest string, ok bool)
 
 //local p
-//local r <==> @ret0
+//local r <==> out
 func (p *parser) parseNamedClass(s string, r []rune) (out []rune, rest string, err error)
 
 //local p
-//local r <==> @ret0
+//local r <==> out
 func (p *parser) parsePerlClassEscape(s string, r []rune) (out []rune, rest string)
 
 //local p
 func (p *parser) parseRepeat(s string) (min, max int, rest string, ok bool)
 
 //local p
-//local r <==> @ret0
+//local r <==> out
 func (p *parser) parseUnicodeClass(s string, r []rune) (out []rune, rest string, err error)
 
 //local p
@@ -25534,7 +25534,7 @@ func racewriterangepc(addr unsafe.Pointer, sz, callerpc, pc uintptr)
 //local c
 func raisebadsignal(sig uint32, c *sigctxt)
 
-//local buf <==> @ret1
+//local buf <==> b
 func rawstringtmp(buf *tmpBuf, l int) (s string, b []byte)
 
 //local pauses
@@ -25860,7 +25860,7 @@ func stackmapdata(stkmap *stackmap, n int32) bitvector
 func startlockedm(gp *g)
 
 //local : pc val
-//local p <==> @ret0
+//local p <==> newp
 func step(p []byte, pc *uintptr, val *int32, first bool) (newp []byte, ok bool)
 
 //local stk
@@ -26458,7 +26458,7 @@ func (q *gQueue) pushBackAll(q2 gQueue)
 //local s
 func (s *gTraceState) reset()
 
-//local b <==> @ret0
+//local b <==> bytep
 func (b *gcBits) bitp(n uintptr) (bytep *uint8, mask uint8)
 
 //local b <==> @ret
@@ -26930,7 +26930,7 @@ func (s *mspan) isUnusedUserArenaChunk() bool
 //local s ==> @ret
 func (s *mspan) markBitsForBase() markBits
 
-//local s ==> @ret
+//local s ==> bits
 func (s *mspan) markBitsForIndex(objIndex uintptr) (bits markBits)
 
 //local : s dst
@@ -27152,7 +27152,7 @@ func (p *pinnerBits) ofObject(n uintptr) pinState
 //local pd
 func (pd *pollDesc) info() pollInfo
 
-//local pd <==> @ret
+//local pd <==> i
 func (pd *pollDesc) makeArg() (i any)
 
 //local pd
@@ -27185,8 +27185,8 @@ func (b *profBuf) hasOverflow() bool
 //local b
 func (b *profBuf) incrementOverflow(now int64)
 
-//local b <==> @ret0
-//local b <==> @ret1
+//local b <==> data
+//local b <==> tags
 func (b *profBuf) read(mode profBufReadMode) (data []uint64, tags []unsafe.Pointer, eof bool)
 
 //local b
@@ -28000,7 +28000,7 @@ func (b *profileBuilder) addMapping(lo, hi, offset uint64, file, buildID string)
 func (b *profileBuilder) addMappingEntry(lo, hi, offset uint64, file, buildID string, fake bool)
 
 //local stk
-//local locs <==> @ret
+//local locs <==> newLocs
 func (b *profileBuilder) appendLocsForStack(locs []uint64, stk []uintptr) (newLocs []uint64)
 
 //local b
@@ -28105,7 +28105,7 @@ func Log(ctx context.Context, category, message string)
 //local readonly args if fmt.Sprintf(_, args...)
 func Logf(ctx context.Context, category, format string, args ...any)
 
-//local pctx ==> @ret0
+//local pctx ==> ctx
 func NewTask(pctx context.Context, taskType string) (ctx context.Context, task *Task)
 
 //local ctx
@@ -28936,7 +28936,7 @@ func (o *Once) Do(f func())
 // Every key and value that this repo stores in a Map is frozen.
 
 //local key
-//local m <==> @ret0
+//local m <==> value
 //local contended m
 //frozen value
 func (m *Map) Load(key any) (value any, ok bool)
@@ -29290,7 +29290,7 @@ func (x *Pointer[T]) Load() *T
 //local x
 func (x *Pointer[T]) Store(val *T)
 
-//local x <==> @ret
+//local x <==> old
 func (x *Pointer[T]) Swap(new *T) (old *T)
 
 //local x
@@ -29359,13 +29359,13 @@ func (x *Uintptr) Swap(new uintptr) (old uintptr)
 //local : v old
 func (v *Value) CompareAndSwap(old, new any) (swapped bool)
 
-//local v <==> @ret
+//local v <==> val
 func (v *Value) Load() (val any)
 
 //local v
 func (v *Value) Store(val any)
 
-//local v <==> @ret
+//local v <==> old
 func (v *Value) Swap(new any) (old any)
 
 //local @recv
@@ -29482,7 +29482,7 @@ func Munmap(b []byte) (err error)
 func Nanosleep(time *Timespec, leftover *Timespec) (err error)
 
 //local buf
-//local names <==> @ret2
+//local names <==> newnames
 func ParseDirent(buf []byte, max int, names []string) (consumed int, count int, newnames []string)
 
 //local b ==> @ret0
@@ -29896,7 +29896,7 @@ type RawConn interface {
 }
 
 type Sockaddr interface {
-	//local @recv <==> @ret0
+	//local @recv <==> ptr
 	sockaddr() (ptr unsafe.Pointer, len _Socklen, err error)
 }
 
@@ -30615,7 +30615,7 @@ func Value(t reflect.Type, rand *rand.Rand) (value reflect.Value, ok bool)
 //local config
 func arbitraryValues(args []reflect.Value, f reflect.Type, config *Config, rand *rand.Rand) (err error)
 
-//local f <==> @ret0
+//local f <==> v
 func functionAndType(f any) (v reflect.Value, t reflect.Type, ok bool)
 
 //local rand
@@ -30841,7 +30841,7 @@ func errRecover(errp *error)
 //assume fmt.Sprint(_)
 func evalArgs(args []any) string
 
-//local tmpl <==> @ret0
+//local tmpl <==> v
 func findFunction(name string, tmpl *Template) (v reflect.Value, isBuiltin, ok bool)
 
 //local : arg1 arg2
@@ -30856,7 +30856,7 @@ func index(item reflect.Value, indexes ...reflect.Value) (reflect.Value, error)
 //local index
 func indexArg(index reflect.Value, cap int) (int, error)
 
-//local v <==> @ret0
+//local v <==> rv
 func indirect(v reflect.Value) (rv reflect.Value, isNil bool)
 
 //local v <==> @ret
@@ -31590,7 +31590,7 @@ func get4(b []byte) int
 //local s
 func isDigit[bytes []byte | string](s bytes, i int) bool
 
-//local s <==> @ret1
+//local s <==> rem
 func leadingInt[bytes []byte | string](s bytes) (x uint64, rem bytes, err error)
 
 //local sources

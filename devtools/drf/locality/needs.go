@@ -32,8 +32,8 @@ import (
 //
 // The first two say that the argument is local, or the receiver. An argument that doesn't
 // matter is _. The third says that n is local except that the result may refer to it. With
-// ==> the result is also new. If a method has several results, they are x.M().@ret0 and so
-// on.
+// ==> the result is also new. If a method has several results, they are x.M().err, or
+// x.M().@ret1 if they have no names.
 //
 // A call of a function whose type has a name and marks, such as http.HandlerFunc, counts
 // too.
@@ -150,7 +150,7 @@ func (c *Checker) targetNeeds(t *target, needed func(func(*marks.Func)) bool) []
 			}
 			call := t.text + "(" + strings.Join(as, ", ") + ")"
 			if len(t.marks.Results) > 1 {
-				call += fmt.Sprintf(".@ret%d", j)
+				call += "." + marks.ResultName(t.sig, j)
 			}
 			lines = append(lines, fmt.Sprintf("assume local %s %s %s", who, arrow, call))
 		}

@@ -363,10 +363,7 @@ func (s *section) directives(fn *types.Func, have *marks.Func) []string {
 		said := have.Params[i].Local
 		for j, r := range m.Results {
 			if slices.Contains(r.From, i) && !slices.Contains(have.Results[j].From, i) && !have.Results[j].Local {
-				ret := "@ret"
-				if len(m.Results) > 1 {
-					ret = fmt.Sprintf("@ret%d", j)
-				}
+				ret := marks.ResultName(fn.Signature(), j)
 				arrow := "==>"
 				if slices.Contains(r.Old, i) {
 					arrow = "<==>"
