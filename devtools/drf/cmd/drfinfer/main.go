@@ -14,6 +14,9 @@
 // locality. It works out the other marks for locality from the code, by looking at the
 // whole standard library at once. It lists every function that has a mark, exported or not.
 //
+// The marks of an interface method come from the methods that implement it. If there are
+// none in the standard library, drfinfer keeps the marks that people wrote and adds none.
+//
 // Run it again after a change to the first part or to the version of Go, and then run
 // the checker on the standard library.
 package main
@@ -164,6 +167,8 @@ func (l *library) infer() {
 	l.c.TrustAsserts = true
 	l.addBodyless()
 	l.addInterfaces()
+	l.addEvidence()
+	l.dropUnbacked()
 	implements := map[*types.Func]bool{}
 	for _, fs := range l.impls {
 		for _, f := range fs {
@@ -320,6 +325,155 @@ func (l *library) addInterfaces() {
 					}
 				}
 			}
+		}
+	}
+}
+
+// addEvidence looks for implementations of the interface methods that have none so far.
+// It considers every type, even one that no conversion in l.fns makes an implementation,
+// because a type assertion can find it. But if the interface is
+// exported, it skips a type unless one of their packages imports the other. Otherwise the
+// names are likely the same by accident: http2.ClientConn has the method of driver.Pinger.
+//
+// Methods that already have an implementation don't need this. Many unexported types happen
+// to have a Flush or a Close, and are never used as the interface.
+func (l *library) addEvidence() {
+	backed := l.backed()
+	missing := map[*types.Func][]*types.Func{}
+	for m, fs := range l.impls {
+		if !backed[m] && !l.bodyless[m] {
+			missing[m] = fs
+		}
+	}
+	var ifaces []types.Type
+	for _, p := range l.pkgs {
+		for _, name := range p.Types.Scope().Names() {
+			tn, ok := p.Types.Scope().Lookup(name).(*types.TypeName)
+			if !ok || tn.IsAlias() {
+				continue
+			}
+			if it, ok := tn.Type().Underlying().(*types.Interface); ok {
+				if slices.ContainsFunc(slices.Collect(it.ExplicitMethods()), func(m *types.Func) bool { _, ok := missing[m]; return ok }) {
+					ifaces = append(ifaces, tn.Type())
+				}
+			}
+		}
+	}
+	imports := l.imports()
+	for _, p := range l.pkgs {
+		for _, name := range p.Types.Scope().Names() {
+			tn, ok := p.Types.Scope().Lookup(name).(*types.TypeName)
+			if !ok || tn.IsAlias() || types.IsInterface(tn.Type()) {
+				continue
+			}
+			ptr := types.NewPointer(tn.Type())
+			mset := types.NewMethodSet(ptr)
+			if mset.Len() == 0 {
+				continue
+			}
+			for _, iface := range ifaces {
+				if obj := iface.(*types.Named).Obj(); obj.Exported() && !imports[p.Types][obj.Pkg()] && !imports[obj.Pkg()][p.Types] {
+					continue
+				}
+				// Comparing a name first is much faster than Implements alone.
+				if m := iface.Underlying().(*types.Interface).Method(0); mset.Lookup(m.Pkg(), m.Name()) == nil {
+					continue
+				}
+				for _, t := range []types.Type{tn.Type(), ptr} {
+					for _, i := range instances(iface, t) {
+						if types.Implements(t, i.Underlying().(*types.Interface)) {
+							locality.AddImpl(missing, t, i)
+						}
+					}
+				}
+			}
+		}
+	}
+	for m, fs := range missing {
+		l.impls[m] = fs
+	}
+}
+
+// imports returns, for each package, the package itself and all that it imports, directly
+// or not.
+func (l *library) imports() map[*types.Package]map[*types.Package]bool {
+	all := map[*types.Package]map[*types.Package]bool{}
+	var visit func(p *types.Package) map[*types.Package]bool
+	visit = func(p *types.Package) map[*types.Package]bool {
+		if all[p] == nil {
+			all[p] = map[*types.Package]bool{p: true}
+			for _, i := range p.Imports() {
+				maps.Copy(all[p], visit(i))
+			}
+		}
+		return all[p]
+	}
+	for _, p := range l.pkgs {
+		visit(p.Types)
+	}
+	return all
+}
+
+// instances returns the instances of the interface type i that t is likely to implement:
+// those with the type parameters of t, or with t itself, as in P interface{ Add(P, P) P }.
+// If i isn't generic, that is i.
+func instances(i, t types.Type) []types.Type {
+	if !generic(i) {
+		return []types.Type{i}
+	}
+	n := i.(*types.Named).TypeParams().Len()
+	var lists [][]types.Type
+	if n == 1 {
+		lists = append(lists, []types.Type{t})
+	}
+	elem := t
+	if p, ok := t.(*types.Pointer); ok {
+		elem = p.Elem()
+	}
+	if named, ok := elem.(*types.Named); ok && named.TypeParams().Len() == n {
+		var params []types.Type
+		for p := range named.TypeParams().TypeParams() {
+			params = append(params, p)
+		}
+		lists = append(lists, params)
+	}
+	var insts []types.Type
+	for _, args := range lists {
+		if inst, err := types.Instantiate(nil, i, args, false); err == nil {
+			insts = append(insts, inst)
+		}
+	}
+	return insts
+}
+
+// backed returns the interface methods that have an implementation with a declaration that
+// we can look at.
+func (l *library) backed() map[*types.Func]bool {
+	backed := map[*types.Func]bool{}
+	for changed := true; changed; {
+		changed = false
+		for m, fs := range l.impls {
+			if !backed[m] && slices.ContainsFunc(fs, func(f *types.Func) bool { return l.decls[f] != nil || backed[f] }) {
+				backed[m], changed = true, true
+			}
+		}
+	}
+	return backed
+}
+
+// dropUnbacked takes the interface methods that nothing in the standard library implements
+// out of l.impls. Nothing shows what such a method does with its parameters, so it has only
+// the marks that people wrote. An unexported method is different, because no other package
+// can implement it.
+func (l *library) dropUnbacked() {
+	backed := l.backed()
+	for m := range l.impls {
+		if backed[m] || l.bodyless[m] || !m.Exported() {
+			continue
+		}
+		delete(l.impls, m)
+		if s := l.seed(m); s != nil {
+			l.inf.Marks[m] = s
 		}
 	}
 }

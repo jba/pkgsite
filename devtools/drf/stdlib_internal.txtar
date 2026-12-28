@@ -1542,11 +1542,14 @@ type Point[P any] interface {
 	Bytes() []byte
 	//local @recv
 	BytesX() ([]byte, error)
-	//local : @recv @arg
+	//local @arg
+	//local @recv <==> @ret0
 	SetBytes([]byte) (P, error)
-	//local : @recv @arg0 @arg1
+	//local : @arg0 @arg1
+	//local @recv <==> @ret0
 	ScalarMult(P, []byte) (P, error)
-	//local : @recv @arg
+	//local @arg
+	//local @recv <==> @ret0
 	ScalarBaseMult([]byte) (P, error)
 }
 
@@ -1633,13 +1636,17 @@ type Point[P any] interface {
 	Bytes() []byte
 	//local @recv
 	BytesX() ([]byte, error)
-	//local : @recv @arg
+	//local @arg
+	//local @recv <==> @ret0
 	SetBytes([]byte) (P, error)
-	//local : @recv @arg0 @arg1
+	//local : @arg0 @arg1
+	//local @recv <==> @ret0
 	ScalarMult(P, []byte) (P, error)
-	//local : @recv @arg
+	//local @arg
+	//local @recv <==> @ret0
 	ScalarBaseMult([]byte) (P, error)
-	//local : @recv p1 p2
+	//local : p1 p2
+	//local @recv <==> @ret
 	Add(p1, p2 P) P
 }
 
@@ -7300,9 +7307,6 @@ package gen
 
 // Written by drfinfer from the code.
 
-//local ptr
-func Deref[W wrap[T], T Value](ptr Ptr[W]) T
-
 //local w ==> @ret
 func NewFile(w io.Writer) *File
 
@@ -7448,7 +7452,7 @@ func (valGP) isWord()
 func (void) kind() *kind
 
 type wrap[T Value] interface {
-	//local : @recv x
+	//local @recv
 	wrap(x *op) T
 }
 
@@ -9660,12 +9664,6 @@ func checkValidHTTP2RequestHeaders(h Header) error
 //local h
 func cloneHeader(h Header) Header
 
-//local h1 ==> @ret
-func configFromServer(h1 ServerConfig) Config
-
-//local h2 ==> @ret
-func configFromTransport(h2 *Transport) Config
-
 //local enc
 func encKV(enc *hpack.Encoder, k, v string)
 
@@ -10109,12 +10107,8 @@ type ServerConfig interface {
 	ErrorLog() *log.Logger
 	//local @recv
 	ReadTimeout() time.Duration
-	//local @recv <==> @ret
-	HTTP2Config() Config
 	//local @recv
 	DisableClientPriority() bool
-	//local @recv
-	IdleTimeout() time.Duration
 }
 
 //local : f fn
@@ -10148,23 +10142,14 @@ func (t *Transport) dialTLS(ctx context.Context, network, addr string, tlsCfg *t
 func (t *Transport) dialTLSWithContext(ctx context.Context, network, addr string, cfg *tls.Config) (*tls.Conn, error)
 
 //local t
-func (t *Transport) disableCompression() bool
-
-//local t
 func (t *Transport) disableKeepAlives() bool
 
 //local t
 func (t *Transport) expectContinueTimeout() time.Duration
 
 //local t
-func (t *Transport) idleConnTimeout() time.Duration
-
-//local t
 //local readonly args if log.Printf(_, args...)
 func (t *Transport) logf(format string, args ...any)
-
-//local t
-func (t *Transport) maxHeaderListSize() uint32
 
 //assume c.(connectionStater) ==> (local c ==> c.ConnectionState())
 func (t *Transport) newClientConn(c net.Conn, singleUse bool, internalStateHook func()) (*ClientConn, error)
@@ -10178,21 +10163,13 @@ func (t *Transport) vlogf(format string, args ...any)
 
 type TransportConfig interface {
 	//local @recv
-	MaxHeaderListSize() int64
-	//local @recv
 	MaxResponseHeaderBytes() int64
-	//local @recv
-	DisableCompression() bool
 	//local @recv
 	DisableKeepAlives() bool
 	//local @recv
 	ExpectContinueTimeout() time.Duration
 	//local @recv
 	ResponseHeaderTimeout() time.Duration
-	//local @recv
-	IdleConnTimeout() time.Duration
-	//local @recv <==> @ret
-	HTTP2Config() Config
 }
 
 //local f <==> @ret
@@ -12078,7 +12055,7 @@ package http3
 // Written by drfinfer from the code.
 
 //local s
-//assume h.(netHTTPHandler) ==> (@local h).Addr(), (@local h).BaseContext(), (global h.BaseContext()), (@local h).ListenErrHook(_), (@local h).ShutdownContext(), (global h.ShutdownContext()), (@local h).TLSConfig(), (global h.TLSConfig())
+//assume h.(netHTTPHandler) ==> (@local h).Addr(), (local h <==> h.BaseContext()), (@local h).ListenErrHook(_), (local h <==> h.ShutdownContext()), (local h <==> h.TLSConfig())
 func RegisterServer(s *http.Server, opts ServerOpts)
 
 //local req
@@ -12197,15 +12174,15 @@ func (c *genericConn) handleStreamError(st *stream, h streamHandler, err error)
 func (c *genericConn) handleUnidirectionalStream(st *stream, h streamHandler)
 
 type netHTTPHandler interface {
-	//local @recv
+	//local @recv <==> @ret
 	TLSConfig() *tls.Config
-	//local @recv
+	//local @recv <==> @ret
 	BaseContext() context.Context
 	//local @recv
 	Addr() string
 	//local @recv
 	ListenErrHook(err error)
-	//local @recv
+	//local @recv <==> @ret
 	ShutdownContext() context.Context
 }
 

@@ -81,7 +81,8 @@ func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.Name
 	return c.oc.ExecContext(ctx, q, args)
 }
 
-//drf:local readonly args
+//drf:readonly args
+//drf:local args ==> @ret0
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }
