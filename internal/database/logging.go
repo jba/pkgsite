@@ -19,12 +19,6 @@ import (
 
 // QueryLoggingDisabled stops logging of queries when true.
 // For use in tests only: not concurrency-safe.
-//
-// TODO: this isn't really immutable. RunDBTests and RunDBTestsInParallel, in
-// internal/postgres/test_helper.go, set it after package initialization, before
-// the tests use the database.
-//
-//ox:immutable
 var QueryLoggingDisabled bool
 
 var queryCounter atomic.Int64 // atomic: per-process counter for unique query IDs

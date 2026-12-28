@@ -604,8 +604,6 @@ func buildUpsertConflictAction(columns, conflictColumns []string) string {
 // Postgres. (Postgres has no size limit on arrays, but we want to keep the statements
 // to a reasonable size.)
 // It is a variable for testing.
-//
-//ox:immutable
 var maxBulkUpdateArrayLen = 10000
 
 // BulkUpdate executes multiple UPDATE statements in a transaction.

@@ -175,8 +175,8 @@ replace the first kind, because `local` isn't one of the modes that a type can h
   such a field, and pgx, which the servers use, returned fresh slices when tried.
   The method is marked `//ox:local value`, as the interface requires, and its body
   broke that mark.
-- **Tests write immutable globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
-  are immutable as far as the servers are concerned, but tests assign them.
+- **Tests write two globals that the servers never change.** Those are
+  `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`. They aren't marked immutable.
 
 No data race was found in this package.
 

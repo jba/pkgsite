@@ -113,7 +113,8 @@ from them into new structs:
 - The facts about outside functions are in `assumptions.txtar`. The one that matters
   most is that `json.Unmarshal` returns only new memory, so a value can be frozen
   after it is decoded.
-- `modifiedStaleDur` is immutable, although a test assigns it.
+- `modifiedStaleDur` never changes in the servers. It isn't marked immutable, because a test
+  assigns it.
 
 ## Not checked
 

@@ -402,8 +402,6 @@ func (c *Client) vulns(ctx context.Context) ([]VulnMeta, error) {
 
 // After this time, consider our value of modified to be stale.
 // var for testing.
-//
-//ox:immutable
 var modifiedStaleDur = 5 * time.Minute
 
 // get returns the contents of endpoint as a T, checking the cache first.
