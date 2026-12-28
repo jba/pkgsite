@@ -5,6 +5,7 @@
 package osv
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -58,8 +59,10 @@ func containsSemver(ar Range, v string) bool {
 	v = CanonicalizeSemver(v)
 	// Sort events by semver versions. Event for beginning
 	// of time, if present, always comes first.
-	sort.SliceStable(ar.Events, func(i, j int) bool {
-		e1 := ar.Events[i]
+	// Sort a copy, because the caller's slice may be shared with other goroutines.
+	events := slices.Clone(ar.Events)
+	sort.SliceStable(events, func(i, j int) bool {
+		e1 := events[i]
 		v1 := e1.Introduced
 		if v1 == "0" {
 			// -inf case.
@@ -68,7 +71,7 @@ func containsSemver(ar Range, v string) bool {
 		if e1.Fixed != "" {
 			v1 = e1.Fixed
 		}
-		e2 := ar.Events[j]
+		e2 := events[j]
 		v2 := e2.Introduced
 		if v2 == "0" {
 			// -inf case.
@@ -80,7 +83,7 @@ func containsSemver(ar Range, v string) bool {
 		return semver.Compare(CanonicalizeSemver(v1), CanonicalizeSemver(v2)) < 0
 	})
 	var affected bool
-	for _, e := range ar.Events {
+	for _, e := range events {
 		if !affected && e.Introduced != "" {
 			affected = e.Introduced == "0" || semver.Compare(v, CanonicalizeSemver(e.Introduced)) >= 0
 		} else if affected && e.Fixed != "" {
