@@ -11,6 +11,7 @@ import (
 	"golang.org/x/mod/semver"
 )
 
+//ox:local readonly ranges
 func AffectsSemver(ranges []Range, v string) bool {
 	if len(ranges) == 0 {
 		// No ranges implies all versions are affected
@@ -43,6 +44,8 @@ func AffectsSemver(ranges []Range, v string) bool {
 //   - beginning of time is encoded with .Introduced="0"
 //   - no-fix is not an event, as opposed to being an
 //     event where Introduced="" and Fixed=""
+//
+//ox:local readonly ar
 func containsSemver(ar Range, v string) bool {
 	if ar.Type != RangeTypeSemver {
 		return false
@@ -101,6 +104,7 @@ func CanonicalizeSemver(s string) string {
 	return s
 }
 
+//ox:local readonly ranges
 func LatestFixedVersion(ranges []Range) string {
 	var latestFixed string
 	for _, r := range ranges {

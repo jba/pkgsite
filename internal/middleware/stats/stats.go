@@ -92,12 +92,17 @@ func newStatsResponseWriter() *statsResponseWriter {
 func (s *statsResponseWriter) Header() http.Header { return s.header }
 
 // WriteHeader implements http.ResponseWriter.WriteHeader.
+//
+//ox:local s
 func (s *statsResponseWriter) WriteHeader(statusCode int) {
 	s.stats.StatusCode = statusCode
 }
 
 // Write implements http.ResponseWriter.Write by
 // tracking statistics about the data being written.
+//
+//ox:local s
+//ox:local readonly data
 func (s *statsResponseWriter) Write(data []byte) (int, error) {
 	if s.stats.Size == 0 {
 		s.stats.MillisToFirstByte = time.Since(s.start).Milliseconds()
@@ -111,6 +116,8 @@ func (s *statsResponseWriter) Write(data []byte) (int, error) {
 }
 
 // WriteStats writes the statistics to w.
+//
+//ox:local : s w
 func (s *statsResponseWriter) WriteStats(ctx context.Context, w http.ResponseWriter) {
 	s.stats.MillisToLastByte = time.Since(s.start).Milliseconds()
 	s.stats.Hash = s.hasher.Sum64()

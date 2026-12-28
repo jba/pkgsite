@@ -20,6 +20,8 @@ const (
 type DBMeta struct {
 	// Modified is the time the database was last modified, calculated
 	// as the most recent time any single OSV entry was modified.
+	//
+	//ox:global frozen readonly
 	Modified time.Time `json:"modified"`
 }
 
@@ -42,6 +44,8 @@ type ModuleVuln struct {
 	// GO-<YEAR>-<ENTRYID>.
 	ID string `json:"id"`
 	// Modified is the time the vuln was last modified.
+	//
+	//ox:global frozen readonly
 	Modified time.Time `json:"modified"`
 	// Fixed is the latest version that introduces a fix for the
 	// vulnerability, in SemVer 2.0.0 format, with no leading "v" prefix.
@@ -57,8 +61,12 @@ type VulnMeta struct {
 	// GO-<YEAR>-<ENTRYID>.
 	ID string `json:"id"`
 	// Modified is the time the vulnerability was last modified.
+	//
+	//ox:global frozen readonly
 	Modified time.Time `json:"modified"`
 	// Aliases is a list of IDs for the same vulnerability in other
 	// databases.
+	//
+	//ox:readonly
 	Aliases []string `json:"aliases,omitempty"`
 }

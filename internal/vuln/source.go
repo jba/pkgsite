@@ -26,12 +26,17 @@ type source interface {
 	// (e.g., "index/modules" instead of "index/modules.json.gz").
 	// It errors if the endpoint cannot be reached or does not exist
 	// in the expected form.
+	//
+	//ox:shared @recv
+	//ox:local shared readonly @ret0
 	get(ctx context.Context, endpoint string) ([]byte, error)
 }
 
 // NewSource returns a source interface from src, which must be a URL with one of
 // the schemes "file", http", or "https".
 // It returns an error if the given url is invalid or does not exist.
+//
+//ox:frozen @ret0
 func NewSource(src string) (source, error) {
 	uri, err := url.Parse(src)
 	if err != nil {
@@ -65,6 +70,7 @@ type httpSource struct {
 	c   *http.Client
 }
 
+//ox:shared hs
 func (hs *httpSource) get(ctx context.Context, endpoint string) (_ []byte, err error) {
 	defer derrors.Wrap(&err, "vuln.httpSource.get(%q)", endpoint)
 
@@ -98,12 +104,19 @@ type localSource struct {
 	dir string
 }
 
+//ox:local readonly db
 func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(db.dir, endpoint+".json"))
 }
 
 // Create a new in-memory source for testing.
 // Adapted from x/vulndb/internal/database.go.
+//
+// The directive says uncontended because the new VulnMetas refer to parts of entries. So
+// the caller can't pass shared entries, as it could if the directive said only local readonly.
+//
+//ox:local uncontended readonly entries
+//ox:immutable @ret0
 func newInMemorySource(entries []*osv.Entry) (*inMemorySource, error) {
 	data := make(map[string][]byte)
 	db := DBMeta{}
@@ -194,6 +207,8 @@ type inMemorySource struct {
 	data map[string][]byte
 }
 
+//ox:local readonly db
+//ox:local shared readonly @ret0
 func (db *inMemorySource) get(ctx context.Context, endpoint string) ([]byte, error) {
 	b, ok := db.data[endpoint]
 	if !ok {

@@ -21,13 +21,12 @@ type ServerError struct {
 	Err          error // wrapped error
 }
 
-//drf:shared s
+//ox:shared s
 func (s *ServerError) Error() string {
 	return fmt.Sprintf("%d (%s): %v (epage=%v)", s.Status, http.StatusText(s.Status), s.Err, s.Epage)
 }
 
-//drf:shared s
-//drf:shared err
+//ox:shared s
 func (s *ServerError) Unwrap() (err error) {
 	return s.Err
 }
@@ -62,7 +61,7 @@ func InvalidVersionError(fullPath, requestedVersion string) error {
 //
 // It is returned for many requests at the same time, so it must not be modified.
 //
-//drf:frozen
+//ox:immutable
 var ErrUnitNotFoundWithoutFetch = &ServerError{
 	Status: http.StatusNotFound,
 	Epage: &page.ErrorPage{

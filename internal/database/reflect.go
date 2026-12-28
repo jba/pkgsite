@@ -38,6 +38,9 @@ import (
 //	    // use p
 //	    return nil
 //	})
+//
+//ox:local readonly @ret.@arg
+//ox:assert mode(@ret.@arg) == mode(@ret.@ret)
 func StructScanner[T any]() func(p *T) []any {
 	return structScannerForType[T]()
 }
@@ -47,6 +50,8 @@ type fieldInfo struct {
 	kind reflect.Kind
 }
 
+//ox:local readonly @ret.@arg
+//ox:assert mode(@ret.@arg) == mode(@ret.@ret)
 func structScannerForType[T any]() func(p *T) []any {
 	var x T
 	t := reflect.TypeOf(x)
@@ -88,6 +93,9 @@ func structScannerForType[T any]() func(p *T) []any {
 // value that can be passed to a Scan function. If the corresponding column is
 // nil, the variable will be set to nil. Otherwise, it will be set to a newly
 // allocated pointer to the column value.
+//
+//ox:local readonly p
+//ox:assert mode(p) == mode(@ret)
 func NullPtr(p any) nullPtr {
 	v := reflect.ValueOf(p)
 	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Pointer {
@@ -101,8 +109,7 @@ type nullPtr struct {
 	ptr reflect.Value
 }
 
-//drf:local n
-//drf:local value
+//ox:local : n value
 func (n nullPtr) Scan(value any) error {
 	// n.ptr is like a variable v of type **T
 	ntype := n.ptr.Elem().Type() // T
@@ -120,8 +127,8 @@ func (n nullPtr) Scan(value any) error {
 	return nil
 }
 
-//drf:shared n
-//drf:shared @ret0
+//ox:local readonly n
+//ox:assert mode(n) == mode(@ret0)
 func (n nullPtr) Value() (driver.Value, error) {
 	if n.ptr.Elem().IsNil() {
 		return nil, nil
@@ -136,10 +143,8 @@ func (n nullPtr) Value() (driver.Value, error) {
 //	var players []Player
 //	err := db.CollectStructs(ctx, &players, "SELECT name, score FROM players")
 //
-//drf:contended ctx
-//drf:local shared db
-//drf:shared args
-//drf:shared @ret1
+//ox:local shared db
+//ox:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
 func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...any) ([]T, error) {
 	scanner := structScannerForType[T]()
 	var ts []T
@@ -157,10 +162,8 @@ func CollectStructs[T any](ctx context.Context, db *DB, query string, args ...an
 	return ts, nil
 }
 
-//drf:contended ctx
-//drf:local shared db
-//drf:shared args
-//drf:shared @ret1
+//ox:local shared db
+//ox:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
 func CollectStructPtrs[T any](ctx context.Context, db *DB, query string, args ...any) ([]*T, error) {
 	scanner := structScannerForType[T]()
 	var ts []*T

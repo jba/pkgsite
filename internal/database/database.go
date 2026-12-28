@@ -31,26 +31,27 @@ import (
 // A DB may represent a transaction. If so, its execution and query methods
 // operate within the transaction.
 //
-// The directives on the fields are a proposed extension; see
-// devtools/drf/database.md. They say that the pointer in the field may be used by
-// any goroutine and may be kept, whatever the mode of the DB that holds it.
+// The directives on the fields say that the pointer in the field may be used by
+// any goroutine, whatever the mode of the DB that holds it. The ones marked global
+// may also be kept, because rows and statements hold on to them. The Conn may not:
+// it is closed when the transaction ends.
 type DB struct {
-	//drf:global contended
+	//ox:global contended // global is needed for Underlying, Query and Prepare
 	db         *sql.DB
 	instanceID string
-	//drf:global contended
+	//ox:global contended
 	tx *sql.Tx
-	//drf:global contended
-	conn       *sql.Conn     // the Conn of the Tx, when tx != nil
-	opts       sql.TxOptions // valid when tx != nil
-	mu         sync.Mutex
-	maxRetries int // max times a single transaction was retried; protected by mu
+	//ox:contended
+	conn *sql.Conn     // the Conn of the Tx, when tx != nil
+	opts sql.TxOptions // valid when tx != nil
+	mu   sync.Mutex
+	//ox:guard mu
+	maxRetries int // max times a single transaction was retried
 }
 
 // Open creates a new DB  for the given connection string.
 //
-//drf:frozen @ret0
-//drf:shared err
+//ox:frozen @ret0
 func Open(driverName, dbinfo, instanceID string) (_ *DB, err error) {
 	defer derrors.Wrap(&err, "database.Open(%q, %q)",
 		driverName, redactPassword(dbinfo))
@@ -70,23 +71,23 @@ func Open(driverName, dbinfo, instanceID string) (_ *DB, err error) {
 
 // New creates a new DB from a sql.DB.
 //
-//drf:contended db
-//drf:frozen @ret
+//ox:contended db
+//ox:frozen @ret
 func New(db *sql.DB, instanceID string) *DB {
 	return &DB{db: db, instanceID: instanceID}
 }
 
 // Underlying returns the underlying *sql.DB.
 //
-//drf:local shared db
-//drf:contended @ret
+//ox:local shared db
+//ox:contended @ret
 func (db *DB) Underlying() *sql.DB {
 	return db.db
 }
 
 // SetPoolSettings sets the connection pool settings for the database.
 //
-//drf:local shared db
+//ox:local shared db
 func (db *DB) SetPoolSettings(maxOpen, maxIdle int, maxLifetime, maxIdleTime time.Duration) {
 	if maxOpen > 0 && maxIdle > maxOpen {
 		log.Warningf(context.Background(), "SetPoolSettings: maxIdle (%d) > maxOpen (%d); capping maxIdle to maxOpen", maxIdle, maxOpen)
@@ -98,23 +99,22 @@ func (db *DB) SetPoolSettings(maxOpen, maxIdle int, maxLifetime, maxIdleTime tim
 	db.db.SetConnMaxIdleTime(maxIdleTime)
 }
 
-//drf:local shared db
-//drf:shared @ret
+//ox:local shared db
 func (db *DB) Ping() error {
 	return db.db.Ping()
 }
 
-//drf:local shared db
+//ox:local readonly db
 func (db *DB) InTransaction() bool {
 	return db.tx != nil
 }
 
-//drf:local shared db
+//ox:local readonly db
 func (db *DB) IsRetryable() bool {
 	return db.tx != nil && isRetryable(db.opts.Isolation)
 }
 
-//drf:frozen
+//ox:immutable
 var passwordRegexp = regexp.MustCompile(`password=\S+`)
 
 func redactPassword(dbinfo string) string {
@@ -123,18 +123,15 @@ func redactPassword(dbinfo string) string {
 
 // Close closes the database connection.
 //
-//drf:local shared db
-//drf:shared @ret
+//ox:local shared db
 func (db *DB) Close() error {
 	return db.db.Close()
 }
 
 // Exec executes a SQL statement and returns the number of rows it affected.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared args
-//drf:shared err
+//ox:local shared db
+//ox:local readonly args if logQuery(_, _, args, _, _)
 func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	res, err := db.execResult(ctx, query, args...)
@@ -150,10 +147,8 @@ func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err
 
 // execResult executes a SQL statement and returns a sql.Result.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared args
-//drf:shared err
+//ox:local shared db
+//ox:local readonly args
 func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sql.Result, err error) {
 	if db.tx != nil {
 		return db.tx.ExecContext(ctx, query, args...)
@@ -163,10 +158,8 @@ func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sq
 
 // Query runs the DB query.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared args
-//drf:shared err
+//ox:local shared db
+//ox:local readonly args if logQuery(_, _, args, _, _)
 func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	if db.tx != nil {
@@ -177,9 +170,8 @@ func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows
 
 // QueryRow runs the query and returns a single row.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared args
+//ox:local shared db
+//ox:local readonly args if fmt.Sprintf(_, args), logQuery(_, _, args, _, _)
 func (db *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(nil)
 	start := time.Now()
@@ -196,9 +188,7 @@ func (db *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row 
 	return db.db.QueryRowContext(ctx, query, args...)
 }
 
-//drf:local shared db
-//drf:contended ctx
-//drf:shared err
+//ox:local shared db
 func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err error) {
 	defer logQuery(ctx, "preparing "+query, nil, db.instanceID, db.IsRetryable())(&err)
 	if db.tx != nil {
@@ -213,13 +203,9 @@ func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err er
 // The rows passed to f are valid only during the call to f. RunQuery does not
 // modify params.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:local f
-//drf:local f.@arg
-//drf:shared f.@ret
-//drf:shared params
-//drf:shared @ret
+//ox:local shared db
+//ox:local : f f.@arg
+//ox:local readonly params if (*DB).Query(_, _, _, params...)
 func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) error, params ...any) error {
 	rows, err := db.Query(ctx, query, params...)
 	if err != nil {
@@ -232,10 +218,7 @@ func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) erro
 // processRows calls f on each row of rows, then closes rows.
 // The rows passed to f are valid only during the call to f.
 //
-//drf:local f
-//drf:local f.@arg
-//drf:shared f.@ret
-//drf:shared @ret1
+//ox:local : f f.@arg
 func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 	defer rows.Close()
 	n := 0
@@ -255,13 +238,9 @@ func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 // The rows passed to f are valid only during the call to f.
 // RunQueryIncrementally does not modify params.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:local f
-//drf:local f.@arg
-//drf:shared f.@ret
-//drf:shared params
-//drf:shared err
+//ox:local shared db
+//ox:local : f f.@arg
+//ox:local readonly params if (*DB).Exec(_, _, _, params...)
 func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(*sql.Rows) error, params ...any) (err error) {
 	// Run in a transaction, because cursors require one.
 	return db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
@@ -300,12 +279,8 @@ func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize
 // If the isolation level requires it, Transact will retry the transaction upon
 // serialization failure, so txFunc may be called more than once.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:local txFunc
-//drf:local txFunc.@arg
-//drf:shared txFunc.@ret
-//drf:shared err
+//ox:local shared db
+//ox:local : txFunc txFunc.@arg
 func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "Transact(%s)", iso)
 	// For the levels which require retry, see
@@ -326,13 +301,9 @@ func isRetryable(iso sql.IsolationLevel) bool {
 // See https://www.postgresql.org/docs/current/errcodes-appendix.html.
 const serializationFailureCode = "40001"
 
-//drf:local shared db
-//drf:contended ctx
-//drf:shared opts
-//drf:local txFunc
-//drf:local txFunc.@arg
-//drf:shared txFunc.@ret
-//drf:shared err
+//ox:local shared db
+//ox:local readonly opts
+//ox:local : txFunc txFunc.@arg
 func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "transactWithRetry(%v)", opts)
 	// Retry on serialization failure, up to some max.
@@ -367,7 +338,6 @@ func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc
 	return fmt.Errorf("reached max number of tries due to serialization failure (%d)", maxRetries)
 }
 
-//drf:shared err
 func isSerializationFailure(err error) bool {
 	return hasErrorCode(err, serializationFailureCode)
 }
@@ -378,15 +348,11 @@ func isSerializationFailure(err error) bool {
 const deadlockDetectedCode = "40P01"
 
 // IsDeadlock reports whether err is a Postgres "deadlock detected" error.
-//
-//drf:shared err
 func IsDeadlock(err error) bool {
 	return hasErrorCode(err, deadlockDetectedCode)
 }
 
 // hasErrorCode reports whether err is a Postgres error with the given code.
-//
-//drf:shared err
 func hasErrorCode(err error, code string) bool {
 	// The underlying error type depends on the driver. Try both pq and pgx types.
 	var perr *pq.Error
@@ -400,13 +366,9 @@ func hasErrorCode(err error, code string) bool {
 	return false
 }
 
-//drf:local shared db
-//drf:contended ctx
-//drf:shared opts
-//drf:local txFunc
-//drf:local txFunc.@arg
-//drf:shared txFunc.@ret
-//drf:shared err
+//ox:local shared db
+//ox:local readonly opts
+//ox:local : txFunc txFunc.@arg
 func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	if db.InTransaction() {
 		return errors.New("a DB Transact function was called on a DB already in a transaction")
@@ -450,7 +412,7 @@ func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB
 
 // MaxRetries returns the maximum number of times thata  serializable transaction was retried.
 //
-//drf:local shared db
+//ox:local readonly db
 func (db *DB) MaxRetries() int {
 	db.mu.Lock()
 	defer db.mu.Unlock()
@@ -468,11 +430,8 @@ const OnConflictDoNothing = "ON CONFLICT DO NOTHING"
 //
 // The query is executed using a PREPARE statement with the provided values.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared columns
-//drf:shared values
-//drf:shared err
+//ox:local shared db
+//ox:local readonly : columns values
 func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, values []any, conflictAction string) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsert(ctx, %q, %v, [%d values], %q)",
 		table, columns, len(values), conflictAction)
@@ -486,15 +445,9 @@ func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, va
 // they were the selected columns of a query. See TestBulkInsert for an example.
 // The rows passed to scanFunc are valid only during the call to scanFunc.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared columns
-//drf:shared values
-//drf:shared returningColumns
-//drf:local scanFunc
-//drf:local scanFunc.@arg
-//drf:shared scanFunc.@ret
-//drf:shared err
+//ox:local shared db
+//ox:local readonly : columns values returningColumns
+//ox:local : scanFunc scanFunc.@arg
 func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(*sql.Rows) error) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsertReturning(ctx, %q, %v, [%d values], %q, %v, scanFunc)",
 		table, columns, len(values), conflictAction, returningColumns)
@@ -510,12 +463,8 @@ func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []s
 // UPDATE" clause is added to the statement, with assignments "c=excluded.c" for
 // every column c.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared columns
-//drf:shared values
-//drf:shared conflictColumns
-//drf:shared @ret
+//ox:local shared db
+//ox:local readonly : columns values conflictColumns
 func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, values []any, conflictColumns []string) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsert(ctx, table, columns, values, conflictAction)
@@ -523,30 +472,17 @@ func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, va
 
 // BulkUpsertReturning is like BulkInsertReturning, but performs an upsert like BulkUpsert.
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared columns
-//drf:shared values
-//drf:shared conflictColumns
-//drf:shared returningColumns
-//drf:local scanFunc
-//drf:local scanFunc.@arg
-//drf:shared scanFunc.@ret
-//drf:shared @ret
+//ox:local shared db
+//ox:local readonly : columns values conflictColumns returningColumns
+//ox:local : scanFunc scanFunc.@arg
 func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(*sql.Rows) error) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsertReturning(ctx, table, columns, values, conflictAction, returningColumns, scanFunc)
 }
 
-//drf:local shared db
-//drf:contended ctx
-//drf:shared columns
-//drf:shared returningColumns
-//drf:shared values
-//drf:local scanFunc
-//drf:local scanFunc.@arg
-//drf:shared scanFunc.@ret
-//drf:shared err
+//ox:local shared db
+//ox:local readonly : columns returningColumns values
+//ox:local : scanFunc scanFunc.@arg
 func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(*sql.Rows) error) (err error) {
 	if remainder := len(values) % len(columns); remainder != 0 {
 		return fmt.Errorf("modulus of len(values) and len(columns) must be 0: got %d", remainder)
@@ -562,7 +498,6 @@ func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningCo
 		return fmt.Errorf("too many columns to insert: %d", len(columns))
 	}
 
-	//drf:shared prepare.@ret1
 	prepare := func(n int) (*sql.Stmt, error) {
 		return db.Prepare(ctx, buildInsertQuery(table, columns, returningColumns, n, conflictAction))
 	}
@@ -619,8 +554,7 @@ func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningCo
 //
 // When calling buildInsertQuery, it must be true that nvalues % len(columns) == 0.
 //
-//drf:shared columns
-//drf:shared returningColumns
+//ox:local readonly : columns returningColumns
 func buildInsertQuery(table string, columns, returningColumns []string, nvalues int, conflictAction string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "INSERT INTO %s", table)
@@ -655,8 +589,7 @@ func buildInsertQuery(table string, columns, returningColumns []string, nvalues 
 	return b.String()
 }
 
-//drf:shared columns
-//drf:shared conflictColumns
+//ox:local readonly : columns conflictColumns
 func buildUpsertConflictAction(columns, conflictColumns []string) string {
 	var sets []string
 	for _, c := range columns {
@@ -672,7 +605,7 @@ func buildUpsertConflictAction(columns, conflictColumns []string) string {
 // to a reasonable size.)
 // It is a variable for testing.
 //
-//drf:frozen
+//ox:immutable
 var maxBulkUpdateArrayLen = 10000
 
 // BulkUpdate executes multiple UPDATE statements in a transaction.
@@ -688,12 +621,9 @@ var maxBulkUpdateArrayLen = 10000
 // Values contains one slice of values per column. (Note that this is unlike BulkInsert, which
 // takes a single slice of interleaved values.)
 //
-//drf:local shared db
-//drf:contended ctx
-//drf:shared columns
-//drf:shared types
-//drf:shared values
-//drf:shared err
+//ox:local shared db
+//ox:local readonly : columns types
+//ox:local uncontended readonly values // args refers to them
 func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []string, values [][]any) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkUpdate(ctx, tx, %q, %v, [%d values])",
 		table, columns, len(values))
@@ -717,6 +647,7 @@ func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []str
 		for _, vs := range values {
 			args = append(args, pq.Array(vs[left:right]))
 		}
+		//ox:assume (*DB).Exec(_, _, _, args...) // callers pass only ints
 		if _, err := db.Exec(ctx, query, args...); err != nil {
 			return fmt.Errorf("db.Exec(%q, values[%d:%d]): %w", query, left, right, err)
 		}
@@ -724,8 +655,7 @@ func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []str
 	return nil
 }
 
-//drf:shared columns
-//drf:shared types
+//ox:local readonly : columns types
 func buildBulkUpdateQuery(table string, columns, types []string) string {
 	var sets, unnests []string
 	// Build "c = data.c" for each non-key column.
@@ -752,10 +682,8 @@ func buildBulkUpdateQuery(table string, columns, types []string) string {
 // Collect1 runs the query, which must select for a single column that can be
 // scanned into a value of type T, and returns a slice of the resulting values.
 //
-//drf:contended ctx
-//drf:local shared db
-//drf:shared args
-//drf:shared err
+//ox:local shared db
+//ox:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
 func Collect1[T any](ctx context.Context, db *DB, query string, args ...any) (ts []T, err error) {
 	defer derrors.WrapStack(&err, "Collect1(%q)", query)
 	err = db.RunQuery(ctx, query, func(rows *sql.Rows) error {
@@ -778,9 +706,7 @@ type emptyStringScanner struct {
 	ptr *string
 }
 
-//drf:local e
-//drf:local value
-//drf:shared @ret
+//ox:local : e value
 func (e emptyStringScanner) Scan(value any) error {
 	var ns sql.NullString
 	if err := ns.Scan(value); err != nil {
