@@ -18,14 +18,14 @@ type Span interface {
 
 // startSpan holds the function set by SetTraceFunction. It is atomic because
 // StartSpan can be called while SetTraceFunction runs: a server may start
-// goroutines before it sets up tracing.
+// goroutines before it sets up tracing. The functions stored in it are frozen.
 var startSpan atomic.Pointer[func(context.Context, string) (context.Context, Span)]
 
 // SetTraceFunction sets StartSpan to call the given function to start
 // a trace span. It can be called at any time, but it doesn't affect spans that
 // have already started.
 //
-//drf:frozen f
+//ox:frozen f
 func SetTraceFunction(f func(context.Context, string) (context.Context, Span)) {
 	startSpan.Store(&f)
 }

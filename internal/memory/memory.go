@@ -121,7 +121,7 @@ func ReadProcessStats() (ProcessStats, error) {
 // (A cgroup is the sandbox in which a docker container runs.)
 // All values are in bytes.
 //
-//drf:unique @ret0
+//ox:unique @ret0
 func ReadCgroupStats() (map[string]uint64, error) {
 	m, err := getCgroupStats()
 	if err != nil {
@@ -142,7 +142,7 @@ func ReadCgroupStats() (map[string]uint64, error) {
 	return m, nil
 }
 
-//drf:unique @ret0
+//ox:unique @ret0
 func getCgroupStats() (map[string]uint64, error) {
 	const cgroupMemDir = "/sys/fs/cgroup/memory"
 

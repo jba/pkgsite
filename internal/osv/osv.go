@@ -193,12 +193,12 @@ type Entry struct {
 	ID string `json:"id"`
 	// Modified is the time the entry was last modified. Required.
 	//
-	//drf:global frozen
+	//ox:global frozen
 	Modified time.Time `json:"modified"`
 	// Published is the time the entry should be considered to have
 	// been published.
 	//
-	//drf:global frozen
+	//ox:global frozen
 	Published time.Time `json:"published"`
 	// Withdrawn is the time the entry should be considered to have
 	// been withdrawn. If the field is missing, then the entry has

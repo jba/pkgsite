@@ -22,7 +22,7 @@ import (
 // as any types they depend on.
 // packageName is the name following the file's package declaration.
 //
-//drf:local readonly values
+//ox:local readonly values
 func GenerateFile(filename, packageName string, values ...any) error {
 	if !strings.HasSuffix(filename, ".go") {
 		filename += ".go"
@@ -46,7 +46,7 @@ func GenerateFile(filename, packageName string, values ...any) error {
 // readFieldNames scan filename, if it exists, to get the previous field names for structs.
 // It returns a map from struct name to list of field names.
 //
-//drf:unique @ret0
+//ox:unique @ret0
 func readFieldNames(filename string) (map[string][]string, error) {
 	f, err := os.Open(filename)
 	if err != nil {
@@ -73,8 +73,8 @@ func readFieldNames(filename string) (map[string][]string, error) {
 	return m, nil
 }
 
-//drf:local w
-//drf:local readonly vs
+//ox:local w
+//ox:local readonly vs
 func generate(w io.Writer, packageName string, fieldNames map[string][]string, vs ...any) error {
 	g := &generator{
 		pkg:        packageName,
@@ -138,8 +138,8 @@ type generator struct {
 	structTemplate  *template.Template
 }
 
-//drf:local g
-//drf:unique @ret0
+//ox:local g
+//ox:unique @ret0
 func (g *generator) generate() ([]byte, error) {
 	importMap := map[string]bool{
 		"golang.org/x/pkgsite/internal/godoc/codec": true,
@@ -183,8 +183,8 @@ func (g *generator) generate() ([]byte, error) {
 	return append(initial, code...), nil
 }
 
-//drf:local g
-//drf:unique @ret0
+//ox:local g
+//ox:unique @ret0
 func (g *generator) gen(t reflect.Type) ([]byte, error) {
 	switch t.Kind() {
 	case reflect.Slice:
@@ -199,8 +199,8 @@ func (g *generator) gen(t reflect.Type) ([]byte, error) {
 	return nil, nil
 }
 
-//drf:local g
-//drf:unique @ret0
+//ox:local g
+//ox:unique @ret0
 func (g *generator) genSlice(t reflect.Type) ([]byte, error) {
 	et := t.Elem()
 	g.todo = append(g.todo, et)
@@ -212,8 +212,8 @@ func (g *generator) genSlice(t reflect.Type) ([]byte, error) {
 	})
 }
 
-//drf:local g
-//drf:unique @ret0
+//ox:local g
+//ox:unique @ret0
 func (g *generator) genMap(t reflect.Type) ([]byte, error) {
 	et := t.Elem()
 	kt := t.Key()
@@ -227,8 +227,8 @@ func (g *generator) genMap(t reflect.Type) ([]byte, error) {
 	})
 }
 
-//drf:local g
-//drf:unique @ret0
+//ox:local g
+//ox:unique @ret0
 func (g *generator) genStruct(t reflect.Type) ([]byte, error) {
 	fn := g.funcName(t)
 	var fields []field
@@ -275,7 +275,7 @@ const fieldTagKey = "codec"
 // One drawback of this scheme is that it is not possible to rename a field.
 // A rename will look like an addition and a removal.
 //
-//drf:local readonly oldNames
+//ox:local readonly oldNames
 func exportedFields(t reflect.Type, oldNames []string) []field {
 	// Record the positions of the field names previously used for this struct,
 	// so we can preserve them.
@@ -347,8 +347,8 @@ func zeroValue(t reflect.Type) string {
 	}
 }
 
-//drf:local shared : tmpl data
-//drf:unique @ret0
+//ox:local shared : tmpl data
+//ox:unique @ret0
 func execute(tmpl *template.Template, data any) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, data); err != nil {
@@ -359,7 +359,7 @@ func execute(tmpl *template.Template, data any) ([]byte, error) {
 
 // encodeStatement returns a Go statement that encodes a value denoted by arg, of type t.
 //
-//drf:local g
+//ox:local g
 func (g *generator) encodeStatement(t reflect.Type, arg string) string {
 	bn, native := builtinName(t)
 	if bn != "" {
@@ -376,7 +376,7 @@ func (g *generator) encodeStatement(t reflect.Type, arg string) string {
 	return fmt.Sprintf("encode_%s(e, %s)", g.funcName(t), arg)
 }
 
-//drf:local g
+//ox:local g
 func (g *generator) decodeStatement(t reflect.Type, arg string) string {
 	bn, native := builtinName(t)
 	if bn != "" {
@@ -427,7 +427,7 @@ func builtinName(t reflect.Type) (suffix string, native reflect.Type) {
 // E.g. "go/ast.File" => ast.File
 // It assumes all package paths are represented in the file by their last element.
 //
-//drf:local g
+//ox:local g
 func (g *generator) goName(t reflect.Type) string {
 	switch t.Kind() {
 	case reflect.Slice:
@@ -445,13 +445,13 @@ func (g *generator) goName(t reflect.Type) string {
 	}
 }
 
-//drf:frozen
+//ox:frozen
 var funcNameReplacer = strings.NewReplacer("[]", "slice_", "[", "_", "]", "_", ".", "_", "*", "")
 
 // funcName returns the name for t that is used as part of the encode/decode function name.
 // E.g. "ast.File" => "ast_File".
 //
-//drf:local g
+//ox:local g
 func (g *generator) funcName(t reflect.Type) string {
 	return funcNameReplacer.Replace(g.goName(t))
 }
