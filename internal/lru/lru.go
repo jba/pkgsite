@@ -19,7 +19,7 @@ type Cache[K comparable, V any] struct {
 	// mu also protects the entries that the map refers to, so no other code may
 	// have a pointer to one.
 	//
-	//ox:guard mu @value
+	//ox:guard mu @elem
 	entries map[K]*entry[V]
 	//ox:guard mu
 	tick uint // increases every time an entry is used

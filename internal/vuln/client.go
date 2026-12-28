@@ -30,7 +30,7 @@ type Client struct {
 	// after mu is unlocked, so the values are frozen.
 	//
 	//ox:guard mu
-	//ox:frozen @value
+	//ox:frozen @elem
 	cache map[string]any
 	//ox:guard mu
 	//ox:global frozen readonly

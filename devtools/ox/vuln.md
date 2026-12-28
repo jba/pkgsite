@@ -13,7 +13,7 @@ never be written: they are frozen, and so are the results of `ByPackage`, `ByID`
 its mutex protects.
 
 Two directives on `Client.cache` say this. `//ox:guard mu` covers the map, and
-`//ox:frozen @value` covers the values in it. `get` stores only a new value that
+`//ox:frozen @elem` covers the values in it. `get` stores only a new value that
 nothing else refers to, so it can become frozen, and what `get` takes out of the map
 is frozen already.
 
