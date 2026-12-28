@@ -80,6 +80,7 @@ package pq
 // The result refers to a. BulkUpdate only reads it, but StructScanner's callers write
 // to it.
 //
+//local a
 //assert mode(a) == mode(@ret)
 func Array(a any) interface {
 	driver.Valuer
@@ -122,15 +123,15 @@ var ErrObjectNotExist error
 // The results of Bucket, Object and Objects refer to the Client. They have their own
 // state, which can change, so only their locality comes from the receiver.
 //
-//shared c
+//local shared c
 //local c <==> local @ret
 func (c *Client) Bucket(name string) *BucketHandle
 
-//shared b
+//local shared b
 //local b <==> local @ret
 func (b *BucketHandle) Object(name string) *ObjectHandle
 
-//shared b
+//local shared b
 //local b <==> local @ret
 func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 

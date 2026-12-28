@@ -149,7 +149,7 @@ func sanitizeNodes(nodes []*html.Node) []*html.Node {
 // if the href attribute is present. If there's already a rel
 // attribute present its value is replaced with "nofollow".
 //
-//ox:writable uncontended attrs
+//ox:local writable uncontended attrs
 //ox:assert mode(attrs) == mode(@ret)
 func addRelNoFollow(attrs []html.Attribute) []html.Attribute {
 	hasHref := false

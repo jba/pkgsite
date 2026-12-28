@@ -73,7 +73,7 @@ func failf(format string, args ...any) {
 
 // Bytes returns the encoded byte slice.
 //
-//ox:writable uncontended e
+//ox:local writable uncontended e
 //ox:assert mode(e) == mode(@ret)
 func (e *Encoder) Bytes() []byte {
 	data := e.buf                 // remember the data
@@ -96,6 +96,7 @@ type Decoder struct {
 
 // NewDecoder returns a Decoder for the given bytes.
 //
+//ox:local data
 //ox:assert mode(data) == mode(@ret)
 func NewDecoder(data []byte) *Decoder {
 	return &Decoder{buf: data, i: 0}
@@ -145,7 +146,7 @@ func (e *Encoder) writeBytes(b []byte) {
 // readBytes reads and returns the given number of bytes.
 // It fails if there are not enough bytes in the input.
 //
-//ox:writable uncontended d
+//ox:local writable uncontended d
 //ox:assert mode(d) == mode(@ret)
 func (d *Decoder) readBytes(n int) []byte {
 	d.i += n
@@ -310,7 +311,7 @@ func (e *Encoder) EncodeBytes(b []byte) {
 // DecodeBytes decodes a byte slice.
 // It does no copying.
 //
-//ox:writable uncontended d
+//ox:local writable uncontended d
 //ox:assert mode(d) == mode(@ret)
 func (d *Decoder) DecodeBytes() []byte {
 	return d.readBytes(d.decodeLen())
@@ -434,7 +435,7 @@ func (e *Encoder) StartStruct(isNil bool, p any) bool {
 // value is non-nil, it is a reference to a previous value and should be used
 // instead of proceeding with decoding.
 //
-//ox:writable uncontended d
+//ox:local writable uncontended d
 //ox:assert mode(d) == mode(@ret1)
 func (d *Decoder) StartStruct() (bool, any) {
 	b := d.readByte()

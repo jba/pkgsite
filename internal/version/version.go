@@ -168,7 +168,7 @@ loop:
 // - letters are ordered alphabetically
 // - digits order before letters (so "1" < "a10")
 //
-//ox:writable uncontended dst
+//ox:local writable uncontended dst
 //ox:assert mode(dst) == mode(@ret)
 func appendNumericPrefix(dst []byte, n int) []byte {
 	n--
