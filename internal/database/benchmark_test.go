@@ -7,6 +7,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -58,12 +59,19 @@ func BenchmarkBulkInsert(b *testing.B) {
 		for i, v := range vals {
 			rows[i] = []any{v}
 		}
-		src := pgx.CopyFromRows(rows)
 		for i := 0; i < b.N; i++ {
+			// CopyFrom consumes its source, so each iteration needs a new one.
+			src := pgx.CopyFromRows(rows)
 			err = conn.Raw(func(driverConn any) error {
 				pgxConn := driverConn.(*stdlib.Conn).Conn()
-				_, err := pgxConn.CopyFrom(ctx, []string{"test_large_bulk"}, []string{"i"}, src)
-				return err
+				n, err := pgxConn.CopyFrom(ctx, []string{"test_large_bulk"}, []string{"i"}, src)
+				if err != nil {
+					return err
+				}
+				if n != size {
+					return fmt.Errorf("copied %d rows, want %d", n, size)
+				}
+				return nil
 			})
 			if err != nil {
 				b.Fatal(err)
