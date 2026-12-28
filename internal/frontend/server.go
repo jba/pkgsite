@@ -768,6 +768,11 @@ func (s *Server) licensePolicyHandler() http.HandlerFunc {
 			LicenseFileNames: licenses.FileNames,
 			LicenseTypes:     lics,
 		}
+		// The page refers to licenses.FileNames, which is immutable. A template can call any
+		// method of its page, so the checker can't tell that nothing changes it. The template
+		// for this page only joins the names.
+		//
+		//ox:assume readonly page // servePage only executes the template
 		s.servePage(r.Context(), w, "license-policy", page)
 	})
 }
