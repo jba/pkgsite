@@ -4878,7 +4878,6 @@ package sql
 // and QueryRowContext, here and in the driver package, because the Rows keeps them.
 // It can't cause a race, since nothing reads them again.
 
-//local ctx
 //contended db
 //local readonly args
 func (db *DB) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
@@ -4891,11 +4890,9 @@ func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Row
 //local readonly args
 func (db *DB) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//local ctx
 //contended db
 func (db *DB) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
-//local ctx
 //local tx ==> @ret0
 //contended tx
 //local readonly args
@@ -4909,14 +4906,12 @@ func (tx *Tx) QueryContext(ctx context.Context, query string, args ...any) (*Row
 //local readonly args
 func (tx *Tx) QueryRowContext(ctx context.Context, query string, args ...any) *Row
 
-//local ctx
 //contended tx
 func (tx *Tx) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //contended db
 func (db *DB) Ping() error
 
-//local ctx
 //contended db
 func (db *DB) PingContext(ctx context.Context) error
 
@@ -4925,7 +4920,6 @@ func (db *DB) PingContext(ctx context.Context) error
 //contended db
 func (db *DB) Close() error
 
-//local ctx
 //contended db
 func (db *DB) Conn(ctx context.Context) (*Conn, error)
 
@@ -4974,7 +4968,6 @@ func (c *Conn) BeginTx(ctx context.Context, opts *TxOptions) (*Tx, error)
 //local f.driverConn
 func (c *Conn) Raw(f func(driverConn any) error) (err error)
 
-//local ctx
 //contended s
 //local readonly args
 func (s *Stmt) ExecContext(ctx context.Context, args ...any) (Result, error)
@@ -5017,24 +5010,24 @@ func Register(name string, driver driver.Driver)
 //local args ==> @ret0
 func driverArgsConnLocked(ci driver.Conn, ds *driverStmt, args []any) ([]driver.NamedValue, error)
 
-//local : ctx ci
+//local ci
 //local ds ==> @ret0
 //assume local args
 func resultFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (Result, error)
 
-//local : ctx ci ds
+//local : ci ds
 //assume local args
 func rowsiFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, args ...any) (driver.Rows, error)
 
-//local : db ctx release
+//local : db release
 //local dc ==> res
-//assume dc.ci.(driver.ExecerContext) ==> (@local dc.ci).ExecContext(@local, _, @local @readonly)
+//assume dc.ci.(driver.ExecerContext) ==> (@local dc.ci).ExecContext(_, _, @local @readonly)
 //assume dc.ci.(driver.Execer) ==> (@local dc.ci).Exec(_, @local)
 //assume local args
 func (db *DB) execDC(ctx context.Context, dc *driverConn, release func(error), query string, args []any) (res Result, err error)
 
 //local db
-//assume dc.ci.(driver.QueryerContext) ==> (@local dc.ci).QueryContext(@local, _, @local @readonly)
+//assume dc.ci.(driver.QueryerContext) ==> (@local dc.ci).QueryContext(_, _, @local @readonly)
 //assume dc.ci.(driver.Queryer) ==> (@local dc.ci).Query(_, @local)
 //assume local args
 func (db *DB) queryDC(ctx, txctx context.Context, dc *driverConn, releaseConn func(error), query string, args []any) (*Rows, error)
@@ -5076,26 +5069,26 @@ func callValuerValue(vr driver.Valuer) (v driver.Value, err error)
 //assume dest.(Scanner) ==> (@local dest).Scan(@local)
 func convertAssignRows(dest, src any, rows *Rows) error
 
-//local : ctx opts ci
-//assume ci.(driver.ConnBeginTx) ==> (@local ci).BeginTx(@local, _)
+//local : opts ci
+//assume ci.(driver.ConnBeginTx) ==> (@local ci).BeginTx(_, _)
 func ctxDriverBegin(ctx context.Context, opts *TxOptions, ci driver.Conn) (driver.Tx, error)
 
-//local : ctx execerCtx execer nvdargs
+//local : execerCtx execer nvdargs
 func ctxDriverExec(ctx context.Context, execerCtx driver.ExecerContext, execer driver.Execer, query string, nvdargs []driver.NamedValue) (driver.Result, error)
 
-//local : ctx ci
-//assume ci.(driver.ConnPrepareContext) ==> (@local ci).PrepareContext(@local, _)
+//local ci
+//assume ci.(driver.ConnPrepareContext) ==> (@local ci).PrepareContext(_, _)
 func ctxDriverPrepare(ctx context.Context, ci driver.Conn, query string) (driver.Stmt, error)
 
-//local : ctx queryerCtx queryer nvdargs
+//local : queryerCtx queryer nvdargs
 func ctxDriverQuery(ctx context.Context, queryerCtx driver.QueryerContext, queryer driver.Queryer, query string, nvdargs []driver.NamedValue) (driver.Rows, error)
 
-//local : ctx si nvdargs
-//assume si.(driver.StmtExecContext) ==> (@local si).ExecContext(@local, @local)
+//local : si nvdargs
+//assume si.(driver.StmtExecContext) ==> (@local si).ExecContext(_, @local)
 func ctxDriverStmtExec(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Result, error)
 
-//local : ctx si nvdargs
-//assume si.(driver.StmtQueryContext) ==> (@local si).QueryContext(@local, @local)
+//local : si nvdargs
+//assume si.(driver.StmtQueryContext) ==> (@local si).QueryContext(_, @local)
 func ctxDriverStmtQuery(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Rows, error)
 
 //local nv
@@ -5140,15 +5133,12 @@ func (ci *ColumnType) Nullable() (nullable, ok bool)
 //local ci
 func (ci *ColumnType) ScanType() reflect.Type
 
-//local : ctx args
+//local args
 //local c ==> @ret0
 func (c *Conn) ExecContext(ctx context.Context, query string, args ...any) (Result, error)
 
-//local : c ctx
+//local c
 func (c *Conn) PingContext(ctx context.Context) error
-
-//local ctx
-func (c *Conn) PrepareContext(ctx context.Context, query string) (*Stmt, error)
 
 //local args
 func (c *Conn) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)
@@ -5191,13 +5181,7 @@ func (db *DB) begin(ctx context.Context, opts *TxOptions, strategy connReuseStra
 //local opts
 func (db *DB) beginDC(ctx context.Context, dc *driverConn, release func(error), opts *TxOptions) (tx *Tx, err error)
 
-//local ctx
-func (db *DB) conn(ctx context.Context, strategy connReuseStrategy) (*driverConn, error)
-
-//local ctx
-func (db *DB) connectionOpener(ctx context.Context)
-
-//local : ctx args
+//local args
 func (db *DB) exec(ctx context.Context, query string, args []any, strategy connReuseStrategy) (Result, error)
 
 //local db
@@ -5209,17 +5193,11 @@ func (db *DB) maybeOpenNewConnections()
 //local : db c
 func (db *DB) noteUnusedDriverStatement(c *driverConn, ds *driverStmt)
 
-//local ctx
-func (db *DB) openNewConnection(ctx context.Context)
-
-//local : db ctx dc release
-//assume dc.ci.(driver.Pinger) ==> (@local dc.ci).Ping(@local)
+//local : db dc release
+//assume dc.ci.(driver.Pinger) ==> (@local dc.ci).Ping(_)
 func (db *DB) pingDC(ctx context.Context, dc *driverConn, release func(error)) error
 
-//local ctx
-func (db *DB) prepare(ctx context.Context, query string, strategy connReuseStrategy) (*Stmt, error)
-
-//local : ctx release
+//local release
 func (db *DB) prepareDC(ctx context.Context, dc *driverConn, release func(error), cg stmtConnGrabber, query string) (*Stmt, error)
 
 //local args
@@ -5304,10 +5282,7 @@ func (s *Stmt) QueryRow(args ...any) *Row
 //local args
 func (s *Stmt) QueryRowContext(ctx context.Context, args ...any) *Row
 
-//local ctx
-func (s *Stmt) connStmt(ctx context.Context, strategy connReuseStrategy) (dc *driverConn, releaseConn func(error), ds *driverStmt, err error)
-
-//local : s ctx
+//local s
 func (s *Stmt) prepareOnConnLocked(ctx context.Context, dc *driverConn) (*driverStmt, error)
 
 //local args
@@ -5319,9 +5294,6 @@ func (tx *Tx) Query(query string, args ...any) (*Rows, error)
 
 //local args
 func (tx *Tx) QueryRow(query string, args ...any) *Row
-
-//local ctx
-func (tx *Tx) StmtContext(ctx context.Context, stmt *Stmt) *Stmt
 
 //local tx
 func (tx *Tx) awaitDone()
@@ -5406,14 +5378,14 @@ func (dc *driverConn) expired(timeout time.Duration) bool
 //local dc
 func (dc *driverConn) finalClose() error
 
-//local : ctx cg
+//local cg
 func (dc *driverConn) prepareLocked(ctx context.Context, cg stmtConnGrabber, query string) (*driverStmt, error)
 
 //local : dc ds
 func (dc *driverConn) removeOpenStmt(ds *driverStmt)
 
-//local : dc ctx
-//assume dc.ci.(driver.SessionResetter) ==> (@local dc.ci).ResetSession(@local)
+//local dc
+//assume dc.ci.(driver.SessionResetter) ==> (@local dc.ci).ResetSession(_)
 func (dc *driverConn) resetSession(ctx context.Context) error
 
 //local dc
@@ -5465,16 +5437,66 @@ type Valuer interface {
 	Value() (Value, error)
 }
 
+// Drivers can keep a context after a method returns: lib/pq watches it in a goroutine, and
+// ocsql stores it in the Result. No driver is in the standard library, so drfinfer would
+// find nothing against local.
+
 type ExecerContext interface {
-	//local : @recv ctx
+	//local @recv
+	//global ctx
 	//local readonly args
 	ExecContext(ctx context.Context, query string, args []NamedValue) (Result, error)
 }
 
 type QueryerContext interface {
-	//local : @recv ctx
+	//local @recv
+	//global ctx
 	//local readonly args
 	QueryContext(ctx context.Context, query string, args []NamedValue) (Rows, error)
+}
+
+type StmtExecContext interface {
+	//local : @recv args
+	//global ctx
+	ExecContext(ctx context.Context, args []NamedValue) (Result, error)
+}
+
+type StmtQueryContext interface {
+	//local : @recv args
+	//global ctx
+	QueryContext(ctx context.Context, args []NamedValue) (Rows, error)
+}
+
+type ConnBeginTx interface {
+	//local @recv
+	//global ctx
+	BeginTx(ctx context.Context, opts TxOptions) (Tx, error)
+}
+
+type ConnPrepareContext interface {
+	//local @recv
+	//global ctx
+	PrepareContext(ctx context.Context, query string) (Stmt, error)
+}
+
+type Connector interface {
+	//local @recv
+	//global @arg
+	Connect(context.Context) (Conn, error)
+	//local @recv <==> @ret
+	Driver() Driver
+}
+
+type Pinger interface {
+	//local @recv
+	//global ctx
+	Ping(ctx context.Context) error
+}
+
+type SessionResetter interface {
+	//local @recv
+	//global ctx
+	ResetSession(ctx context.Context) error
 }
 
 // Written by drfinfer from the code.
@@ -5502,23 +5524,6 @@ type Conn interface {
 	Begin() (Tx, error)
 }
 
-type ConnBeginTx interface {
-	//local : @recv ctx
-	BeginTx(ctx context.Context, opts TxOptions) (Tx, error)
-}
-
-type ConnPrepareContext interface {
-	//local : @recv ctx
-	PrepareContext(ctx context.Context, query string) (Stmt, error)
-}
-
-type Connector interface {
-	//local : @recv @arg
-	Connect(context.Context) (Conn, error)
-	//local @recv <==> @ret
-	Driver() Driver
-}
-
 type DriverContext interface {
 	//local @recv
 	OpenConnector(name string) (Connector, error)
@@ -5539,11 +5544,6 @@ func (n NotNull) ConvertValue(v any) (Value, error)
 
 //local : n v
 func (n Null) ConvertValue(v any) (Value, error)
-
-type Pinger interface {
-	//local : @recv ctx
-	Ping(ctx context.Context) error
-}
 
 type Queryer interface {
 	//local : @recv args
@@ -5605,11 +5605,6 @@ type RowsNextResultSet interface {
 	NextResultSet() error
 }
 
-type SessionResetter interface {
-	//local : @recv ctx
-	ResetSession(ctx context.Context) error
-}
-
 type Stmt interface {
 	//local @recv
 	Close() error
@@ -5619,16 +5614,6 @@ type Stmt interface {
 	Exec(args []Value) (Result, error)
 	//local : @recv args
 	Query(args []Value) (Rows, error)
-}
-
-type StmtExecContext interface {
-	//local : @recv ctx args
-	ExecContext(ctx context.Context, args []NamedValue) (Result, error)
-}
-
-type StmtQueryContext interface {
-	//local : @recv ctx args
-	QueryContext(ctx context.Context, args []NamedValue) (Rows, error)
 }
 
 type Tx interface {

@@ -237,8 +237,8 @@ func (c *Checker) promise(ta *ssa.TypeAssert, recv string, methodMarks func(*typ
 	return strings.Join(items, ", ")
 }
 
-// otherModes returns the modes that the directives of a method give, except for local on a
-// parameter.
+// otherModes returns the modes that the directives of a method give, except for the locality
+// of a parameter. A parameter without local is global.
 func otherModes(f *types.Func, ds []marks.Directive) *modesOf {
 	r := &modesOf{map[int][]string{}, map[int][]string{}}
 	add := func(m map[int][]string, i int, mode string) {
@@ -258,7 +258,7 @@ func otherModes(f *types.Func, ds []marks.Directive) *modesOf {
 			for _, mode := range d.Modes {
 				if result >= 0 {
 					add(r.results, result, mode)
-				} else if mode != "local" {
+				} else if mode != "local" && mode != "global" {
 					add(r.params, param, mode)
 				}
 			}
