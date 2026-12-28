@@ -54,7 +54,7 @@ const (
 //
 // An empty pattern matches no input.
 //
-//drf:unique @ret
+//ox:unique @ret
 func NewSymbolMatcher(pattern string) *SymbolMatcher {
 	m := &SymbolMatcher{}
 	for _, p := range pattern {
@@ -80,8 +80,8 @@ func NewSymbolMatcher(pattern string) *SymbolMatcher {
 // The second return value will be the score of the match, which is always
 // between 0 and 1, inclusive. A score of 0 indicates no match.
 //
-//drf:local m
-//drf:readonly chunks
+//ox:local m
+//ox:local readonly chunks
 func (m *SymbolMatcher) Match(chunks []string) (int, float64) {
 	// Explicit behavior for an empty pattern.
 	//

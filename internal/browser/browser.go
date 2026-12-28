@@ -15,7 +15,7 @@ import (
 
 // Commands returns a list of possible commands to use to open a url.
 //
-//drf:unique @ret
+//ox:unique @ret
 func Commands() [][]string {
 	var cmds [][]string
 	if exe := os.Getenv("BROWSER"); exe != "" {
@@ -56,7 +56,7 @@ func Open(url string) bool {
 // If the command runs longer than the timeout, it's deemed successful.
 // If the command runs within the timeout, it's deemed successful if it exited cleanly.
 //
-//drf:unique cmd
+//ox:unique cmd
 func appearsSuccessful(cmd *exec.Cmd, timeout time.Duration) bool {
 	errc := make(chan error, 1)
 	go func() {

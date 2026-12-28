@@ -16,7 +16,7 @@ import (
 	"golang.org/x/text/language"
 )
 
-//drf:frozen
+//ox:frozen
 var templateFuncs = template.FuncMap{
 	"add":      func(i, j int) int { return i + j },
 	"subtract": func(i, j int) int { return i - j },
@@ -59,7 +59,7 @@ const (
 // for evaluation score boxes. The first score boxes
 // will have a different class from the rest.
 //
-//drf:unique @ret
+//ox:unique @ret
 func scoreBoxClasses(score, maxScore int) []string {
 	if maxScore <= 0 {
 		return nil
@@ -98,7 +98,7 @@ func stripScheme(url string) string {
 // Templates in directories prefixed with an underscore are considered helper
 // templates and parsed together with the files in each base directory.
 //
-//drf:frozen @ret0
+//ox:frozen @ret0
 func ParsePageTemplates(fsys template.TrustedFS) (map[string]*template.Template, error) {
 	templates := make(map[string]*template.Template)
 	htmlSets := [][]string{

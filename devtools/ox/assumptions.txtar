@@ -1,0 +1,201 @@
+This file lists what the ox directives in this repo assume about functions
+outside it, except those in the standard library. The tool that checks the directives,
+ox, is in github.com/jba/oxgo. It has the marks of the standard library, in
+sidemarks/stdlib.txtar. To check this repo, run ox at its root:
+
+	ox -marks devtools/ox/assumptions.txtar ./...
+
+sidemarks/README.md in oxgo describes the format of this file and what the directives
+mean. The rules are in modes-in-go.md there. In this file, directives are written
+without the ox: prefix: //local p here is //ox:local p in Go code.
+
+A directive on a pkgsite function can be checked by looking at the function's
+body and at the directives on the functions it calls. We can't add directives to
+other modules, so the ones we rely on are here. Nothing has checked them: each was
+confirmed by reading the source of the version named below, and must be reviewed again
+when that dependency is upgraded.
+
+If a function is not listed, nothing is assumed about it except what the marks on
+types say.
+
+Several of these functions call methods of the values they are given, such as
+Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
+those methods don't modify their receivers or arguments. That is true of the
+error types in this repo.
+
+Versions reviewed:
+	cloud.google.com/go/errorreporting           v0.9.0
+	cloud.google.com/go/logging                  v1.19.0
+	contrib.go.opencensus.io/integrations/ocsql  v0.1.4
+	cloud.google.com/go/storage                  v1.62.3
+	github.com/golang-migrate/migrate/v4         v4.15.1
+	github.com/google/safehtml                   v0.0.3-0.20211026203422-d6f0e11a5516
+	github.com/jackc/pgx/v5                      v5.9.1 (the driver behind database/sql)
+	github.com/lib/pq                            v1.12.0
+	golang.org/x/net                             v0.65.0
+	golang.org/x/text                            v0.45.0
+	google.golang.org/api                        (iterator.Done only)
+
+-- contrib.go.opencensus.io/integrations/ocsql --
+package ocsql
+
+//shared options
+func WrapConn(c driver.Conn, options ...TraceOption) driver.Conn
+
+-- github.com/golang-migrate/migrate/v4 --
+package migrate
+
+//immutable
+var ErrNoChange error
+
+-- github.com/jackc/pgx/v5 --
+package pgx
+
+//local c
+//local readonly arguments
+func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+
+// CopyFrom reads rowSrc in another goroutine, so the caller gives it up. That
+// goroutine also uses c. The rules don't allow that for a local parameter, but
+// it is safe: CopyFrom waits for the goroutine before it returns, and the two
+// goroutines use different parts of c.
+//
+//local c
+//local readonly : tableName columnNames
+//unique rowSrc
+func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
+
+-- github.com/jackc/pgx/v5/stdlib --
+package stdlib
+
+// The result is part of c.
+//
+//local readonly c
+//assert mode(c) == mode(@ret)
+func (c *Conn) Conn() *pgx.Conn
+
+-- github.com/lib/pq --
+package pq
+
+// The result refers to a. BulkUpdate only reads it, but StructScanner's callers write
+// to it.
+//
+//assert mode(a) == mode(@ret)
+func Array(a any) interface {
+	driver.Valuer
+	sql.Scanner
+}
+
+-- cloud.google.com/go/errorreporting --
+package errorreporting
+
+// Report copies what it needs from e into a request before it returns.
+//
+//local readonly e
+func (c *Client) Report(e Entry)
+
+-- cloud.google.com/go/logging --
+package logging
+
+type Entry struct {
+	// Log keeps the map, and another goroutine reads it later.
+	//
+	//global immutable
+	Labels map[string]string
+}
+
+// Log converts e.Payload before it returns, so the payload is shared as usual.
+//
+// The exception is a payload of type *structpb.Struct or *anypb.Any. Log keeps it, and
+// another goroutine reads it later, so it must be global and frozen. Nothing in this
+// repo logs those types.
+//
+//local readonly e
+func (l *Logger) Log(e Entry)
+
+-- cloud.google.com/go/storage --
+package storage
+
+//immutable
+var ErrObjectNotExist error
+
+// The results of Bucket, Object and Objects refer to the Client. They have their own
+// state, which can change, so only their locality comes from the receiver.
+//
+//shared c
+//local c ==> @ret
+func (c *Client) Bucket(name string) *BucketHandle
+
+//shared b
+//local b ==> @ret
+func (b *BucketHandle) Object(name string) *ObjectHandle
+
+//shared b
+//local b ==> @ret
+func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
+
+// Close isn't marked, because it sets fields of c, which its buckets read.
+
+type ObjectAttrs struct {
+	//global frozen
+	Updated time.Time
+}
+
+type ReaderObjectAttrs struct {
+	//global frozen
+	LastModified time.Time
+}
+
+-- golang.org/x/net/html --
+package html
+
+//local r
+//unique @ret0
+func Parse(r io.Reader) (*Node, error)
+
+// context is only read.
+//
+//local r
+//local readonly context
+//unique @ret0
+func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
+
+-- google.golang.org/api/iterator --
+package iterator
+
+//immutable
+var Done error
+
+-- github.com/google/safehtml/template --
+package template
+
+// Execute reads data. A template can also call methods of data, and those must
+// not modify it. The error templates in this repo call none.
+//
+//shared data
+func (t *Template) Execute(wr io.Writer, data interface{}) error
+
+// Funcs stores the functions in funcMap, but not the map.
+//
+//frozen funcMap
+func (t *Template) Funcs(funcMap FuncMap) *Template
+
+-- golang.org/x/text/cases --
+package cases
+
+// The result is a new Caser, which doesn't refer to t.
+//
+//local readonly t
+//unique @ret
+func Title(t language.Tag, opts ...Option) Caser
+
+// String changes the state of c, so c can't be shared or contended.
+//
+//local c
+func (c Caser) String(s string) string
+
+-- golang.org/x/text/language --
+package language
+
+//frozen
+var Und Tag

@@ -1,6 +1,6 @@
 # What we learned from annotating `internal/vuln`
 
-The rules are those of the [Modes in Go](https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT)
+The rules are those of the [Modes in Go](https://github.com/jba/oxgo/blob/main/modes-in-go.md)
 doc. The directives were checked by hand and with a rough throwaway checker for
 contention and locality.
 
@@ -12,13 +12,13 @@ never be written: they are frozen, and so are the results of `ByPackage`, `ByID`
 `Entries` and `ByPackagePrefix`. A `Client` is frozen too, except for the fields that
 its mutex protects.
 
-Two directives on `Client.cache` say this. `//drf:guard mu` covers the map, and
-`//drf:frozen @value` covers the values in it. `get` stores only a new value that
+Two directives on `Client.cache` say this. `//ox:guard mu` covers the map, and
+`//ox:frozen @value` covers the values in it. `get` stores only a new value that
 nothing else refers to, so it can become frozen, and what `get` takes out of the map
 is frozen already.
 
 The functions that return a slice of entries or modules build a new slice. So they mark
-only its elements, with `//drf:frozen @ret0.@elem`, and the caller may change the slice.
+only its elements, with `//ox:frozen @ret0.@elem`, and the caller may change the slice.
 `modulesFilter` and `byIDsFilter` broke the rules before elements could be marked.
 
 `Client.modified` is guarded and `frozen`. As for any field, `frozen` is about what the
@@ -50,16 +50,13 @@ two came from reading the code closely in order to mark it. No mode would catch 
 
 ## What the rules reject although it is safe
 
-- **Copying part of a readonly value into a new object.** `newInMemorySource` stores the
-  `Modified` time and the `Aliases` of its readonly entries in new structs. See
-  [Readonly and shared](#readonly-and-shared).
 - **Goroutines that write different elements of a slice.** `byIDs` does this, using an
-  `errgroup`. It needs an `//drf:assume` directive for the writes. The doc has this
+  `errgroup`. It needs an `//ox:assume` directive for the writes. The doc has this
   problem on its to-do list.
 
 ## What the rules leave open
 
-- **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
+- **A mark on a named result.** `//ox:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
 
@@ -78,21 +75,21 @@ it holds `mu` each time. It was checked by hand.
 
 ## Noise
 
-- There are 65 directives. No error or context needs one, because the types `error` and
+- There are 66 directives. No error or context needs one, because the types `error` and
   `context.Context` are [marked](database.md#frozen-errors).
 - **`time.Time` isn't pure**, because it holds a pointer to a `Location`. Copying the
   time from a shared entry into a new struct would make the new struct shared. So
-  every `time.Time` field that is copied this way is marked `global frozen`: three in
-  this package and two in `osv.Entry`.
+  every `time.Time` field that is copied this way is marked `global frozen`: two in
+  `osv.Entry`, and three in this package, which are also `readonly`.
 - **Goroutines make `frozen` spread.** `byIDs` uses the client in goroutines, so its
   receiver must be frozen, not just shared. So must the receiver of every method
   that calls it.
 
 ## Readonly and shared
 
-Arguments that a function doesn't change are readonly, which also makes them local.
-No function here keeps one. Only receivers are still shared, because calling these
-methods changes protected data:
+Arguments that a function doesn't change are `local readonly`. No function here
+keeps one. Only receivers are still shared, because calling these methods changes
+protected data:
 
 - **The `Client` receivers** of `modulesFilter`, `ByID`, `ByAlias`, `IDs` and `vulns`, and
   the client that `get` takes. `get` locks `mu` and changes the cache.
@@ -100,18 +97,23 @@ methods changes protected data:
   connection pool. So the receiver of `source.get` is shared in the interface too.
   `localSource` and `inMemorySource` promise more: theirs are readonly.
 
-Readonly doesn't fit `newInMemorySource` well. It never changes `entries`, but it
-copies `Modified` and `Aliases` from them into new structs, and a readonly value can't
-be stored in an unmarked field (V6). `Aliases` was already a problem when `entries`
-was shared. `Modified` wasn't, because that field is marked `frozen`, but readonly is
-a separate axis, and a field can't be marked readonly.
+`newInMemorySource` never changes `entries`, but it copies `Modified` and `Aliases`
+from them into new structs:
+
+- `VulnMeta.Aliases` is marked readonly, because a readonly value can be stored only in
+  a readonly field (V6).
+- `Modified` is marked `global frozen readonly`, and so is `Client.modified`, which is
+  set from it. They can't be immutable, because the location in a `time.Time` can be the
+  local zone, which package `time` fills in when it is first used, under a `sync.Once`.
+- `entries` is `local uncontended readonly`. A parameter that is only `local readonly`
+  can be shared (V10), and a field can't hold a shared value.
 
 ## Assumed
 
 - The facts about outside functions are in `assumptions.txtar`. The one that matters
   most is that `json.Unmarshal` returns only new memory, so a value can be frozen
   after it is decoded.
-- `modifiedStaleDur` is frozen, although a test assigns it.
+- `modifiedStaleDur` is immutable, although a test assigns it.
 
 ## Not checked
 

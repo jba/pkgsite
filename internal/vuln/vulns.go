@@ -29,7 +29,7 @@ type Vuln struct {
 // If packagePath is empty, it returns all entries for the module at version.
 // If there is an error, VulnsForPackage returns a single Vuln that describes the error.
 //
-//drf:frozen vc
+//ox:frozen vc
 func VulnsForPackage(ctx context.Context, modulePath, version, packagePath string, vc *Client) []Vuln {
 	entries, err := EntriesForPackage(ctx, modulePath, version, packagePath, vc)
 	if err != nil {
@@ -41,8 +41,8 @@ func VulnsForPackage(ctx context.Context, modulePath, version, packagePath strin
 // EntriesForPackage returns the entries affecting the given package at
 // version, or all entries for the module if packagePath is empty.
 //
-//drf:frozen vc
-//drf:frozen @ret0.@elem
+//ox:frozen vc
+//ox:frozen @ret0.@elem
 func EntriesForPackage(ctx context.Context, modulePath, version, packagePath string, vc *Client) ([]*osv.Entry, error) {
 	req := packageRequest(modulePath, version, packagePath)
 	if vc == nil || req == nil {
@@ -55,7 +55,7 @@ func EntriesForPackage(ctx context.Context, modulePath, version, packagePath str
 // version (or for the module, if packagePath is empty): the latest fix among
 // the matching affected ranges, or "" if any of them is unfixed.
 //
-//drf:readonly e
+//ox:local readonly e
 func FixedVersion(e *osv.Entry, modulePath, version, packagePath string) string {
 	req := packageRequest(modulePath, version, packagePath)
 	if req == nil {
@@ -111,7 +111,7 @@ func packageRequest(modulePath, version, packagePath string) *PackageRequest {
 	return &PackageRequest{Module: modulePath, Package: packagePath, Version: version}
 }
 
-//drf:readonly entries
+//ox:local readonly entries
 func toVulns(entries []*osv.Entry) []Vuln {
 	if len(entries) == 0 {
 		return nil
@@ -148,7 +148,7 @@ type pair struct {
 // collectRangePairs turns a slice of osv Ranges into a more manageable slice of
 // formatted version pairs.
 //
-//drf:readonly rs
+//ox:local readonly rs
 func collectRangePairs(modulePath string, rs []osv.Range) []pair {
 	var (
 		ps     []pair
@@ -188,7 +188,7 @@ func collectRangePairs(modulePath string, rs []osv.Range) []pair {
 	return ps
 }
 
-//drf:readonly rs
+//ox:local readonly rs
 func versionString(modulePath string, rs []osv.Range) string {
 	pairs := collectRangePairs(modulePath, rs)
 	var vs []string
@@ -213,7 +213,7 @@ func versionString(modulePath string, rs []osv.Range) string {
 // AffectedComponents extracts information about affected packages (and modules,
 // if there are any with no package information) from the given osv.Entry.
 //
-//drf:readonly e
+//ox:local readonly e
 func AffectedComponents(e *osv.Entry) (pkgs, modsNoPkgs []*AffectedComponent) {
 	for _, a := range e.Affected {
 		vs := versionString(a.Module.Path, a.Ranges)
@@ -240,7 +240,7 @@ func AffectedComponents(e *osv.Entry) (pkgs, modsNoPkgs []*AffectedComponent) {
 	return pkgs, modsNoPkgs
 }
 
-//drf:readonly in
+//ox:local readonly in
 func affectedSymbols(in []string) (e, u []string) {
 	for _, s := range in {
 		exported := true

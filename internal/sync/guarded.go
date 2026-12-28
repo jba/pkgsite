@@ -21,7 +21,7 @@ import "sync"
 // A Guarded must not be copied after first use.
 type Guarded[T any] struct {
 	mu sync.Mutex
-	//drf:guard mu
+	//ox:guard mu
 	v T
 }
 
@@ -32,9 +32,9 @@ type Guarded[T any] struct {
 // memory could be accessed without the lock. The compiler does not check this
 // rule.
 //
-// The directive drf:unique x on this function records the rule.
+// The directive ox:unique x on this function records the rule.
 //
-//drf:unique x
+//ox:unique x
 func NewGuarded[T any](x T) *Guarded[T] {
 	return &Guarded[T]{v: x}
 }
@@ -50,32 +50,32 @@ func NewGuarded[T any](x T) *Guarded[T] {
 // to mutable memory that is accessed without the lock. The compiler does not
 // check these rules.
 //
-// The directive drf:local f.p on this method records the rule about the
+// The directive ox:local f.p on this method records the rule about the
 // pointer: f's parameter p is local, meaning that no part of it may escape the
 // call to f.
 //
-// The directive drf:local f is a promise by With: it does not store f, return
+// The directive ox:local f is a promise by With: it does not store f, return
 // it, or call it in another goroutine. So a function literal passed to With may
 // use values that are themselves local, such as the pointer from an enclosing
 // call to With on a different Guarded.
 //
 // The directives on g say that With can be called while other goroutines are
-// using g (drf:contended g), and that With does not keep g (drf:local g). With
+// using g (ox:contended g), and that With does not keep g (ox:local g). With
 // may reach the value in a contended g only because it holds the lock.
 //
-// With calls f at most once (drf:once f). So f may give away a unique value that
+// With calls f at most once (ox:once f). So f may give away a unique value that
 // it captured, for example by storing a new map in the guarded value.
 //
 // The pointer is the only reference to the guarded value while f runs, and f must
-// leave it that way (drf:unique f.p). So f may store only unique values through
+// leave it that way (ox:unique f.p). So f may store only unique values through
 // it: storing a map, slice or pointer that other code also has would let that
 // code use the memory without the lock.
 //
 // The lock is not reentrant: f must not call With on the same Guarded.
 //
-//drf:local contended g
-//drf:local once f
-//drf:local unique f.p
+//ox:local contended g
+//ox:local once f
+//ox:local unique f.p
 func (g *Guarded[T]) With(f func(p *T)) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
