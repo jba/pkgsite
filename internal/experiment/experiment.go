@@ -18,7 +18,8 @@ type Set struct {
 
 // Active returns a list of all the active experiments in s.
 //
-//drf:shared s
+//ox:local readonly s
+//ox:unique @ret
 func (s *Set) Active() []string {
 	if s == nil {
 		return nil
@@ -32,14 +33,16 @@ func (s *Set) Active() []string {
 
 // FromContext returns the set of experiments enabled for the context.
 //
-//drf:contended ctx
-//drf:frozen @ret
+//ox:immutable @ret
 func FromContext(ctx context.Context) *Set {
 	s, _ := ctx.Value(contextKey{}).(*Set)
 	return s
 }
 
 // NewSet creates a new experiment.Set with the data provided.
+//
+//ox:local readonly experimentNames
+//ox:unique @ret
 func NewSet(experimentNames ...string) *Set {
 	set := map[string]bool{}
 	for _, e := range experimentNames {
@@ -50,22 +53,19 @@ func NewSet(experimentNames ...string) *Set {
 
 // NewContext stores a set constructed from the provided experiment names in the context.
 //
-//drf:contended ctx
-//drf:contended @ret
+//ox:local readonly experimentNames
 func NewContext(ctx context.Context, experimentNames ...string) context.Context {
 	return context.WithValue(ctx, contextKey{}, NewSet(experimentNames...))
 }
 
 // IsActive reports whether an experiment is active for this set.
-//
-//drf:contended ctx
 func IsActive(ctx context.Context, experiment string) bool {
 	return FromContext(ctx).IsActive(experiment)
 }
 
 // IsActive reports whether an experiment is active for this set.
 //
-//drf:shared s
+//ox:local readonly s
 func (s *Set) IsActive(experiment string) bool {
 	if s == nil {
 		return false

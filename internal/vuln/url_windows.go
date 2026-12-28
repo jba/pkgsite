@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-//drf:shared @ret1
 func convertFileURLPath(host, path string) (string, error) {
 	if len(path) == 0 || path[0] != '/' {
 		return "", errNotAbsolute

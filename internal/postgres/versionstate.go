@@ -311,7 +311,7 @@ const moduleVersionStateColumns = `
 // scanModuleVersionState constructs an *internal.ModuleModuleVersionState from the given
 // scanner. It expects columns to be in the order of moduleVersionStateColumns.
 //
-//drf:local scan
+//ox:local scan
 func scanModuleVersionState(scan func(dest ...any) error) (*internal.ModuleVersionState, error) {
 	var (
 		v               internal.ModuleVersionState

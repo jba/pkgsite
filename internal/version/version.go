@@ -45,6 +45,7 @@ func (t Type) String() string {
 	return string(t)
 }
 
+//ox:immutable
 var pseudoVersionRE = regexp.MustCompile(`^v[0-9]+\.(0\.0-|\d+\.\d+-([^+]*\.)?0\.)\d{14}-[A-Za-z0-9]+(\+incompatible)?$`)
 
 // IsPseudo reports whether a valid version v is a pseudo-version.
@@ -166,6 +167,9 @@ loop:
 // - digits are ordered numerically
 // - letters are ordered alphabetically
 // - digits order before letters (so "1" < "a10")
+//
+//ox:writable uncontended dst
+//ox:assert mode(dst) == mode(@ret)
 func appendNumericPrefix(dst []byte, n int) []byte {
 	n--
 	for i := 0; i < n/26; i++ {
@@ -213,6 +217,9 @@ func Later(v1, v2 string) bool {
 // method. This function is a re-implementation and specialization of that
 // method at Go version 1.16
 // (https://go.googlesource.com/go/+/refs/tags/go1.16/src/cmd/go/internal/modload/query.go#441).
+//
+//ox:local readonly versions
+//ox:local once hasGoMod
 func LatestVersion(versions []string, hasGoMod func(v string) (bool, error)) (v string, err error) {
 	latest := LatestOf(versions)
 	if latest == "" {
@@ -246,6 +253,8 @@ func LatestVersion(versions []string, hasGoMod func(v string) (bool, error)) (v 
 // the go command's definition of latest: semver is observed, except that
 // release versions are preferred to prerelease, and both are preferred to pseudo-versions.
 // If versions is empty, the empty string is returned.
+//
+//ox:local readonly versions
 func LatestOf(versions []string) string {
 	if len(versions) == 0 {
 		return ""
@@ -260,6 +269,10 @@ func LatestOf(versions []string) string {
 }
 
 // RemoveIf returns a copy of s that omits all values for which f returns true.
+//
+//ox:local readonly s
+//ox:local f
+//ox:unique @ret
 func RemoveIf(s []string, f func(string) bool) []string {
 	var r []string
 	for _, x := range s {

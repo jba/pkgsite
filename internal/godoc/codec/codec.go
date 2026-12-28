@@ -23,6 +23,8 @@ type Encoder struct {
 }
 
 // NewEncoder returns an Encoder.
+//
+//ox:unique @ret
 func NewEncoder() *Encoder {
 	return &Encoder{
 		typeNums: map[reflect.Type]int{},
@@ -31,12 +33,15 @@ func NewEncoder() *Encoder {
 }
 
 // Encode encodes x.
+//
+//ox:local e
 func (e *Encoder) Encode(x any) (err error) {
 	defer handlePanic(&err)
 	e.EncodeAny(x)
 	return nil
 }
 
+//ox:local errp
 func handlePanic(errp *error) {
 	r := recover()
 	if r == nil {
@@ -67,6 +72,9 @@ func failf(format string, args ...any) {
 }
 
 // Bytes returns the encoded byte slice.
+//
+//ox:writable uncontended e
+//ox:assert mode(e) == mode(@ret)
 func (e *Encoder) Bytes() []byte {
 	data := e.buf                 // remember the data
 	e.buf = nil                   // start with a fresh buffer
@@ -79,13 +87,16 @@ func (e *Encoder) Bytes() []byte {
 // - Pass NewDecoder the return value of Encoder.Bytes.
 // - Call the Decode method once for each call to Encoder.Encode.
 type Decoder struct {
-	buf       []byte
-	i         int
+	buf []byte
+	i   int
+	//ox:frozen @elem
 	typeInfos []*typeInfo
 	refs      []any // list of struct pointers, in the order seen
 }
 
 // NewDecoder returns a Decoder for the given bytes.
+//
+//ox:assert mode(data) == mode(@ret)
 func NewDecoder(data []byte) *Decoder {
 	return &Decoder{buf: data, i: 0}
 }
@@ -105,10 +116,12 @@ func badcode(c byte) {
 
 //////////////// Reading From and Writing To the Buffer
 
+//ox:local e
 func (e *Encoder) writeByte(b byte) {
 	e.buf = append(e.buf, b)
 }
 
+//ox:local d
 func (d *Decoder) readByte() byte {
 	b := d.curByte()
 	d.i++
@@ -117,45 +130,58 @@ func (d *Decoder) readByte() byte {
 
 // curByte returns the next byte to be read
 // without actually consuming it.
+//
+//ox:local d
 func (d *Decoder) curByte() byte {
 	return d.buf[d.i]
 }
 
+//ox:local e
+//ox:local readonly b
 func (e *Encoder) writeBytes(b []byte) {
 	e.buf = append(e.buf, b...)
 }
 
 // readBytes reads and returns the given number of bytes.
 // It fails if there are not enough bytes in the input.
+//
+//ox:writable uncontended d
+//ox:assert mode(d) == mode(@ret)
 func (d *Decoder) readBytes(n int) []byte {
 	d.i += n
 	return d.buf[d.i-n : d.i]
 }
 
+//ox:local e
 func (e *Encoder) writeString(s string) {
 	e.buf = append(e.buf, s...)
 }
 
+//ox:local d
 func (d *Decoder) readString(len int) string {
 	return string(d.readBytes(len))
 }
 
+//ox:local e
 func (e *Encoder) writeUint32(u uint32) {
 	var buf [4]byte
 	binary.LittleEndian.PutUint32(buf[:], u)
 	e.writeBytes(buf[:])
 }
 
+//ox:local d
 func (d *Decoder) readUint32() uint32 {
 	return binary.LittleEndian.Uint32(d.readBytes(4))
 }
 
+//ox:local e
 func (e *Encoder) writeUint64(u uint64) {
 	var buf [8]byte
 	binary.LittleEndian.PutUint64(buf[:], u)
 	e.writeBytes(buf[:])
 }
 
+//ox:local d
 func (d *Decoder) readUint64() uint64 {
 	return binary.LittleEndian.Uint64(d.readBytes(8))
 }
@@ -183,6 +209,8 @@ const (
 )
 
 // EncodeUint encodes a uint64.
+//
+//ox:local e
 func (e *Encoder) EncodeUint(u uint64) {
 	switch {
 	case u < endCode:
@@ -204,6 +232,8 @@ func (e *Encoder) EncodeUint(u uint64) {
 }
 
 // DecodeUint decodes a uint64.
+//
+//ox:local d
 func (d *Decoder) DecodeUint() uint64 {
 	b := d.readByte()
 	switch {
@@ -225,6 +255,8 @@ func (d *Decoder) DecodeUint() uint64 {
 }
 
 // EncodeInt encodes a signed integer.
+//
+//ox:local e
 func (e *Encoder) EncodeInt(i int64) {
 	// Encode small negative as well as small positive integers efficiently.
 	// Algorithm from gob; see "Encoding Details" at https://pkg.go.dev/encoding/gob.
@@ -238,6 +270,8 @@ func (e *Encoder) EncodeInt(i int64) {
 }
 
 // DecodeInt decodes a signed integer.
+//
+//ox:local d
 func (d *Decoder) DecodeInt() int64 {
 	u := d.DecodeUint()
 	if u&1 == 1 {
@@ -247,12 +281,16 @@ func (d *Decoder) DecodeInt() int64 {
 }
 
 // encodeLen encodes the length of a byte sequence.
+//
+//ox:local e
 func (e *Encoder) encodeLen(n int) {
 	e.writeByte(nBytesCode)
 	e.EncodeUint(uint64(n))
 }
 
 // decodeLen decodes the length of a byte sequence.
+//
+//ox:local d
 func (d *Decoder) decodeLen() int {
 	if b := d.readByte(); b != nBytesCode {
 		badcode(b)
@@ -261,6 +299,9 @@ func (d *Decoder) decodeLen() int {
 }
 
 // EncodeBytes encodes a byte slice.
+//
+//ox:local e
+//ox:local readonly b
 func (e *Encoder) EncodeBytes(b []byte) {
 	e.encodeLen(len(b))
 	e.writeBytes(b)
@@ -268,22 +309,31 @@ func (e *Encoder) EncodeBytes(b []byte) {
 
 // DecodeBytes decodes a byte slice.
 // It does no copying.
+//
+//ox:writable uncontended d
+//ox:assert mode(d) == mode(@ret)
 func (d *Decoder) DecodeBytes() []byte {
 	return d.readBytes(d.decodeLen())
 }
 
 // EncodeString encodes a string.
+//
+//ox:local e
 func (e *Encoder) EncodeString(s string) {
 	e.encodeLen(len(s))
 	e.writeString(s)
 }
 
 // DecodeString decodes a string.
+//
+//ox:local d
 func (d *Decoder) DecodeString() string {
 	return d.readString(d.decodeLen())
 }
 
 // EncodeBool encodes a bool.
+//
+//ox:local e
 func (e *Encoder) EncodeBool(b bool) {
 	if b {
 		e.writeByte(1)
@@ -293,6 +343,8 @@ func (e *Encoder) EncodeBool(b bool) {
 }
 
 // DecodeBool decodes a bool.
+//
+//ox:local d
 func (d *Decoder) DecodeBool() bool {
 	b := d.readByte()
 	switch b {
@@ -307,21 +359,28 @@ func (d *Decoder) DecodeBool() bool {
 }
 
 // EncodeFloat encodes a float64.
+//
+//ox:local e
 func (e *Encoder) EncodeFloat(f float64) {
 	e.EncodeUint(math.Float64bits(f))
 }
 
 // DecodeFloat decodes a float64.
+//
+//ox:local d
 func (d *Decoder) DecodeFloat() float64 {
 	return math.Float64frombits(d.DecodeUint())
 }
 
+//ox:local e
 func (e *Encoder) EncodeNil() {
 	e.writeByte(nilCode)
 }
 
 // StartList should be called before encoding any sequence of variable-length
 // values.
+//
+//ox:local e
 func (e *Encoder) StartList(len int) {
 	e.writeByte(nValuesCode)
 	e.EncodeUint(uint64(len))
@@ -330,6 +389,8 @@ func (e *Encoder) StartList(len int) {
 // StartList should be called before decoding any sequence of variable-length
 // values. It returns -1 if the encoded list was nil. Otherwise, it returns the
 // length of the sequence.
+//
+//ox:local d
 func (d *Decoder) StartList() int {
 	switch b := d.readByte(); b {
 	case nilCode:
@@ -347,6 +408,8 @@ func (d *Decoder) StartList() int {
 // StartStruct should be called before encoding a struct pointer. The isNil
 // argument says whether the pointer is nil. The p argument is the struct
 // pointer. If StartStruct returns false, encoding should not proceed.
+//
+//ox:local e
 func (e *Encoder) StartStruct(isNil bool, p any) bool {
 	if isNil {
 		e.EncodeNil()
@@ -370,6 +433,9 @@ func (e *Encoder) StartStruct(isNil bool, p any) bool {
 // false, decoding should not proceed. If it returns true and the second return
 // value is non-nil, it is a reference to a previous value and should be used
 // instead of proceeding with decoding.
+//
+//ox:writable uncontended d
+//ox:assert mode(d) == mode(@ret1)
 func (d *Decoder) StartStruct() (bool, any) {
 	b := d.readByte()
 	switch b {
@@ -388,11 +454,15 @@ func (d *Decoder) StartStruct() (bool, any) {
 
 // StoreRef should be called by a struct decoder immediately after it allocates
 // a struct pointer.
+//
+//ox:local d
 func (d *Decoder) StoreRef(p any) {
 	d.refs = append(d.refs, p)
 }
 
 // EndStruct should be called after encoding a struct.
+//
+//ox:local e
 func (e *Encoder) EndStruct() {
 	e.writeByte(endCode)
 }
@@ -400,6 +470,8 @@ func (e *Encoder) EndStruct() {
 // NextStructField should be called by a struct decoder in a loop.
 // It returns the field number of the next encoded field, or -1
 // if there are no more fields.
+//
+//ox:local d
 func (d *Decoder) NextStructField() int {
 	if d.curByte() == endCode {
 		d.readByte() // consume the end byte
@@ -410,11 +482,15 @@ func (d *Decoder) NextStructField() int {
 
 // UnknownField should be called by a struct decoder
 // when it sees a field number that it doesn't know.
+//
+//ox:local d
 func (d *Decoder) UnknownField(typeName string, num int) {
 	d.skip()
 }
 
 // skip reads past a value in the input.
+//
+//ox:local d
 func (d *Decoder) skip() {
 	b := d.readByte()
 	if b < endCode {
@@ -452,6 +528,8 @@ func (d *Decoder) skip() {
 
 // EncodeAny encodes a Go type. The type must have
 // been registered with Register.
+//
+//ox:local e
 func (e *Encoder) EncodeAny(x any) {
 	// Encode a nil interface value with a zero.
 	if x == nil {
@@ -498,6 +576,8 @@ func (d *Decoder) DecodeAny() any {
 
 // encodeInitial encodes metadata that appears at the start of the
 // encoded byte slice.
+//
+//ox:local e
 func (e *Encoder) encodeInitial() {
 	// Encode the list of type names we saw, in the order we
 	// assigned numbers to them.
@@ -513,6 +593,8 @@ func (e *Encoder) encodeInitial() {
 
 // decodeInitial decodes metadata that appears at the start of the
 // encoded byte slice.
+//
+//ox:local d
 func (d *Decoder) decodeInitial() {
 	// Decode the list of type names. The number of a type is its position in
 	// the list.
@@ -541,16 +623,22 @@ type typeInfo struct {
 }
 
 type (
+	//ox:local @arg0
 	encodeFunc func(*Encoder, any)
 	decodeFunc func(*Decoder) any
 )
 
 var (
+	//ox:frozen
 	typeInfosByName = map[string]*typeInfo{}
+	//ox:frozen
 	typeInfosByType = map[reflect.Type]*typeInfo{}
 )
 
 // Register records the type of x for use by Encoders and Decoders.
+//
+//ox:local readonly x
+//ox:frozen : enc dec
 func Register(x any, enc encodeFunc, dec decodeFunc) {
 	t := reflect.TypeOf(x)
 	tn := typeName(t)
@@ -574,6 +662,7 @@ func typeName(t reflect.Type) string {
 	return t.PkgPath() + "." + t.Name()
 }
 
+//ox:frozen
 var builtinTypes []reflect.Type
 
 func init() {

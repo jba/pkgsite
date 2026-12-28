@@ -15,7 +15,7 @@ import (
 
 //lint:file-ignore ST1012 prefixing error values with Err would stutter
 
-//drf:frozen
+//ox:immutable
 var (
 	// Unsupported operation indicates that a requested operation cannot be performed, because it
 	// is unsupported. It is used here instead of errors.ErrUnsupported until we are able to depend
@@ -121,6 +121,7 @@ var (
 	ReprocessDBModuleInsertInvalid = errors.New("reprocess db module insert invalid")
 )
 
+//ox:immutable
 var codes = []struct {
 	err  error
 	code int
@@ -229,6 +230,9 @@ func ToReprocessStatus(status int) int {
 //
 // See Wrap for an equivalent function that allows
 // the result to be unwrapped.
+//
+//ox:local errp
+//ox:local readonly args if fmt.Sprintf(_, args...)
 func Add(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %v", fmt.Sprintf(format, args...), *errp)
@@ -248,8 +252,8 @@ func Add(errp *error, format string, args ...any) {
 // Wrap replaces *errp, but it does not modify the error that was there. The new
 // error refers to the old one, so it must not be modified either.
 //
-//drf:readonly *errp
-//drf:readonly args
+//ox:local errp
+//ox:local readonly args if fmt.Sprintf(_, args...)
 func Wrap(errp *error, format string, args ...any) {
 	if *errp != nil {
 		*errp = fmt.Errorf("%s: %w", fmt.Sprintf(format, args...), *errp)
@@ -258,8 +262,8 @@ func Wrap(errp *error, format string, args ...any) {
 
 // WrapStack is like Wrap, but adds a stack trace if there isn't one already.
 //
-//drf:readonly *errp
-//drf:readonly args
+//ox:local errp
+//ox:local readonly args if Wrap(_, _, args...)
 func WrapStack(errp *error, format string, args ...any) {
 	if *errp != nil {
 		if se := (*StackError)(nil); !errors.As(*errp, &se) {
@@ -277,8 +281,7 @@ type StackError struct {
 
 // NewStackError returns a StackError, capturing a stack trace.
 //
-//drf:readonly err
-//drf:readonly @ret
+//ox:frozen @ret
 func NewStackError(err error) *StackError {
 	// Limit the stack trace to 16K. Same value used in the errorreporting client,
 	// cloud.google.com/go@v0.66.0/errorreporting/errors.go.
@@ -290,21 +293,20 @@ func NewStackError(err error) *StackError {
 	}
 }
 
-//drf:readonly e
+//ox:local readonly e
 func (e *StackError) Error() string {
 	return e.err.Error() // ignore the stack
 }
 
-//drf:readonly e
-//drf:readonly @ret
+//ox:shared e
 func (e *StackError) Unwrap() error {
 	return e.err
 }
 
 // WrapAndReport calls Wrap followed by Report.
 //
-//drf:readonly *errp
-//drf:readonly args
+//ox:local errp
+//ox:local readonly args if Wrap(_, _, args...)
 func WrapAndReport(errp *error, format string, args ...any) {
 	Wrap(errp, format, args...)
 	if *errp != nil {
@@ -312,9 +314,13 @@ func WrapAndReport(errp *error, format string, args ...any) {
 	}
 }
 
+// TODO: reporter breaks the ox rules, because nothing guards it and SetReporter is
+// called while main runs. That is safe only if no other goroutine uses it yet.
 var reporter Reporter
 
 // SetReporter the Reporter to use, for use by Report.
+//
+//ox:frozen r
 func SetReporter(r Reporter) {
 	reporter = r
 }
@@ -323,14 +329,11 @@ func SetReporter(r Reporter) {
 type Reporter interface {
 	// Report reports err. It does not modify err or stack.
 	//
-	//drf:readonly err
-	//drf:readonly stack
+	//ox:local readonly stack
 	Report(err error, req *http.Request, stack []byte)
 }
 
 // Report uses the Reporter to report an error.
-//
-//drf:readonly err
 func Report(err error) {
 	if reporter != nil {
 		reporter.Report(err, nil, nil)
@@ -347,6 +350,9 @@ func Report(err error) {
 //	    fileToWrite, err := os.Create(path)
 //	    if err != nil { ... }
 //	    defer Cleanup(&err, fileToWrite.Close)
+//
+//ox:local errp
+//ox:local once f
 func Cleanup(errp *error, f func() error) {
 	*errp = errors.Join(*errp, f())
 }
