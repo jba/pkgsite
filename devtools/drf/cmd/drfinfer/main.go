@@ -12,7 +12,7 @@
 // The files have a part that people write and a part that drfinfer writes. In the first
 // part, drfinfer keeps the comments, the assumptions, and the marks that aren't about
 // locality. It works out the other marks for locality from the code, by looking at the
-// whole standard library at once.
+// whole standard library at once. It lists every function that has a mark, exported or not.
 //
 // Run it again after a change to the first part or to the version of Go, and then run
 // the checker on the standard library.
@@ -159,7 +159,7 @@ func load(files *marks.Files) (*library, error) {
 // infer works out the marks of every function and of the methods of every interface.
 func (l *library) infer() {
 	l.inf = locality.NewInferred(l.src)
-	l.inf.Seed = func(f *types.Func) *marks.Func { return locality.SeedOf(f, l.src.file(f)) }
+	l.inf.Seed = l.seed
 	l.c = locality.NewChecker(l.inf)
 	l.c.TrustAsserts = true
 	l.addBodyless()
@@ -173,6 +173,29 @@ func (l *library) infer() {
 	l.inf.Unconditional = func(f *types.Func) bool { return implements[f] }
 	l.inf.Infer(l.c, l.fns, l.impls)
 	l.findAsserts()
+}
+
+// seed returns the marks of f that the files keep.
+func (l *library) seed(f *types.Func) *marks.Func {
+	m := locality.SeedOf(f, l.src.file(f))
+	if m == nil {
+		return nil
+	}
+	// If the files assert that a result has the mode of a parameter, that's all that other
+	// packages know, even if the code shows that the result is new.
+	d, _ := l.src.names.Decl(marks.PkgPath(f), marks.FuncKey(f))
+	asserts := slices.DeleteFunc(slices.Clone(d.Directives), func(d marks.Directive) bool {
+		return !strings.HasPrefix(d.Text, "assert ")
+	})
+	if kept, _ := marks.ResolveFunc(f.Signature(), asserts); kept != nil {
+		for j, r := range kept.Results {
+			for _, i := range r.Old {
+				m.AddFrom(j, i)
+				m.AddOld(j, i)
+			}
+		}
+	}
+	return m
 }
 
 // findAsserts finds the type assertions that the checker trusts.
@@ -277,6 +300,8 @@ func (l *library) addInterfaces() {
 		if sp := l.prog.Package(p.Types); sp != nil {
 			locality.AddImpls(l.impls, []*ssa.Function{sp.Func("init")})
 		}
+		// The checker looks at these too.
+		locality.AddUnexportedImpls(l.impls, p.Types)
 		if internal(p.PkgPath) {
 			continue
 		}

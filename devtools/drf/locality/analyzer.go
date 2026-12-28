@@ -25,8 +25,8 @@ import (
 // Analyzer checks the marks for locality in a package.
 //
 // If the package has directives, it checks the functions that have them. If the package
-// is in an assumption file, it checks the marks in the file. We can't add directives to
-// the unexported functions of such a package, so the analyzer works out their marks.
+// is in an assumption file, it checks the marks in the file. The file may leave out
+// functions, such as unexported ones, so the analyzer works out the marks of them all.
 var Analyzer = &analysis.Analyzer{
 	Name:      "locality",
 	Doc:       "check that values marked local don't escape",
@@ -473,8 +473,14 @@ func unexportedImpls(c *Checker, pkg *types.Package, fns []*ssa.Function) map[*t
 		}
 	}
 	AddImpls(impls, fns)
-	// Other packages can convert exported types to exported interfaces, and a type
-	// assertion can find any type.
+	AddUnexportedImpls(impls, pkg)
+	return impls
+}
+
+// AddUnexportedImpls adds to impls the methods of the types in pkg that implement an
+// interface of pkg with an unexported method. Other packages can convert exported types to
+// exported interfaces, and a type assertion can find any type.
+func AddUnexportedImpls(impls map[*types.Func][]*types.Func, pkg *types.Package) {
 	for _, i := range pkg.Scope().Names() {
 		in, ok := pkg.Scope().Lookup(i).(*types.TypeName)
 		if !ok || !types.IsInterface(in.Type()) || isGeneric(in.Type()) {
@@ -496,7 +502,6 @@ func unexportedImpls(c *Checker, pkg *types.Package, fns []*ssa.Function) map[*t
 			}
 		}
 	}
-	return impls
 }
 
 func isGeneric(t types.Type) bool {
