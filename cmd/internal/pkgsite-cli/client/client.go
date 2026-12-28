@@ -24,7 +24,8 @@ import (
 
 // Client fetches data from the pkg.go.dev v1 API.
 type Client struct {
-	server     *url.URL
+	server *url.URL
+	//drf:global frozen
 	httpClient *http.Client
 	// If true, print every URL fetched to Output.
 	PrintURLs bool
