@@ -287,6 +287,7 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	var fails []Failure
+	exprs := AssertExprs(pass.Files)
 	for _, f := range fns {
 		fn := c.declared(f)
 		if fn == nil {
@@ -300,6 +301,7 @@ func run(pass *analysis.Pass) (any, error) {
 			fails = append(fails, inferred.checkClaims(c, f, fn, src.Func(fn))...)
 		} else {
 			fails = append(fails, c.checkPassedOn(f)...)
+			c.checkPromises(f, exprs, src)
 		}
 		fails = append(fails, c.CheckFunc(f, m)...)
 		for _, conv := range c.CheckConversions(f) {

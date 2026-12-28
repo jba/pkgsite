@@ -2126,13 +2126,13 @@ func New[H hash.Hash](h func() H, key []byte) *HMAC
 func (h *HMAC) BlockSize() int
 
 //local h ==> @ret0
-//assume h.inner.(hash.Cloner)
-//assume h.outer.(hash.Cloner)
+//assume h.inner.(hash.Cloner) ==> (local h.inner ==> h.inner.Clone().@ret0)
+//assume h.outer.(hash.Cloner) ==> (local h.outer ==> h.outer.Clone().@ret0)
 func (h *HMAC) Clone() (hash.Cloner, error)
 
 //local h
-//assume h.inner.(marshalable)
-//assume h.outer.(marshalable)
+//assume h.inner.(marshalable) ==> (@local h.inner).MarshalBinary(), (@local h.inner).UnmarshalBinary(@local)
+//assume h.outer.(marshalable) ==> (@local h.outer).MarshalBinary(), (@local h.outer).UnmarshalBinary(@local)
 func (h *HMAC) Reset()
 
 //local h
@@ -2140,7 +2140,7 @@ func (h *HMAC) Size() int
 
 //local h
 //local in <==> @ret
-//assume h.outer.(marshalable)
+//assume h.outer.(marshalable) ==> (@local h.outer).MarshalBinary(), (@local h.outer).UnmarshalBinary(@local)
 func (h *HMAC) Sum(in []byte) []byte
 
 //local : h p
@@ -3951,7 +3951,7 @@ func (s *Struct) InitializeMultiline()
 func (*Struct) JSONOptions(internal.NotForPublicUse)
 
 //local srcs
-//assume src.(experimentalFormatTagSupporter)
+//assume src.(experimentalFormatTagSupporter) ==> (@local src).ExperimentalSupportFormatTag()
 func (dst *Struct) Join(srcs ...Options)
 
 type experimentalFormatTagSupporter interface {
@@ -4094,7 +4094,7 @@ package gccgoimporter
 
 //local searchpaths ==> @ret
 //local initmap ==> @ret
-//assume rc.(io.ReadSeeker)
+//assume rc.(io.ReadSeeker) ==> (@local rc).Seek(_, _)
 func GetImporter(searchpaths []string, initmap map[*types.Package]InitData) Importer
 
 //local typ <==> @ret
@@ -4107,7 +4107,7 @@ func findExportFile(searchpaths []string, pkgpath string) (string, error)
 func readMagic(reader io.ReadSeeker) (string, error)
 
 //local rs <==> @ret
-//assume rs.(io.ReaderAt)
+//assume rs.(io.ReaderAt) ==> (@local rs).ReadAt(@local, _)
 func readerAtFromSeeker(rs io.ReadSeeker) io.ReaderAt
 
 //local inst
@@ -4122,7 +4122,7 @@ func (inst *GccgoInstallation) InitFromDriver(gccgoPath string, args ...string) 
 func (inst *GccgoInstallation) SearchPaths() (paths []string)
 
 //local p
-//assume err.(error)
+//assume err.(error) ==> (@local @readonly @shared err).Error()
 func (p *parser) error(err any)
 
 //local p
@@ -8139,7 +8139,7 @@ package testhash
 
 // Written by drfinfer from the code.
 
-//assume mh().(hash.Cloner)
+//assume mh().(hash.Cloner) ==> (local mh() ==> mh().Clone().@ret0)
 func TestHash(t *testing.T, mh MakeHash)
 
 //local h
@@ -8743,7 +8743,7 @@ package tracev1
 func Parse(r io.Reader, vers version.Version) (Trace, error)
 
 //local r
-//assume r.(io.Seeker)
+//assume r.(io.Seeker) ==> (@local r).Seek(_, _)
 func newParser(r io.Reader, ver version.Version) (*parser, error)
 
 //local buf <==> rem
@@ -9201,7 +9201,7 @@ func (r *Reader) setBufferSize(size int)
 func (r *Reader) setSeqTable(data block, off int, kind seqCode, mode byte) (int, error)
 
 //local r
-//assume r.r.(io.Seeker)
+//assume r.r.(io.Seeker) ==> (@local r.r).Seek(_, _)
 func (r *Reader) skipFrame() error
 
 //local r
@@ -9316,7 +9316,7 @@ func (*fastTextHandler) WithGroup(string) slog.Handler
 func (h *fastTextHandler) appendTime(buf *buffer.Buffer, t time.Time)
 
 //local : h buf
-//assume a.(error)
+//assume a.(error) ==> (@local @readonly @shared a).Error()
 func (h *fastTextHandler) appendValue(buf *buffer.Buffer, v slog.Value)
 
 -- log/slog/internal/buffer --
@@ -9930,7 +9930,7 @@ func (wr FrameWriteRequest) StreamID() uint32
 
 //local wr
 //assume fmt.Sprintf(_, _)
-//assume wr.write.(fmt.Stringer)
+//assume wr.write.(fmt.Stringer) ==> (@local wr.write).String()
 func (wr FrameWriteRequest) String() string
 
 //local wr
@@ -10083,7 +10083,7 @@ func (s *Server) GracefulShutdown()
 func (s *Server) registerConn(sc *serverConn)
 
 //local newf
-//assume c.(connectionStater)
+//assume c.(connectionStater) ==> (local c ==> c.ConnectionState())
 func (s *Server) serveConn(c net.Conn, opts *ServeConnOpts, newf func(*serverConn))
 
 //local s
@@ -10166,7 +10166,7 @@ func (t *Transport) logf(format string, args ...any)
 //local t
 func (t *Transport) maxHeaderListSize() uint32
 
-//assume c.(connectionStater)
+//assume c.(connectionStater) ==> (local c ==> c.ConnectionState())
 func (t *Transport) newClientConn(c net.Conn, singleUse bool, internalStateHook func()) (*ClientConn, error)
 
 //local t
@@ -12078,7 +12078,7 @@ package http3
 // Written by drfinfer from the code.
 
 //local s
-//assume h.(netHTTPHandler)
+//assume h.(netHTTPHandler) ==> (@local h).Addr(), (@local h).BaseContext(), (@local h).ListenErrHook(_), (@local h).ShutdownContext(), (@local h).TLSConfig()
 func RegisterServer(s *http.Server, opts ServerOpts)
 
 //local req
@@ -12402,7 +12402,7 @@ package nettest
 //local ifi
 func MulticastSource(network string, ifi *net.Interface) (net.IP, error)
 
-//assume err.(net.Error)
+//assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func checkForTimeoutError(t *testing.T, err error)
 
 //local : w r

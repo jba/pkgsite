@@ -22,10 +22,19 @@ import (
 // that is in an assumption file, the checker trusts the marks, and each such assertion
 // must be in the file, as in
 //
-//	//assume src.(WriterTo)
+//	//assume src.(WriterTo) ==> (@local src).WriteTo(@local)
 //	func copyBuffer(dst Writer, src Reader, buf []byte) (written int64, err error)
 //
-// It names the assertion by its text, and not by its line, so that the file needs a
+// This says that if src is a WriterTo, then its method keeps these marks. They are the
+// marks of the methods of WriterTo that the static type of src doesn't have, in the form
+// that needs.go describes. Relations and marks on results are in parentheses:
+//
+//	//assume w.(ResponseWriter) ==> (@local w).Write(@local), (local w <==> w.Header())
+//	//assume v.(Valuer) ==> (@local @readonly v).Value(), (readonly v.Value().@ret0)
+//
+// The marks repeat what the interface says, so the checker reports them if they differ.
+//
+// The directive names the assertion by its text, and not by its line, so that the file needs a
 // change only if the assertion itself changes. A case in a type switch counts as an
 // assertion: "case error" in "switch v := v.(type)" is v.(error). If a function has the
 // same assertion twice, one directive covers both.
@@ -58,21 +67,11 @@ func (c *Checker) trusted(f *ssa.Function) []*ssa.TypeAssert {
 // trusts reports whether ta gives its operand a method that has marks, and the result is
 // used.
 func (c *Checker) trusts(ta *ssa.TypeAssert) bool {
-	to, ok := ta.AssertedType.Underlying().(*types.Interface)
-	if !ok || isTypeParam(ta.AssertedType) {
+	if !types.IsInterface(ta.AssertedType) || isTypeParam(ta.AssertedType) {
 		return false
 	}
-	from := map[*types.Func]bool{}
-	if i, ok := ta.X.Type().Underlying().(*types.Interface); ok {
-		for m := range i.Methods() {
-			from[m.Origin()] = true // its marks have been checked already (T8)
-		}
-	}
-	marked := false
-	for m := range to.Methods() {
-		marked = marked || !from[m.Origin()] && !c.src.Func(m.Origin()).Empty()
-	}
-	return marked && used(ta)
+	none := func(*types.Func) []marks.Directive { return nil }
+	return c.promise(ta, "x", c.src.Func, none) != "" && used(ta)
 }
 
 // used reports whether the value that ta gives is used for more than a comparison.
@@ -155,16 +154,16 @@ func (c *Checker) checkPassedOn(f *ssa.Function) []Failure {
 	return fails
 }
 
-// AssertTexts returns the text of each type assertion in files, by the position that it
+// AssertExprs returns the syntax of each type assertion in files, by the position that it
 // has in SSA form.
-func AssertTexts(files []*ast.File) map[token.Pos]string {
-	texts := map[token.Pos]string{}
+func AssertExprs(files []*ast.File) map[token.Pos]*ast.TypeAssertExpr {
+	exprs := map[token.Pos]*ast.TypeAssertExpr{}
 	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.TypeAssertExpr:
 				if n.Type != nil {
-					texts[n.Lparen] = types.ExprString(n)
+					exprs[n.Lparen] = n
 				}
 			case *ast.TypeSwitchStmt:
 				var x ast.Expr
@@ -177,22 +176,104 @@ func AssertTexts(files []*ast.File) map[token.Pos]string {
 				x = ast.Unparen(x).(*ast.TypeAssertExpr).X
 				for _, s := range n.Body.List {
 					if s := s.(*ast.CaseClause); len(s.List) == 1 {
-						texts[s.Case] = types.ExprString(&ast.TypeAssertExpr{X: x, Type: s.List[0]})
+						exprs[s.Case] = &ast.TypeAssertExpr{X: x, Type: s.List[0]}
 					}
 				}
 			}
 			return true
 		})
 	}
-	return texts
+	return exprs
+}
+
+// Promise returns the marks that ta trusts, as they are written in an assume directive after
+// the arrow. The source of ta is e. MethodMarks and directives return what the source or an
+// assumption file says about a method of an interface.
+func (c *Checker) Promise(ta *ssa.TypeAssert, e *ast.TypeAssertExpr, methodMarks func(*types.Func) *marks.Func, directives func(*types.Func) []marks.Directive) string {
+	recv := types.ExprString(ast.Unparen(e.X))
+	switch ast.Unparen(e.X).(type) {
+	case *ast.StarExpr, *ast.UnaryExpr, *ast.BinaryExpr:
+		recv = "(" + recv + ")"
+	}
+	return c.promise(ta, recv, methodMarks, directives)
+}
+
+func (c *Checker) promise(ta *ssa.TypeAssert, recv string, methodMarks func(*types.Func) *marks.Func, directives func(*types.Func) []marks.Directive) string {
+	itemsOf := func(m *types.Func) []string {
+		fm := methodMarks(m)
+		if fm == nil {
+			fm = marks.NewFunc(m.Signature())
+		}
+		t := &target{text: recv + "." + m.Name(), recv: recv, name: m.Name(), sig: m.Signature(), method: true}
+		call, relations := c.callText(t, fm, otherModes(m, directives(m)))
+		var items []string
+		if call != "" {
+			items = append(items, call)
+		}
+		for _, r := range relations {
+			items = append(items, "("+r+")")
+		}
+		return items
+	}
+	from := map[string]*types.Func{} // by ID
+	if i, ok := ta.X.Type().Underlying().(*types.Interface); ok {
+		for m := range i.Methods() {
+			from[m.Id()] = m.Origin()
+		}
+	}
+	var items []string
+	for m := range ta.AssertedType.Underlying().(*types.Interface).Methods() {
+		m = m.Origin()
+		old := from[m.Id()]
+		if old == m {
+			continue // its marks have been checked already (T8)
+		}
+		is := itemsOf(m)
+		// The static type can have the method from another interface with the same marks.
+		if old == nil || !slices.Equal(is, itemsOf(old)) {
+			items = append(items, is...)
+		}
+	}
+	return strings.Join(items, ", ")
+}
+
+// otherModes returns the modes that the directives of a method give, except for local on a
+// parameter.
+func otherModes(f *types.Func, ds []marks.Directive) *modesOf {
+	r := &modesOf{map[int][]string{}, map[int][]string{}}
+	add := func(m map[int][]string, i int, mode string) {
+		if !slices.Contains(m[i], mode) {
+			m[i] = append(m[i], mode)
+		}
+	}
+	for _, d := range ds {
+		if d.Assume || len(d.Conds) > 0 {
+			continue
+		}
+		for _, name := range d.Names {
+			param, result, ok := marks.FindName(f.Signature(), name)
+			if !ok {
+				continue
+			}
+			for _, mode := range d.Modes {
+				if result >= 0 {
+					add(r.results, result, mode)
+				} else if mode != "local" {
+					add(r.params, param, mode)
+				}
+			}
+		}
+	}
+	return r
 }
 
 // checkAsserts compares the type assertions that the checker trusts with the assumptions
 // in the file.
 func checkAsserts(pass *analysis.Pass, c *Checker, fns []*ssa.Function, files *marks.Files, section *marks.Decls, src *passSource) []Failure {
-	texts := AssertTexts(pass.Files)
+	exprs := AssertExprs(pass.Files)
 	var fails []Failure
-	found := map[string]bool{} // key of the function, a space, and the assertion
+	type assertion struct{ key, text string } // key is that of the function
+	found := map[assertion][]string{}         // the promises
 	for _, f := range fns {
 		fn := c.declared(f)
 		if fn == nil {
@@ -200,22 +281,78 @@ func checkAsserts(pass *analysis.Pass, c *Checker, fns []*ssa.Function, files *m
 		}
 		key := marks.FuncKey(fn)
 		for _, ta := range c.Trusted(f) {
-			text := texts[ta.Pos()]
-			found[key+" "+text] = true
+			text := types.ExprString(exprs[ta.Pos()])
+			promise := c.Promise(ta, exprs[ta.Pos()], src.promised(c), src.directives)
+			found[assertion{key, text}] = append(found[assertion{key, text}], promise)
 			d := section.Funcs[key]
-			if d == nil || !slices.ContainsFunc(d.Directives, func(d marks.Directive) bool { return d.Asserted == text }) {
+			if d == nil || !slices.ContainsFunc(d.Directives, func(d marks.Directive) bool { return d.Asserted == text && d.Promise == promise }) {
 				fails = append(fails, Failure{Pos: ta.Pos(), Full: true, Result: -1, Msg: fmt.Sprintf(
-					"%s trusts the marks of %s, so the assumption file must have //assume %s above %s", text, typeString(ta.AssertedType), text, key)})
+					"%s trusts the marks of %s, so the assumption file must have //assume %s above %s", text, typeString(ta.AssertedType), AssumeText(text, promise), key)})
 			}
 		}
 	}
 	for key, d := range section.Funcs {
 		for _, dir := range d.Directives {
-			if dir.Asserted != "" && !found[key+" "+dir.Asserted] {
+			if dir.Asserted == "" {
+				continue
+			}
+			promises := found[assertion{key, dir.Asserted}]
+			if len(promises) == 0 {
 				src.errs = append(src.errs, fmt.Errorf("%s: %s has no assertion %s that needs an assumption",
-					files.Fset.Position(dir.Pos), key, strings.TrimSpace(dir.Asserted)))
+					files.Fset.Position(dir.Pos), key, dir.Asserted))
+			} else if !slices.Contains(promises, dir.Promise) {
+				src.errs = append(src.errs, fmt.Errorf("%s: the assumption about %s in %s doesn't match the marks of the interface",
+					files.Fset.Position(dir.Pos), dir.Asserted, key))
 			}
 		}
 	}
 	return fails
+}
+
+// AssumeText returns the text of an assume directive about a type assertion, after the word
+// assume.
+func AssumeText(assertion, promise string) string {
+	if promise == "" {
+		return assertion
+	}
+	return assertion + " ==> " + promise
+}
+
+// checkPromises checks the directives about type assertions in f, a function in a package
+// with directives.
+func (c *Checker) checkPromises(f *ssa.Function, exprs map[token.Pos]*ast.TypeAssertExpr, src *passSource) {
+	for _, ta := range c.Trusted(f) {
+		e := exprs[ta.Pos()]
+		if e == nil {
+			continue
+		}
+		text := types.ExprString(e)
+		for _, dir := range c.AssumeAt(ta.Pos()) {
+			if dir.Asserted != text {
+				continue
+			}
+			if promise := c.Promise(ta, e, src.promised(c), src.directives); dir.Promise != promise {
+				src.errs = append(src.errs, &marks.Error{Pos: dir.Pos, Msg: fmt.Sprintf(
+					"this must be //drf:assume %s, from the marks of %s", AssumeText(text, promise), typeString(ta.AssertedType))})
+			}
+		}
+	}
+}
+
+// promised returns a function that finds what the source or the assumption files say about
+// the methods of interfaces.
+func (s *passSource) promised(c *Checker) func(*types.Func) *marks.Func {
+	return func(f *types.Func) *marks.Func {
+		if m := s.Func(f); m != nil {
+			return m
+		}
+		return c.src.Func(f)
+	}
+}
+
+func (s *passSource) directives(f *types.Func) []marks.Directive {
+	if d, _ := s.names.Decl(marks.PkgPath(f), marks.FuncKey(f)); d != nil {
+		return d.Directives
+	}
+	return nil
 }

@@ -61,9 +61,14 @@ directly in the result, and then the result is local.
 //assume local p above a function means that nothing checks the mark, even when the
 checker looks at the function's body. The comment says why it is right.
 //assume with no mode or name means that nothing in the function's body is checked.
-//assume x.(T) is about the type assertion x.(T) in the function's body, or about a type
-switch on x with a case for T. It means that the methods of the type found there keep the
-marks of the interface T. Go code can say //drf:assume x.(T) above the assertion.
+//assume x.(T) ==> (@local x).M(@local) is about the type assertion x.(T) in the
+function's body, or about a type switch on x with a case for T. It means that if x has the
+type T, then its method M keeps the marks after the arrow. They repeat the marks of the
+interface T, except for methods that the static type of x has with the same marks. Methods
+are separated by commas. An argument without marks is _. What the interface says about a
+result is in parentheses: (local x <==> x.M()), or (readonly x.M()). If M has several
+results, they are x.M().err, or x.M().@ret1 if they have no names. Go code can say
+//drf:assume x.(T) ==> ... above the assertion.
 
 A directive above a type, with no name, sets the mode for every value of that type.
 With //default, as in //default frozen, it sets only the default: a mark on a parameter,

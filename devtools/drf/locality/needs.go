@@ -113,33 +113,72 @@ func (c *Checker) needs(f *ssa.Function, m *marks.Func, texts map[token.Pos]ast.
 
 // targetNeeds returns the text for the marks of t that are needed.
 func (c *Checker) targetNeeds(t *target, needed func(func(*marks.Func)) bool) []string {
+	m := &marks.Func{Params: make([]marks.Param, len(t.marks.Params)), Results: make([]marks.Result, len(t.marks.Results))}
+	for i, p := range t.marks.Params {
+		if !p.Local || !needed(func(m *marks.Func) { m.Params[i].Local, m.Params[i].If = false, nil }) {
+			continue
+		}
+		m.Params[i].Local = true
+		for j, r := range t.marks.Results {
+			if !slices.Contains(r.From, i) {
+				continue
+			}
+			m.AddFrom(j, i)
+			if !isNew(r) || !needed(func(m *marks.Func) { m.Results[j].Old = slices.Clone(m.Results[j].From) }) {
+				m.AddOld(j, i)
+			}
+		}
+	}
 	var lines []string
+	call, relations := c.callText(t, m, nil)
+	if call != "" {
+		lines = append(lines, "assume "+call)
+	}
+	for _, r := range relations {
+		lines = append(lines, "assume "+r)
+	}
+	return lines
+}
+
+// A modesOf gives the modes of a method that aren't about locality, by the index of the
+// parameter or the result.
+type modesOf struct {
+	params, results map[int][]string
+}
+
+// callText returns the marks m of a method or function in the form of a call, such as
+// (@local w).Write(@local), and in the form of relations about its results, such as
+// local n <==> n.Parent(). The call is empty if it would have no marks.
+func (c *Checker) callText(t *target, m *marks.Func, other *modesOf) (call string, relations []string) {
+	if other == nil {
+		other = new(modesOf)
+	}
 	off := 0
 	if t.method {
 		off = 1
 	}
 	recv := t.recv
-	args := make([]string, len(t.marks.Params)-off)
-	for i := range args {
-		args[i] = "_"
-	}
-	plain := false // whether to write a line of the first form
-	for i, p := range t.marks.Params {
-		if !p.Local || !needed(func(m *marks.Func) { m.Params[i].Local, m.Params[i].If = false, nil }) {
-			continue
+	args := slices.Repeat([]string{"_"}, len(m.Params)-off)
+	result := func(args []string, j int) string {
+		s := t.text + "(" + strings.Join(args, ", ") + ")"
+		if len(m.Results) > 1 {
+			s += "." + marks.ResultName(t.sig, j)
 		}
+		return s
+	}
+	for i, p := range m.Params {
 		related := false
-		for j, r := range t.marks.Results {
+		for j, r := range m.Results {
 			// Results that are always global, such as errors, can't refer to p.
-			if !slices.Contains(r.From, i) || c.kind(t.sig.Results().At(j).Type()) != reference {
+			if !p.Local || !slices.Contains(r.From, i) || c.kind(t.sig.Results().At(j).Type()) != reference {
 				continue
 			}
 			related = true
-			arrow := "<==>"
-			if isNew(r) && needed(func(m *marks.Func) { m.Results[j].Old = slices.Clone(m.Results[j].From) }) {
-				arrow = "==>"
+			arrow := "==>"
+			if slices.Contains(r.Old, i) {
+				arrow = "<==>"
 			}
-			who := recv
+			who := t.recv
 			as := slices.Repeat([]string{"_"}, len(args))
 			if i >= off {
 				who = "@arg" + fmt.Sprint(i-off)
@@ -148,28 +187,36 @@ func (c *Checker) targetNeeds(t *target, needed func(func(*marks.Func)) bool) []
 				}
 				as[i-off] = who
 			}
-			call := t.text + "(" + strings.Join(as, ", ") + ")"
-			if len(t.marks.Results) > 1 {
-				call += "." + marks.ResultName(t.sig, j)
-			}
-			lines = append(lines, fmt.Sprintf("assume local %s %s %s", who, arrow, call))
+			relations = append(relations, fmt.Sprintf("local %s %s %s", who, arrow, result(as, j)))
 		}
-		switch {
-		case related:
-		case i < off:
-			recv, plain = "(@local "+recv+")", true
-		default:
-			args[i-off], plain = "@local", true
+		modes := other.params[i]
+		if p.Local && !related {
+			modes = slices.Concat([]string{"local"}, modes)
 		}
+		if len(modes) == 0 {
+			continue
+		}
+		s := "@" + strings.Join(modes, " @")
+		if i < off {
+			recv = "(" + s + " " + recv + ")"
+		} else {
+			args[i-off] = s
+		}
+		call = "yes"
 	}
-	if plain {
+	if call != "" {
 		text := t.text
 		if t.method {
 			text = recv + "." + t.name
 		}
-		lines = append([]string{"assume " + text + "(" + strings.Join(args, ", ") + ")"}, lines...)
+		call = text + "(" + strings.Join(args, ", ") + ")"
 	}
-	return lines
+	for j := range m.Results {
+		if modes := other.results[j]; len(modes) > 0 {
+			relations = append(relations, strings.Join(modes, " ")+" "+result(slices.Repeat([]string{"_"}, len(args)), j))
+		}
+	}
+	return call, relations
 }
 
 // targets returns the targets in f and the function literals in it, in the order of the

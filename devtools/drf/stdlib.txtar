@@ -23,13 +23,16 @@ at a time. It trusts only these:
   - the marks on the methods of an interface, where the code asserts that a value has
     the interface's type. Each such place is listed. For example,
 
-	//assume src.(WriterTo)
+	//assume src.(WriterTo) ==> (@local src).WriteTo(@local)
 	func copyBuffer(dst Writer, src Reader, buf []byte) (written int64, err error)
 
-    says that in copyBuffer, the methods of the type found by src.(WriterTo) keep the marks
-    of WriterTo. A case in a type switch counts as an assertion. The checker reports an
-    assertion that isn't listed, and a listed one that is no longer in the code.
-    Changes to the rest of the function don't matter.
+    says that in copyBuffer, if src is a WriterTo, then its WriteTo method keeps these
+    marks. They are the marks of WriterTo, except for methods that the static type of src
+    has with the same marks. See assumptions.txtar for the notation. A case in a type
+    switch counts as an assertion. The checker reports an assertion that isn't listed, a
+    listed one that is no longer in the code, and marks that differ from the interface's.
+    Changes to the rest of the function don't matter. The command drfinfer writes these
+    lines.
   - that the same is true where package reflect stores a value in an interface.
   - that a function passed to the standard library doesn't break a mark such as
     //local f.@arg. The caller is checked for that.
@@ -58,7 +61,7 @@ package tar
 
 // Written by drfinfer from the code.
 
-//assume fi.(FileInfoNames)
+//assume fi.(FileInfoNames) ==> (@local fi).Gname(), (@local fi).Uname()
 func FileInfoHeader(fi fs.FileInfo, link string) (*Header, error)
 
 //local r ==> @ret
@@ -74,7 +77,7 @@ func alignSparseEntries(src []sparseEntry, size int64) []sparseEntry
 func appendSparseEntry(spd sparseDatas, ent sparseEntry) (sparseDatas, error)
 
 //local r
-//assume r.(io.Seeker)
+//assume r.(io.Seeker) ==> (@local r).Seek(_, _)
 func discard(r io.Reader, n int64) error
 
 //local r
@@ -441,7 +444,7 @@ func (s sparseElem) offset() []byte
 func (sr *sparseFileReader) Read(b []byte) (n int, err error)
 
 //local : sr w
-//assume w.(io.WriteSeeker)
+//assume w.(io.WriteSeeker) ==> (@local w).Seek(_, _)
 func (sr *sparseFileReader) WriteTo(w io.Writer) (n int64, err error)
 
 //local sr
@@ -451,7 +454,7 @@ func (sr sparseFileReader) logicalRemaining() int64
 func (sr sparseFileReader) physicalRemaining() int64
 
 //local : sw r
-//assume r.(io.ReadSeeker)
+//assume r.(io.ReadSeeker) ==> (@local r).Seek(_, _)
 func (sw *sparseFileWriter) ReadFrom(r io.Reader) (n int64, err error)
 
 //local : sw b
@@ -491,8 +494,8 @@ func findDirectory64End(r io.ReaderAt, directoryEndOffset int64) (int64, error)
 //local b
 func findSignatureInBlock(b []byte) int
 
-//assume flateReaderPool.Get().(io.ReadCloser)
-//assume fr.(flate.Resetter)
+//assume flateReaderPool.Get().(io.ReadCloser) ==> (@local flateReaderPool.Get()).Close(), (@local flateReaderPool.Get()).Read(@local)
+//assume fr.(flate.Resetter) ==> (@local fr).Reset(@local, @local)
 func newFlateReader(r io.Reader) io.ReadCloser
 
 //local : r f
@@ -540,7 +543,7 @@ func (h *FileHeader) hasDataDescriptor() bool
 //local rc
 func (rc *ReadCloser) Close() error
 
-//assume rc.(fs.File)
+//assume rc.(fs.File) ==> (local rc <==> rc.Stat().@ret0)
 func (r *Reader) Open(name string) (fs.File, error)
 
 //local r
@@ -793,8 +796,8 @@ func (b *Reader) UnreadByte() error
 func (b *Reader) UnreadRune() error
 
 //local : b w
-//assume b.rd.(io.WriterTo)
-//assume w.(io.ReaderFrom)
+//assume b.rd.(io.WriterTo) ==> (@local b.rd).WriteTo(@local)
+//assume w.(io.ReaderFrom) ==> (@local w).ReadFrom(@local)
 func (b *Reader) WriteTo(w io.Writer) (n int64, err error)
 
 //local b <==> finalFragment
@@ -846,7 +849,7 @@ func (b *Writer) Buffered() int
 func (b *Writer) Flush() error
 
 //local : b r
-//assume b.wr.(io.ReaderFrom)
+//assume b.wr.(io.ReaderFrom) ==> (@local b.wr).ReadFrom(@local)
 func (b *Writer) ReadFrom(r io.Reader) (n int64, err error)
 
 //local b
@@ -865,7 +868,7 @@ func (b *Writer) WriteByte(c byte) error
 func (b *Writer) WriteRune(r rune) (size int, err error)
 
 //local b
-//assume b.wr.(io.StringWriter)
+//assume b.wr.(io.StringWriter) ==> (@local b.wr).WriteString(_)
 func (b *Writer) WriteString(s string) (int, error)
 
 -- bytes --
@@ -1249,7 +1252,7 @@ func buildHuffmanNode(t *huffmanTree, codes []huffmanCode, level uint32) (nodeIn
 func inverseBWT(tt []uint32, origPtr uint, c []uint) uint32
 
 //local r ==> @ret
-//assume r.(io.ByteReader)
+//assume r.(io.ByteReader) ==> (@local r).ReadByte()
 func newBitReader(r io.Reader) bitReader
 
 //local lengths
@@ -1458,7 +1461,7 @@ func (f *decompressor) huffSym(h *huffmanDecoder) (int, error)
 func (f *decompressor) huffmanBlock()
 
 //local f
-//assume r.(Reader)
+//assume r.(Reader) ==> (@local r).ReadByte()
 func (f *decompressor) makeReader(r io.Reader)
 
 //local f
@@ -1696,11 +1699,11 @@ func (z *Reader) Close() error
 func (z *Reader) Multistream(ok bool)
 
 //local z
-//assume r.(flate.Reader)
+//assume r.(flate.Reader) ==> (@local r).ReadByte()
 func (z *Reader) Reset(r io.Reader) error
 
 //local z
-//assume z.decompressor.(flate.Resetter)
+//assume z.decompressor.(flate.Resetter) ==> (@local z.decompressor).Reset(@local, @local)
 func (z *Reader) readHeader() (hdr Header, err error)
 
 //local z
@@ -1757,7 +1760,7 @@ func (r *Reader) Read(b []byte) (int, error)
 func (r *Reader) Reset(src io.Reader, order Order, litWidth int)
 
 //local r
-//assume src.(io.ByteReader)
+//assume src.(io.ByteReader) ==> (@local src).ReadByte()
 func (r *Reader) init(src io.Reader, order Order, litWidth int)
 
 //local r
@@ -1773,7 +1776,7 @@ func (w *Writer) Reset(dst io.Writer, order Order, litWidth int)
 func (w *Writer) Write(p []byte) (n int, err error)
 
 //local w
-//assume dst.(writer)
+//assume dst.(writer) ==> (@local dst).Flush(), (@local dst).WriteByte(_)
 func (w *Writer) init(dst io.Writer, order Order, litWidth int)
 
 //local w
@@ -1836,8 +1839,8 @@ func (z *reader) Close() error
 func (z *reader) Read(p []byte) (int, error)
 
 //local : z dict
-//assume r.(flate.Reader)
-//assume z.decompressor.(flate.Resetter)
+//assume r.(flate.Reader) ==> (@local r).ReadByte()
+//assume z.decompressor.(flate.Resetter) ==> (@local z.decompressor).Reset(@local, @local)
 func (z *reader) Reset(r io.Reader, dict []byte) error
 
 -- container/heap --
@@ -1997,7 +2000,7 @@ type afterFuncer interface {
 //local c <==> @ret
 func (c *cancelCtx) Done() <-chan struct{}
 
-//assume err.(error)
+//assume err.(error) ==> (@local @readonly @shared err).Error()
 func (c *cancelCtx) Err() error
 
 //local key
@@ -2005,8 +2008,8 @@ func (c *cancelCtx) Err() error
 func (c *cancelCtx) Value(key any) any
 
 //local c
-//assume parent.(afterFuncer)
-//assume err.(error)
+//assume parent.(afterFuncer) ==> (@local parent).AfterFunc(@local)
+//assume err.(error) ==> (@local @readonly @shared err).Error()
 func (c *cancelCtx) propagateCancel(parent Context, child canceler)
 
 type canceler interface {
@@ -2043,7 +2046,7 @@ package crypto
 // Written by drfinfer from the code.
 
 //local : signer rand msg opts
-//assume signer.(MessageSigner)
+//assume signer.(MessageSigner) ==> (@local signer).SignMessage(@local, @local, @local)
 func SignMessage(signer Signer, rand io.Reader, msg []byte, opts SignerOpts) (signature []byte, err error)
 
 type Decapsulator interface {
@@ -2099,12 +2102,12 @@ package cipher
 
 //local iv
 //local b <==> @ret
-//assume b.(cbcDecAble)
+//assume b.(cbcDecAble) ==> (@local b).NewCBCDecrypter(@local)
 func NewCBCDecrypter(b Block, iv []byte) BlockMode
 
 //local iv
 //local b <==> @ret
-//assume b.(cbcEncAble)
+//assume b.(cbcEncAble) ==> (@local b).NewCBCEncrypter(@local)
 func NewCBCEncrypter(b Block, iv []byte) BlockMode
 
 //local iv
@@ -2117,7 +2120,7 @@ func NewCFBEncrypter(block Block, iv []byte) Stream
 
 //local iv
 //local block <==> @ret
-//assume block.(ctrAble)
+//assume block.(ctrAble) ==> (@local block).NewCTR(@local)
 func NewCTR(block Block, iv []byte) Stream
 
 //local cipher <==> @ret0
@@ -2168,7 +2171,7 @@ func newCFB(block Block, iv []byte, decrypt bool) Stream
 func newGCM(cipher Block, nonceSize, tagSize int) (AEAD, error)
 
 //local cipher <==> @ret0
-//assume cipher.(gcmAble)
+//assume cipher.(gcmAble) ==> (@local cipher).NewGCM(_, _)
 func newGCMFallback(cipher Block, nonceSize, tagSize int) (AEAD, error)
 
 //local in <==> head
@@ -2213,7 +2216,7 @@ type Stream interface {
 func (r StreamReader) Read(dst []byte) (n int, err error)
 
 //local w
-//assume w.W.(io.Closer)
+//assume w.W.(io.Closer) ==> (@local w.W).Close()
 func (w StreamWriter) Close() error
 
 //local : w src
@@ -2653,11 +2656,11 @@ func Marshal(curve Curve, x, y *big.Int) []byte
 func MarshalCompressed(curve Curve, x, y *big.Int) []byte
 
 //local : curve data
-//assume curve.(unmarshaler)
+//assume curve.(unmarshaler) ==> (@local curve).Unmarshal(@local), (@local curve).UnmarshalCompressed(@local)
 func Unmarshal(curve Curve, data []byte) (x, y *big.Int)
 
 //local : curve data
-//assume curve.(unmarshaler)
+//assume curve.(unmarshaler) ==> (@local curve).Unmarshal(@local), (@local curve).UnmarshalCompressed(@local)
 func UnmarshalCompressed(curve Curve, data []byte) (x, y *big.Int)
 
 //local params
@@ -3726,7 +3729,7 @@ func cipherRC4(key, iv []byte, isRead bool) any
 //local clientHello ==> @ret
 func clientHelloInfo(ctx context.Context, c *Conn, clientHello *clientHelloMsg) *ClientHelloInfo
 
-//assume in.(hash.Cloner)
+//assume in.(hash.Cloner) ==> (local in ==> in.Clone().@ret0)
 func cloneHash(in hash.Hash, h crypto.Hash) hash.Hash
 
 //local : outer inner ech
@@ -3808,7 +3811,7 @@ func mutualCipherSuiteTLS13(have []uint16, want uint16) *cipherSuiteTLS13
 func negotiateALPN(serverProtos, clientProtos []string, quic bool) (string, error)
 
 //local h ==> @ret
-//assume h().(constantTimeHash)
+//assume h().(constantTimeHash) ==> (@local h()).ConstantTimeSum(@local)
 func newConstantTimeHash(h func() hash.Hash) func() hash.Hash
 
 //local cipherSuite
@@ -3854,7 +3857,7 @@ func readUint8LengthPrefixed(s *cryptobyte.String, out *[]byte) bool
 func selectCipherSuite(ids, supportedIDs []uint16, ok func(*cipherSuite) bool) *cipherSuite
 
 //local : c peerAlgs
-//assume c.PrivateKey.(crypto.Signer)
+//assume c.PrivateKey.(crypto.Signer) ==> (local c.PrivateKey <==> c.PrivateKey.Public()), (@local c.PrivateKey).Sign(@local, @local, @local)
 func selectSignatureScheme(vers uint16, c *Certificate, peerAlgs []SignatureScheme) (SignatureScheme, error)
 
 //local slices
@@ -3888,7 +3891,7 @@ func supportsECDHE(c *Config, version uint16, supportedCurves []CurveID, support
 func tls10MAC(h hash.Hash, out, seq, header, data, extra []byte) []byte
 
 //local msg
-//assume msg.(handshakeMessageWithOriginalBytes)
+//assume msg.(handshakeMessageWithOriginalBytes) ==> (local msg <==> msg.originalBytes())
 func transcriptMsg(msg handshakeMessage, h transcriptHash) error
 
 //local readonly wanted if fmt.Sprintf(_, wanted)
@@ -3900,7 +3903,7 @@ func unmarshalCertificate(s *cryptobyte.String, certificate *Certificate) bool
 
 //local cert
 //assume fmt.Sprintf(_, _)
-//assume cert.PrivateKey.(crypto.Signer)
+//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local)
 func unsupportedCertificateError(cert *Certificate) error
 
 //local : pubkey signed
@@ -3927,8 +3930,8 @@ func (e *CertificateVerificationError) Unwrap() error
 func (c *ClientHelloInfo) Context() context.Context
 
 //local chi
-//assume c.PrivateKey.(crypto.Signer)
-//assume c.PrivateKey.(crypto.Decrypter)
+//assume c.PrivateKey.(crypto.Signer) ==> (local c.PrivateKey <==> c.PrivateKey.Public()), (@local c.PrivateKey).Sign(@local, @local, @local)
+//assume c.PrivateKey.(crypto.Decrypter) ==> (@local c.PrivateKey).Decrypt(@local, @local, @local), (local c.PrivateKey <==> c.PrivateKey.Public())
 func (chi *ClientHelloInfo) SupportsCertificate(c *Certificate) error
 
 //local cs <==> ticket
@@ -4034,8 +4037,8 @@ func (c *Conn) loadSession(hello *clientHelloMsg) (
 	session *SessionState, earlySecret *tls13.EarlySecret, binderKey []byte, err error)
 
 //local c
-//assume c.out.cipher.(cipher.AEAD)
-//assume c.out.cipher.(cbcMode)
+//assume c.out.cipher.(cipher.AEAD) ==> (@local c.out.cipher).NonceSize(), (@local c.out.cipher).Open(_, @local, @local, @local), (local @arg0 <==> c.out.cipher.Open(@arg0, _, _, _).@ret0), (@local c.out.cipher).Overhead(), (@local c.out.cipher).Seal(_, @local, @local, @local), (local @arg0 <==> c.out.cipher.Seal(@arg0, _, _, _))
+//assume c.out.cipher.(cbcMode) ==> (@local c.out.cipher).BlockSize(), (@local c.out.cipher).CryptBlocks(@local, @local), (@local c.out.cipher).SetIV(@local)
 func (c *Conn) maxPayloadSizeForWrite(typ recordType) int
 
 //local c
@@ -4051,7 +4054,7 @@ func (c *Conn) quicWriteCryptoData(level QUICEncryptionLevel, data []byte)
 //local : c r
 func (c *Conn) readFromUntil(r io.Reader, n int) error
 
-//assume err.(net.Error)
+//assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func (c *Conn) readRecordOrCCS(expectChangeCipherSpec bool) error
 
 //local c ==> @ret
@@ -4158,7 +4161,7 @@ func (c *cipherSuiteTLS13) nextTrafficSecret(trafficSecret []byte) []byte
 //local : c trafficSecret
 func (c *cipherSuiteTLS13) trafficKey(trafficSecret []byte) (key, iv []byte)
 
-//assume chainToSend.PrivateKey.(crypto.Signer)
+//assume chainToSend.PrivateKey.(crypto.Signer) ==> (local chainToSend.PrivateKey <==> chainToSend.PrivateKey.Public()), (@local chainToSend.PrivateKey).Sign(@local, @local, @local)
 func (hs *clientHandshakeState) doFullHandshake() error
 
 //local out
@@ -4170,7 +4173,7 @@ func (hs *clientHandshakeState) sendFinished(out []byte) error
 //local hs
 func (hs *clientHandshakeState) serverResumedSession() bool
 
-//assume cert.PrivateKey.(crypto.Signer)
+//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local)
 func (hs *clientHandshakeStateTLS13) sendClientCertificate() error
 
 //local m ==> @ret
@@ -4236,7 +4239,7 @@ func (ka *ecdheKeyAgreement) generateClientKeyExchange(config *Config, clientHel
 
 //local : ka cert clientHello hello
 //assume fmt.Sprintf(_, _)
-//assume cert.PrivateKey.(crypto.Signer)
+//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local)
 func (ka *ecdheKeyAgreement) generateServerKeyExchange(config *Config, cert *Certificate, clientHello *clientHelloMsg, hello *serverHelloMsg) (*serverKeyExchangeMsg, error)
 
 //local : ka config cert ckx
@@ -4289,21 +4292,21 @@ func (hc *halfConn) changeCipherSpec() error
 
 //local hc
 //local record <==> @ret0
-//assume hc.cipher.(cipher.Stream)
-//assume hc.cipher.(aead)
-//assume hc.cipher.(cbcMode)
+//assume hc.cipher.(cipher.Stream) ==> (@local hc.cipher).XORKeyStream(@local, @local)
+//assume hc.cipher.(aead) ==> (@local hc.cipher).NonceSize(), (@local hc.cipher).Open(_, @local, @local, @local), (local @arg0 <==> hc.cipher.Open(@arg0, _, _, _).@ret0), (@local hc.cipher).Overhead(), (@local hc.cipher).Seal(_, @local, @local, @local), (local @arg0 <==> hc.cipher.Seal(@arg0, _, _, _)), (@local hc.cipher).explicitNonceLen()
+//assume hc.cipher.(cbcMode) ==> (@local hc.cipher).BlockSize(), (@local hc.cipher).CryptBlocks(@local, @local), (@local hc.cipher).SetIV(@local)
 func (hc *halfConn) decrypt(record []byte) ([]byte, recordType, error)
 
 //local : hc payload rand
 //local record <==> @ret0
-//assume hc.cipher.(cipher.Stream)
-//assume hc.cipher.(aead)
-//assume hc.cipher.(cbcMode)
+//assume hc.cipher.(cipher.Stream) ==> (@local hc.cipher).XORKeyStream(@local, @local)
+//assume hc.cipher.(aead) ==> (@local hc.cipher).NonceSize(), (@local hc.cipher).Open(_, @local, @local, @local), (local @arg0 <==> hc.cipher.Open(@arg0, _, _, _).@ret0), (@local hc.cipher).Overhead(), (@local hc.cipher).Seal(_, @local, @local, @local), (local @arg0 <==> hc.cipher.Seal(@arg0, _, _, _)), (@local hc.cipher).explicitNonceLen()
+//assume hc.cipher.(cbcMode) ==> (@local hc.cipher).BlockSize(), (@local hc.cipher).CryptBlocks(@local, @local), (@local hc.cipher).SetIV(@local)
 func (hc *halfConn) encrypt(record, payload []byte, rand io.Reader) ([]byte, error)
 
 //local hc
-//assume hc.cipher.(aead)
-//assume hc.cipher.(cbcMode)
+//assume hc.cipher.(aead) ==> (@local hc.cipher).NonceSize(), (@local hc.cipher).Open(_, @local, @local, @local), (local @arg0 <==> hc.cipher.Open(@arg0, _, _, _).@ret0), (@local hc.cipher).Overhead(), (@local hc.cipher).Seal(_, @local, @local, @local), (local @arg0 <==> hc.cipher.Seal(@arg0, _, _, _)), (@local hc.cipher).explicitNonceLen()
+//assume hc.cipher.(cbcMode) ==> (@local hc.cipher).BlockSize(), (@local hc.cipher).CryptBlocks(@local, @local), (@local hc.cipher).SetIV(@local)
 func (hc *halfConn) explicitNonceLen() int
 
 //local hc
@@ -4313,7 +4316,7 @@ func (hc *halfConn) incSeq()
 func (hc *halfConn) prepareCipherSpec(version uint16, cipher any, mac hash.Hash)
 
 //local hc
-//assume err.(net.Error)
+//assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func (hc *halfConn) setErrorLocked(err error) error
 
 //local : hc suite
@@ -4434,7 +4437,7 @@ func (ka rsaKeyAgreement) generateClientKeyExchange(config *Config, clientHello 
 func (ka rsaKeyAgreement) generateServerKeyExchange(config *Config, cert *Certificate, clientHello *clientHelloMsg, hello *serverHelloMsg) (*serverKeyExchangeMsg, error)
 
 //local : config cert ckx
-//assume cert.PrivateKey.(crypto.Decrypter)
+//assume cert.PrivateKey.(crypto.Decrypter) ==> (@local cert.PrivateKey).Decrypt(@local, @local, @local), (local cert.PrivateKey <==> cert.PrivateKey.Public())
 func (ka rsaKeyAgreement) processClientKeyExchange(config *Config, cert *Certificate, ckx *clientKeyExchangeMsg, version uint16) ([]byte, error)
 
 //local : config clientHello serverHello cert skx
@@ -4443,8 +4446,8 @@ func (ka rsaKeyAgreement) processServerKeyExchange(config *Config, clientHello *
 //local : hs c
 func (hs *serverHandshakeState) cipherSuiteOk(c *cipherSuite) bool
 
-//assume hs.cert.PrivateKey.(crypto.Signer)
-//assume hs.cert.PrivateKey.(crypto.Decrypter)
+//assume hs.cert.PrivateKey.(crypto.Signer) ==> (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public()), (@local hs.cert.PrivateKey).Sign(@local, @local, @local)
+//assume hs.cert.PrivateKey.(crypto.Decrypter) ==> (@local hs.cert.PrivateKey).Decrypt(@local, @local, @local), (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public())
 func (hs *serverHandshakeState) processClientHello() error
 
 //local out
@@ -4456,7 +4459,7 @@ func (hs *serverHandshakeState) sendFinished(out []byte) error
 //local hs
 func (hs *serverHandshakeStateTLS13) requestClientCert() bool
 
-//assume hs.cert.PrivateKey.(crypto.Signer)
+//assume hs.cert.PrivateKey.(crypto.Signer) ==> (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public()), (@local hs.cert.PrivateKey).Sign(@local, @local, @local)
 func (hs *serverHandshakeStateTLS13) sendServerCertificate() error
 
 //local hs
@@ -4530,11 +4533,11 @@ func (nc *nameConstraintsSet[T, V]) search(s V, cmp func(T, V) int, match func(T
 // Written by drfinfer from the code.
 
 //local rand
-//assume priv.(crypto.Signer)
+//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local)
 func CreateCertificate(rand io.Reader, template, parent *Certificate, pub, priv any) ([]byte, error)
 
 //local rand
-//assume priv.(crypto.Signer)
+//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local)
 func CreateCertificateRequest(rand io.Reader, template *CertificateRequest, priv any) (csr []byte, err error)
 
 //local : rand priv
@@ -4736,7 +4739,7 @@ func (c *Certificate) CheckSignature(algo SignatureAlgorithm, signed, signature 
 func (c *Certificate) CheckSignatureFrom(parent *Certificate) error
 
 //local : rand priv
-//assume priv.(crypto.Signer)
+//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local)
 func (c *Certificate) CreateCRL(rand io.Reader, priv any, revokedCerts []pkix.RevokedCertificate, now, expiry time.Time) (crlBytes []byte, err error)
 
 //local : c other
@@ -4918,7 +4921,7 @@ func (db *DB) Ping() error
 func (db *DB) PingContext(ctx context.Context) error
 
 //local db
-//assume db.connector.(io.Closer)
+//assume db.connector.(io.Closer) ==> (@local db.connector).Close()
 //contended db
 func (db *DB) Close() error
 
@@ -5007,9 +5010,9 @@ func Register(name string, driver driver.Driver)
 // Rows of some drivers keeps the arguments until it is closed.
 
 //local : ci ds
-//assume si.(driver.NamedValueChecker)
-//assume ci.(driver.NamedValueChecker)
-//assume si.(driver.ColumnConverter)
+//assume si.(driver.NamedValueChecker) ==> (@local si).CheckNamedValue(@local)
+//assume ci.(driver.NamedValueChecker) ==> (@local ci).CheckNamedValue(@local)
+//assume si.(driver.ColumnConverter) ==> (@local si).ColumnConverter(_)
 //assume local args
 //local args ==> @ret0
 func driverArgsConnLocked(ci driver.Conn, ds *driverStmt, args []any) ([]driver.NamedValue, error)
@@ -5025,21 +5028,21 @@ func rowsiFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, arg
 
 //local : db ctx release
 //local dc ==> res
-//assume dc.ci.(driver.ExecerContext)
-//assume dc.ci.(driver.Execer)
+//assume dc.ci.(driver.ExecerContext) ==> (@local dc.ci).ExecContext(@local, _, @local @readonly)
+//assume dc.ci.(driver.Execer) ==> (@local dc.ci).Exec(_, @local)
 //assume local args
 func (db *DB) execDC(ctx context.Context, dc *driverConn, release func(error), query string, args []any) (res Result, err error)
 
 //local db
-//assume dc.ci.(driver.QueryerContext)
-//assume dc.ci.(driver.Queryer)
+//assume dc.ci.(driver.QueryerContext) ==> (@local dc.ci).QueryContext(@local, _, @local @readonly)
+//assume dc.ci.(driver.Queryer) ==> (@local dc.ci).Query(_, @local)
 //assume local args
 func (db *DB) queryDC(ctx, txctx context.Context, dc *driverConn, releaseConn func(error), query string, args []any) (*Rows, error)
 
 // A Scan method of dest must not keep src, and dest must not be a *Rows, because then
 // rs keeps it.
 //
-//assume rs.rowsi.(driver.RowsColumnScanner)
+//assume rs.rowsi.(driver.RowsColumnScanner) ==> (@local rs.rowsi).NextRow(), (@local rs.rowsi).ScanColumn(@local, _, @local)
 //assume local : rs dest
 func (rs *Rows) scanLocked(dest ...any) error
 
@@ -5054,7 +5057,7 @@ func (ns *NullString) Scan(value any) error
 //local value ==> @ret
 func Named(name string, value any) NamedArg
 
-//assume driveri.(driver.DriverContext)
+//assume driveri.(driver.DriverContext) ==> (@local driveri).OpenConnector(_)
 func Open(driverName, dataSourceName string) (*DB, error)
 
 //local rv
@@ -5067,32 +5070,32 @@ func asString(src any) string
 //local vr
 func callValuerValue(vr driver.Valuer) (v driver.Value, err error)
 
-//assume src.(decimalDecompose)
-//assume dest.(decimalCompose)
-//assume src.(driver.Rows)
-//assume dest.(Scanner)
+//assume src.(decimalDecompose) ==> (@local src).Decompose(@local)
+//assume dest.(decimalCompose) ==> (@local dest).Compose(_, _, @local, _)
+//assume src.(driver.Rows) ==> (@local src).Close(), (@local src).Columns(), (@local src).Next(@local)
+//assume dest.(Scanner) ==> (@local dest).Scan(@local)
 func convertAssignRows(dest, src any, rows *Rows) error
 
 //local : ctx opts ci
-//assume ci.(driver.ConnBeginTx)
+//assume ci.(driver.ConnBeginTx) ==> (@local ci).BeginTx(@local, _)
 func ctxDriverBegin(ctx context.Context, opts *TxOptions, ci driver.Conn) (driver.Tx, error)
 
 //local : ctx execerCtx execer nvdargs
 func ctxDriverExec(ctx context.Context, execerCtx driver.ExecerContext, execer driver.Execer, query string, nvdargs []driver.NamedValue) (driver.Result, error)
 
 //local : ctx ci
-//assume ci.(driver.ConnPrepareContext)
+//assume ci.(driver.ConnPrepareContext) ==> (@local ci).PrepareContext(@local, _)
 func ctxDriverPrepare(ctx context.Context, ci driver.Conn, query string) (driver.Stmt, error)
 
 //local : ctx queryerCtx queryer nvdargs
 func ctxDriverQuery(ctx context.Context, queryerCtx driver.QueryerContext, queryer driver.Queryer, query string, nvdargs []driver.NamedValue) (driver.Rows, error)
 
 //local : ctx si nvdargs
-//assume si.(driver.StmtExecContext)
+//assume si.(driver.StmtExecContext) ==> (@local si).ExecContext(@local, @local)
 func ctxDriverStmtExec(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Result, error)
 
 //local : ctx si nvdargs
-//assume si.(driver.StmtQueryContext)
+//assume si.(driver.StmtQueryContext) ==> (@local si).QueryContext(@local, @local)
 func ctxDriverStmtQuery(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Rows, error)
 
 //local nv
@@ -5106,11 +5109,11 @@ func describeNamedValue(nv *driver.NamedValue) string
 func namedValueToValue(named []driver.NamedValue) ([]driver.Value, error)
 
 //local rowsi
-//assume rowsi.(driver.RowsColumnTypeScanType)
-//assume rowsi.(driver.RowsColumnTypeDatabaseTypeName)
-//assume rowsi.(driver.RowsColumnTypeLength)
-//assume rowsi.(driver.RowsColumnTypeNullable)
-//assume rowsi.(driver.RowsColumnTypePrecisionScale)
+//assume rowsi.(driver.RowsColumnTypeScanType) ==> (@local rowsi).ColumnTypeScanType(_)
+//assume rowsi.(driver.RowsColumnTypeDatabaseTypeName) ==> (@local rowsi).ColumnTypeDatabaseTypeName(_)
+//assume rowsi.(driver.RowsColumnTypeLength) ==> (@local rowsi).ColumnTypeLength(_)
+//assume rowsi.(driver.RowsColumnTypeNullable) ==> (@local rowsi).ColumnTypeNullable(_)
+//assume rowsi.(driver.RowsColumnTypePrecisionScale) ==> (@local rowsi).ColumnTypePrecisionScale(_)
 func rowsColumnInfoSetupConnLocked(rowsi driver.Rows) []*ColumnType
 
 //local args
@@ -5210,7 +5213,7 @@ func (db *DB) noteUnusedDriverStatement(c *driverConn, ds *driverStmt)
 func (db *DB) openNewConnection(ctx context.Context)
 
 //local : db ctx dc release
-//assume dc.ci.(driver.Pinger)
+//assume dc.ci.(driver.Pinger) ==> (@local dc.ci).Ping(@local)
 func (db *DB) pingDC(ctx context.Context, dc *driverConn, release func(error)) error
 
 //local ctx
@@ -5241,7 +5244,7 @@ func (db *DB) shortestIdleTimeLocked() time.Duration
 
 //local n <==> @ret0
 //assume driver.defaultConverter.ConvertValue(_, _)
-//assume v.(driver.Valuer)
+//assume v.(driver.Valuer) ==> (@local @readonly v).Value(), (readonly v.Value().@ret0)
 func (n Null[T]) Value() (driver.Value, error)
 
 type Result interface {
@@ -5266,7 +5269,7 @@ func (rs *Rows) Columns() ([]string, error)
 //local rs
 func (rs *Rows) Err() error
 
-//assume rs.rowsi.(driver.RowsNextResultSet)
+//assume rs.rowsi.(driver.RowsNextResultSet) ==> (@local rs.rowsi).HasNextResultSet(), (@local rs.rowsi).NextResultSet()
 func (rs *Rows) NextResultSet() bool
 
 //local : ctx txctx closectx
@@ -5279,8 +5282,8 @@ func (rs *Rows) closemuRUnlockIfHeldByScan()
 func (rs *Rows) lasterrOrErrLocked(err error) error
 
 //local rs
-//assume rs.rowsi.(driver.RowsColumnScanner)
-//assume rs.rowsi.(driver.RowsNextResultSet)
+//assume rs.rowsi.(driver.RowsColumnScanner) ==> (@local rs.rowsi).NextRow(), (@local rs.rowsi).ScanColumn(@local, _, @local)
+//assume rs.rowsi.(driver.RowsNextResultSet) ==> (@local rs.rowsi).HasNextResultSet(), (@local rs.rowsi).NextResultSet()
 func (rs *Rows) nextLocked() (doClose, ok bool)
 
 //local rs <==> @ret
@@ -5348,7 +5351,7 @@ func (tx *Tx) txCtx() context.Context
 
 //local : c nv
 //assume fmt.Sprintf(_, _)
-//assume nv.Value.(driver.Valuer)
+//assume nv.Value.(driver.Valuer) ==> (@local @readonly nv.Value).Value(), (readonly nv.Value.Value().@ret0)
 func (c ccChecker) CheckNamedValue(nv *driver.NamedValue) error
 
 //local m
@@ -5410,11 +5413,11 @@ func (dc *driverConn) prepareLocked(ctx context.Context, cg stmtConnGrabber, que
 func (dc *driverConn) removeOpenStmt(ds *driverStmt)
 
 //local : dc ctx
-//assume dc.ci.(driver.SessionResetter)
+//assume dc.ci.(driver.SessionResetter) ==> (@local dc.ci).ResetSession(@local)
 func (dc *driverConn) resetSession(ctx context.Context) error
 
 //local dc
-//assume dc.ci.(driver.Validator)
+//assume dc.ci.(driver.Validator) ==> (@local dc.ci).IsValid()
 func (dc *driverConn) validateConnection(needsReset bool) bool
 
 //local dr
@@ -5655,8 +5658,8 @@ type decimalDecompose interface {
 
 //local v if fmt.Sprintf(_, v)
 //local v <==> @ret0
-//assume v.(Valuer)
-//assume v.(decimalDecompose)
+//assume v.(Valuer) ==> (@local @readonly v).Value(), (readonly v.Value().@ret0)
+//assume v.(decimalDecompose) ==> (@local v).Decompose(@local)
 func (defaultConverter) ConvertValue(v any) (Value, error)
 
 //local readonly v if fmt.Sprintf(_, v)
@@ -7555,7 +7558,7 @@ func (dec *Decoder) decodeArrayHelper(state *decoderState, value reflect.Value, 
 func (dec *Decoder) decodeGobDecoder(ut *userTypeInfo, state *decoderState, value reflect.Value)
 
 //local value
-//assume typi.(reflect.Type)
+//assume typi.(reflect.Type) ==> typi.FieldByIndex(@local), typi.FieldByNameFunc(@local)
 func (dec *Decoder) decodeInterface(ityp reflect.Type, state *decoderState, value reflect.Value)
 
 //local : dec value
@@ -8582,10 +8585,10 @@ func len64[Bytes ~[]byte | ~string](in Bytes) int64
 //local fncs <==> @ret
 func makeBytesArshaler(t reflect.Type, fncs *arshaler) *arshaler
 
-//assume va.Elem().Interface().(MarshalerTo)
-//assume va.Elem().Interface().(Marshaler)
-//assume va.Elem().Interface().(encoding.TextAppender)
-//assume va.Elem().Interface().(encoding.TextMarshaler)
+//assume va.Elem().Interface().(MarshalerTo) ==> (@local va.Elem().Interface()).MarshalJSONTo(_)
+//assume va.Elem().Interface().(Marshaler) ==> (@local va.Elem().Interface()).MarshalJSON(), (local readonly va.Elem().Interface().MarshalJSON().@ret0)
+//assume va.Elem().Interface().(encoding.TextAppender) ==> (@local va.Elem().Interface()).AppendText(_), (local @arg <==> va.Elem().Interface().AppendText(@arg).@ret0)
+//assume va.Elem().Interface().(encoding.TextMarshaler) ==> (@local va.Elem().Interface()).MarshalText()
 func makeInterfaceArshaler(t reflect.Type) *arshaler
 
 //local fncs <==> @ret
@@ -8796,7 +8799,7 @@ func (d *Decoder) Token() (Token, error)
 // If d.CharsetReader is set, it gets a reader that refers to d, and the reader that it
 // returns is stored in d.
 //
-//assume d.r.(io.Reader)
+//assume d.r.(io.Reader) ==> (@local d.r).Read(@local)
 //assume local d
 func (d *Decoder) rawToken() (Token, error)
 
@@ -8916,7 +8919,7 @@ func (d *Decoder) savedOffset() int
 func (d *Decoder) space()
 
 //local d
-//assume r.(io.ByteReader)
+//assume r.(io.ByteReader) ==> (@local r).ReadByte()
 func (d *Decoder) switchToReader(r io.Reader)
 
 //local d
@@ -9186,7 +9189,7 @@ func (v *Map) addKey(key string)
 func (v *Map) appendJSON(b []byte) []byte
 
 //local b <==> @ret
-//assume kv.Value.(jsonVar)
+//assume kv.Value.(jsonVar) ==> (local @arg <==> kv.Value.appendJSON(@arg))
 func (v *Map) appendJSONMayExpand(b []byte, expand bool) []byte
 
 //local v
@@ -9213,7 +9216,7 @@ package flag
 // Written by drfinfer from the code.
 
 //local flag
-//assume flag.Value.(boolFlag)
+//assume flag.Value.(boolFlag) ==> (@local flag.Value).IsBoolFlag()
 func UnquoteUsage(flag *Flag) (name string, usage string)
 
 //local fn
@@ -9223,7 +9226,7 @@ func Visit(fn func(*Flag))
 func VisitAll(fn func(*Flag))
 
 //local flag
-//assume z.Interface().(Value)
+//assume z.Interface().(Value) ==> (@local z.Interface()).Set(_), (@local z.Interface()).String()
 func isZeroValue(flag *Flag, value string) (ok bool, err error)
 
 //local p <==> @ret
@@ -9358,7 +9361,7 @@ func (f *FlagSet) VisitAll(fn func(*Flag))
 //local readonly a if (*FlagSet).sprintf(_, _, a...)
 func (f *FlagSet) failf(format string, a ...any) error
 
-//assume flag.Value.(boolFlag)
+//assume flag.Value.(boolFlag) ==> (@local flag.Value).IsBoolFlag()
 func (f *FlagSet) parseOne() (bool, error)
 
 //local f
@@ -9461,7 +9464,7 @@ func (v textValue) Get() any
 func (v textValue) Set(s string) error
 
 //local v
-//assume v.p.(encoding.TextMarshaler)
+//assume v.p.(encoding.TextMarshaler) ==> (@local v.p).MarshalText()
 func (v textValue) String() string
 
 //local i
@@ -9504,7 +9507,7 @@ func Sprintf(format string, a ...any) string
 // Format gets. The other is that Error and String don't change what arg refers to.
 //
 //assume (*pp).fmtString(_, _, _, _, _)
-//assume arg.(Formatter)
+//assume arg.(Formatter) ==> (@local arg).Format(@local, _)
 //local readonly arg if (*pp).badVerb(_, arg, _, _), (*pp).fmtString(_, arg, _, _, _)
 //local readonly value if (*pp).badVerb(_, _, value, _), (*pp).fmtString(_, _, value, _, _)
 //local readonly arg if arg.(Formatter), arg.(GoStringer), arg.(error), arg.(Stringer)
@@ -9618,11 +9621,11 @@ func Sscanf(str string, format string, a ...any) (n int, err error)
 func Sscanln(str string, a ...any) (n int, err error)
 
 //local errp
-//assume e.(error)
+//assume e.(error) ==> (@local @readonly @shared e).Error()
 func errorHandler(errp *error)
 
-//assume a[p.wrappedErrs[0]].(error)
-//assume a[argNum].(error)
+//assume a[p.wrappedErrs[0]].(error) ==> (@local @readonly @shared a[p.wrappedErrs[0]]).Error()
+//assume a[argNum].(error) ==> (@local @readonly @shared a[argNum]).Error()
 func errorf(format string, a ...any) error
 
 //local v <==> @ret
@@ -9631,7 +9634,7 @@ func getField(v reflect.Value, i int) reflect.Value
 //local a
 func intFromArg(a []any, argNum int) (num int, isInt bool, newArgNum int)
 
-//assume r.(io.RuneScanner)
+//assume r.(io.RuneScanner) ==> (@local r).ReadRune(), (@local r).UnreadRune()
 func newScanState(r io.Reader, nlIsSpace, nlIsEnd bool) (s *ss, old ssave)
 
 type ScanState interface {
@@ -9865,7 +9868,7 @@ func (s *ss) scanInt(verb rune, bitSize int) int64
 func (s *ss) scanNumber(digits string, haveDigits bool) string
 
 //local : s arg
-//assume arg.(Scanner)
+//assume arg.(Scanner) ==> (@local arg).Scan(@local, _)
 func (s *ss) scanOne(verb rune, arg any)
 
 //local s
@@ -11513,7 +11516,7 @@ func isTypeSwitchAssert(x ast.Expr) bool
 func packIndexExpr(x ast.Expr, lbrack token.Pos, exprs []ast.Expr, rbrack token.Pos) ast.Expr
 
 //local src <==> @ret0
-//assume src.(io.Reader)
+//assume src.(io.Reader) ==> (@local src).Read(@local)
 func readSource(filename string, src any) ([]byte, error)
 
 //local p <==> @ret
@@ -11780,11 +11783,11 @@ func (p *printer) numLines(n ast.Node) int
 //local readonly args if fmt.Fprintf(_, _, args.@elem)
 func (p *printer) print(args ...any)
 
-//assume node.(ast.Node)
-//assume node.(ast.Expr)
-//assume node.(ast.Stmt)
-//assume node.(ast.Decl)
-//assume node.(ast.Spec)
+//assume node.(ast.Node) ==> (@local node).End(), (@local node).Pos()
+//assume node.(ast.Expr) ==> (@local node).End(), (@local node).Pos(), (@local node).exprNode()
+//assume node.(ast.Stmt) ==> (@local node).End(), (@local node).Pos(), (@local node).stmtNode()
+//assume node.(ast.Decl) ==> (@local node).End(), (@local node).Pos(), (@local node).declNode()
+//assume node.(ast.Spec) ==> (@local node).End(), (@local node).Pos(), (@local node).specNode()
 func (p *printer) printNode(node any) error
 
 //local p
@@ -12244,8 +12247,8 @@ func concat(list []int, i int) []int
 //local call
 func dddErrPos(call *ast.CallExpr) positioner
 
-//assume obj.(dependency)
-//assume d.(dependency)
+//assume obj.(dependency) ==> (@local obj).isDependency()
+//assume d.(dependency) ==> (@local d).isDependency()
 func dependencyGraph(objMap map[Object]*declInfo) []*graphNode
 
 //local typ <==> @ret0
@@ -12438,12 +12441,12 @@ func samePkg(a, b *Package) bool
 func sortMethods(list []*Func)
 
 //local at
-//assume at.(ast.Node)
+//assume at.(ast.Node) ==> (@local at).End()
 func spanOf(at positioner) posSpan
 
 //local qf
-//assume arg.(ast.Expr)
-//assume arg.(Object)
+//assume arg.(ast.Expr) ==> (@local arg).End(), (@local arg).Pos(), (@local arg).exprNode()
+//assume arg.(Object) ==> (@local arg).Exported(), (@local arg).Id(), (@local arg).Name(), (local arg <==> arg.Parent()), (local arg <==> arg.Pkg()), (@local arg).Pos(), (local arg <==> arg.Type()), (@local arg).order(), (@local arg).sameId(@local, _, _), (@local arg).scopePos(), (@local arg).setOrder(_), (@local arg).setParent(_), (@local arg).setScopePos(_), (@local arg).setType(_)
 func sprintf(fset *token.FileSet, qf Qualifier, tpSubscripts bool, format string, args ...any) string
 
 //local conf
@@ -12620,10 +12623,10 @@ func (check *Checker) implements(V, T Type, constraint bool, cause *string) bool
 //local check
 func (check *Checker) implicitTypeAndValue(x *operand, target Type) (Type, constant.Value, Code)
 
-//assume importer.(ImporterFrom)
+//assume importer.(ImporterFrom) ==> (@local importer).ImportFrom(_, _, _)
 func (check *Checker) importPackage(at positioner, path, dir string) *Package
 
-//assume obj.(dependency)
+//assume obj.(dependency) ==> (@local obj).isDependency()
 func (check *Checker) initOrder()
 
 //local t
@@ -14176,7 +14179,7 @@ func jsTmplLitEscaper(args ...any) string
 
 //local args
 //assume fmt.Sprint(_)
-//assume a.(fmt.Stringer)
+//assume a.(fmt.Stringer) ==> (@local a).String()
 func jsValEscaper(args ...any) string
 
 //local n ==> @ret
@@ -14393,7 +14396,7 @@ func NewPaletted(r Rectangle, p color.Palette) *Paletted
 func NewUniform(c color.Color) *Uniform
 
 //local r <==> @ret
-//assume r.(reader)
+//assume r.(reader) ==> (local r <==> r.Peek(_).@ret0)
 func asReader(r io.Reader) reader
 
 //local b
@@ -14897,9 +14900,9 @@ package draw
 func Draw(dst Image, r image.Rectangle, src image.Image, sp image.Point, op Op)
 
 //local : dst src mask
-//assume src.(image.RGBA64Image)
-//assume dst.(RGBA64Image)
-//assume mask.(image.RGBA64Image)
+//assume src.(image.RGBA64Image) ==> (@local src).RGBA64At(_, _)
+//assume dst.(RGBA64Image) ==> (@local dst).RGBA64At(_, _), (@local dst).SetRGBA64(_, _, _)
+//assume mask.(image.RGBA64Image) ==> (@local mask).RGBA64At(_, _)
 func DrawMask(dst Image, r image.Rectangle, src image.Image, sp image.Point, mask image.Image, mp image.Point, op Op)
 
 //local : dst r src sp mask mp
@@ -14942,8 +14945,8 @@ func drawNRGBASrc(dst *image.RGBA, r image.Rectangle, src *image.NRGBA, sp image
 func drawPaletted(dst Image, r image.Rectangle, src image.Image, sp image.Point, floydSteinberg bool)
 
 //local : dst src mask
-//assume src.(image.RGBA64Image)
-//assume mask.(image.RGBA64Image)
+//assume src.(image.RGBA64Image) ==> (@local src).RGBA64At(_, _)
+//assume mask.(image.RGBA64Image) ==> (@local mask).RGBA64At(_, _)
 func drawRGBA(dst *image.RGBA, r image.Rectangle, src image.Image, sp image.Point, mask image.Image, mp image.Point, op Op)
 
 //local : dst src mask
@@ -14991,7 +14994,7 @@ package gif
 //local o
 func Encode(w io.Writer, m image.Image, o *Options) error
 
-//assume w.(writer)
+//assume w.(writer) ==> (@local w).Flush(), (@local w).WriteByte(_)
 func EncodeAll(w io.Writer, g *GIF) error
 
 //local : dst p
@@ -15033,7 +15036,7 @@ func (b blockWriter) close()
 //local b
 func (b blockWriter) setup()
 
-//assume r.(reader)
+//assume r.(reader) ==> (@local r).ReadByte()
 func (d *decoder) decode(r io.Reader, configOnly, keepAllFrames bool) error
 
 //local d
@@ -15089,7 +15092,7 @@ func Decode(r io.Reader) (image.Image, error)
 func DecodeConfig(r io.Reader) (image.Config, error)
 
 //local : w m o
-//assume w.(writer)
+//assume w.(writer) ==> (@local w).Flush(), (@local w).WriteByte(_)
 func Encode(w io.Writer, m image.Image, o *Options) error
 
 //local b
@@ -15265,7 +15268,7 @@ func filter(cr *[nFilter][]byte, pr []byte, bpp int) int
 func filterPaeth(cdat, pdat []byte, bytesPerPixel int)
 
 //local m
-//assume m.(opaquer)
+//assume m.(opaquer) ==> (@local m).Opaque()
 func opaque(m image.Image) bool
 
 type EncoderBufferPool interface {
@@ -15316,7 +15319,7 @@ func (e *encoder) writeIEND()
 func (e *encoder) writeIHDR()
 
 //local : e m
-//assume m.(image.PalettedImage)
+//assume m.(image.PalettedImage) ==> (@local m).ColorIndexAt(_, _)
 func (e *encoder) writeImage(w io.Writer, m image.Image, cb int, level int) error
 
 //local : e p
@@ -15707,12 +15710,12 @@ func ReadFull(r Reader, buf []byte) (n int, err error)
 func TeeReader(r Reader, w Writer) Reader
 
 //local w
-//assume w.(StringWriter)
+//assume w.(StringWriter) ==> (@local w).WriteString(_)
 func WriteString(w Writer, s string) (n int, err error)
 
 //local : dst src buf
-//assume src.(WriterTo)
-//assume dst.(ReaderFrom)
+//assume src.(WriterTo) ==> (@local src).WriteTo(@local)
+//assume dst.(ReaderFrom) ==> (@local dst).ReadFrom(@local)
 func copyBuffer(dst Writer, src Reader, buf []byte) (written int64, err error)
 
 //local : l p
@@ -15782,7 +15785,7 @@ func (mr *multiReader) writeToWithBuffer(w Writer, buf []byte) (sum int64, err e
 func (t *multiWriter) Write(p []byte) (n int, err error)
 
 //local t
-//assume w.(StringWriter)
+//assume w.(StringWriter) ==> (@local w).WriteString(_)
 func (t *multiWriter) WriteString(s string) (n int, err error)
 
 //local @recv
@@ -15792,7 +15795,7 @@ func (nopCloser) Close() error
 func (nopCloserWriterTo) Close() error
 
 //local : c w
-//assume c.Reader.(WriterTo)
+//assume c.Reader.(WriterTo) ==> (@local c.Reader).WriteTo(@local)
 func (c nopCloserWriterTo) WriteTo(w Writer) (n int64, err error)
 
 //local a
@@ -15861,28 +15864,28 @@ func FormatFileInfo(info FileInfo) string
 func Glob(fsys FS, pattern string) (matches []string, err error)
 
 //local fsys <==> @ret0
-//assume fsys.(ReadLinkFS)
+//assume fsys.(ReadLinkFS) ==> (local fsys ==> fsys.Lstat(_).@ret0), (@local fsys).ReadLink(_)
 func Lstat(fsys FS, name string) (FileInfo, error)
 
 //local fsys <==> @ret0
-//assume fsys.(ReadDirFS)
-//assume file.(ReadDirFile)
+//assume fsys.(ReadDirFS) ==> (local fsys <==> fsys.ReadDir(_).@ret0)
+//assume file.(ReadDirFile) ==> (@local file).ReadDir(_)
 func ReadDir(fsys FS, name string) ([]DirEntry, error)
 
 //local fsys
-//assume fsys.(ReadFileFS)
+//assume fsys.(ReadFileFS) ==> (@local fsys).ReadFile(_)
 func ReadFile(fsys FS, name string) ([]byte, error)
 
 //local fsys
-//assume fsys.(ReadLinkFS)
+//assume fsys.(ReadLinkFS) ==> (local fsys ==> fsys.Lstat(_).@ret0), (@local fsys).ReadLink(_)
 func ReadLink(fsys FS, name string) (string, error)
 
 //local fsys <==> @ret0
-//assume fsys.(StatFS)
+//assume fsys.(StatFS) ==> (local fsys <==> fsys.Stat(_).@ret0)
 func Stat(fsys FS, name string) (FileInfo, error)
 
 //local fsys <==> @ret0
-//assume fsys.(SubFS)
+//assume fsys.(SubFS) ==> (local fsys <==> fsys.Sub(_).@ret0)
 func Sub(fsys FS, dir string) (FS, error)
 
 //local fs
@@ -15890,7 +15893,7 @@ func Sub(fsys FS, dir string) (FS, error)
 func glob(fs FS, dir, pattern string, matches []string) (m []string, e error)
 
 //local fsys
-//assume fsys.(GlobFS)
+//assume fsys.(GlobFS) ==> (@local fsys).Glob(_)
 func globWithLimit(fsys FS, pattern string, depth int) (matches []string, err error)
 
 //local walkDirFn
@@ -16214,14 +16217,14 @@ func appendEscapedJSONString(buf []byte, s string) []byte
 //local : buf v
 func appendJSONMarshal(buf *buffer.Buffer, v any) error
 
-//assume a.(error)
+//assume a.(error) ==> (@local @readonly @shared a).Error()
 func appendJSONValue(s *handleState, v Value) error
 
 //local b <==> @ret
 func appendRFC3339Millis(b []byte, t time.Time) []byte
 
-//assume v.any.(encoding.TextAppender)
-//assume v.any.(encoding.TextMarshaler)
+//assume v.any.(encoding.TextAppender) ==> (@local v.any).AppendText(_), (local @arg <==> v.any.AppendText(@arg).@ret0)
+//assume v.any.(encoding.TextMarshaler) ==> (@local v.any).MarshalText()
 func appendTextValue(s *handleState, v Value) error
 
 //local args <==> @ret0
@@ -16402,7 +16405,7 @@ func (v Value) Int64() int64
 func (v Value) Kind() Kind
 
 //local v <==> @ret
-//assume v.any.(LogValuer)
+//assume v.any.(LogValuer) ==> (@local v.any).LogValue()
 func (v Value) LogValuer() LogValuer
 
 //local v
@@ -16678,8 +16681,8 @@ func trim(x *decimal)
 func validateBinaryOperands(x, y *Float)
 
 //local s
-//assume s.(io.ByteWriter)
-//assume s.(io.StringWriter)
+//assume s.(io.ByteWriter) ==> (@local s).WriteByte(_)
+//assume s.(io.StringWriter) ==> (@local s).WriteString(_)
 func writeMultiple(s fmt.State, text string, count int)
 
 //local x
@@ -17505,7 +17508,7 @@ package rand
 // Written by drfinfer from the code.
 
 //local src ==> @ret
-//assume src.(Source64)
+//assume src.(Source64) ==> (@local src).Uint64()
 func New(src Source) *Rand
 
 //local r ==> @ret
@@ -18233,7 +18236,7 @@ func networkNumberAndMask(n *IPNet) (ip IP, m IPMask)
 //local : ifam attrs
 func newAddr(ifam *syscall.IfAddrmsg, attrs []syscall.NetlinkRouteAttr) Addr
 
-//assume err.(Error)
+//assume err.(Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func newDNSError(err error, name, server string) *DNSError
 
 //local f
@@ -18282,7 +18285,7 @@ func resSearch(ctx context.Context, hostname string, rtype, class int) ([]dnsmes
 //local fd
 func selfConnect(fd *netFD, err error) bool
 
-//assume r.(syscall.Conn)
+//assume r.(syscall.Conn) ==> (local r ==> r.SyscallConn().@ret0)
 func sendFile(c *netFD, r io.Reader) (written int64, err error, handled bool)
 
 //local : fd ifi
@@ -18609,13 +18612,13 @@ type Listener interface {
 func (e *OpError) Error() string
 
 //local e
-//assume ne.Err.(temporary)
-//assume e.Err.(temporary)
+//assume ne.Err.(temporary) ==> (@local ne.Err).Temporary()
+//assume e.Err.(temporary) ==> (@local e.Err).Temporary()
 func (e *OpError) Temporary() bool
 
 //local e
-//assume ne.Err.(timeout)
-//assume e.Err.(timeout)
+//assume ne.Err.(timeout) ==> (@local ne.Err).Timeout()
+//assume e.Err.(timeout) ==> (@local e.Err).Timeout()
 func (e *OpError) Timeout() bool
 
 //local e
@@ -18666,7 +18669,7 @@ func (r *Resolver) exchange(ctx context.Context, server string, q dnsmessage.Que
 //local r <==> @ret
 func (r *Resolver) getLookupGroup() *singleflight.Group
 
-//assume result.error.(Error)
+//assume result.error.(Error) ==> (@local result.error).Temporary(), (@local result.error).Timeout()
 func (r *Resolver) goLookupIPCNAMEOrder(ctx context.Context, network, name string, order hostLookupOrder, conf *dnsConfig) (addrs []IPAddr, cname dnsmessage.Name, err error)
 
 //local r
@@ -18685,7 +18688,7 @@ func (r *Resolver) goLookupSRV(ctx context.Context, service, proto, name string)
 func (r *Resolver) goLookupTXT(ctx context.Context, name string) ([]string, error)
 
 //local : r conf
-//assume err.(Error)
+//assume err.(Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func (r *Resolver) lookup(ctx context.Context, name string, qtype dnsmessage.Type, conf *dnsConfig) (dnsmessage.Parser, string, error)
 
 //local r
@@ -19334,20 +19337,20 @@ func (h *timeoutHandler) ServeHTTP(w ResponseWriter, r *Request)
 // These call methods of c.rw through interfaces that have no names, so we can't mark the
 // methods.
 
-//assume rw.(Flusher)
-//assume rw.(rwUnwrapper)
+//assume rw.(Flusher) ==> (@local rw).Flush()
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
 //assume local c
 func (c *ResponseController) Flush() error
 
-//assume rw.(rwUnwrapper)
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
 //assume local c
 func (c *ResponseController) SetReadDeadline(deadline time.Time) error
 
-//assume rw.(rwUnwrapper)
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
 //assume local c
 func (c *ResponseController) SetWriteDeadline(deadline time.Time) error
 
-//assume rw.(rwUnwrapper)
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
 //assume local c
 func (c *ResponseController) EnableFullDuplex() error
 
@@ -19428,7 +19431,7 @@ func NewFileTransport(fs FileSystem) RoundTripper
 func NewFileTransportFS(fsys fs.FS) RoundTripper
 
 //local ctx ==> @ret0
-//assume body.(io.ReadCloser)
+//assume body.(io.ReadCloser) ==> (@local body).Close()
 func NewRequestWithContext(ctx context.Context, method, url string, body io.Reader) (*Request, error)
 
 //local rw ==> @ret
@@ -19532,7 +19535,7 @@ func describeConflict(p1, p2 *pattern) string
 func differencePath(p1, p2 *pattern) string
 
 //local : w r f
-//assume f.(fs.ReadDirFile)
+//assume f.(fs.ReadDirFile) ==> (@local f).ReadDir(_)
 func dirList(w ResponseWriter, r *Request, f File)
 
 //local n
@@ -19565,7 +19568,7 @@ func idnaASCIIFromURL(url *url.URL) string
 //local buf
 func is408Message(buf []byte) bool
 
-//assume err.(net.Error)
+//assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func isCommonNetReadError(err error) bool
 
 //local te
@@ -19690,7 +19693,7 @@ func transportFromH1Transport(t *Transport) any
 func unencryptedTLSConn(c net.Conn) *tls.Conn
 
 //local r <==> underlyingReader
-//assume reflect.ValueOf(r).Field(0).Interface().(io.Reader)
+//assume reflect.ValueOf(r).Field(0).Interface().(io.Reader) ==> (@local reflect.ValueOf(r).Field(0).Interface()).Read(@local)
 func unwrapNopCloser(r io.Reader) (underlyingReader io.Reader, isNopCloser bool)
 
 //local req
@@ -19818,7 +19821,7 @@ func (h Header) has(key string) bool
 func (h Header) write(w io.Writer, trace *httptrace.ClientTrace) error
 
 //local : h w exclude trace
-//assume w.(io.StringWriter)
+//assume w.(io.StringWriter) ==> (@local w).WriteString(_)
 func (h Header) writeSubset(w io.Writer, exclude map[string]bool, trace *httptrace.ClientTrace) error
 
 type Hijacker interface {
@@ -19966,8 +19969,8 @@ func (r *Response) closeBody()
 func (r *Response) isProtocolSwitch() bool
 
 //local c
-//assume rw.(Hijacker)
-//assume rw.(rwUnwrapper)
+//assume rw.(Hijacker) ==> (@local rw).Hijack()
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
 func (c *ResponseController) Hijack() (net.Conn, *bufio.ReadWriter, error)
 
 //local r
@@ -19986,8 +19989,8 @@ func (mux *ServeMux) matchOrRedirect(host, method, path string, u *url.URL) (_ *
 //local s
 func (s *Server) RegisterOnShutdown(f func())
 
-//assume l.(http2ExternalServerConfig)
-//assume err.(net.Error)
+//assume l.(http2ExternalServerConfig) ==> (@local l).HTTP2Config(), (@local l).IdleTimeout(), (@local l).ServeConnFunc(@local)
+//assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func (s *Server) Serve(l net.Listener) error
 
 //local s
@@ -20047,7 +20050,7 @@ func (s *Server) trackListener(ln *net.Listener, add bool) bool
 //local : t req
 func (t *Transport) CancelRequest(req *Request)
 
-//assume pconn.alt.(genericClientConn)
+//assume pconn.alt.(genericClientConn) ==> (@local pconn.alt).Available(), (@local pconn.alt).Err(), (@local pconn.alt).InFlight()
 func (t *Transport) NewClientConn(ctx context.Context, scheme, address string) (*ClientConn, error)
 
 //local req
@@ -20063,8 +20066,8 @@ func (t *Transport) customDialTLS(ctx context.Context, network, addr string) (co
 //local t
 func (t *Transport) dial(ctx context.Context, network, addr string) (net.Conn, error)
 
-//assume altProto["https"].(newClientConner)
-//assume alt.(erringRoundTripper)
+//assume altProto["https"].(newClientConner) ==> (@local altProto["https"]).NewClientConn(@local, @local)
+//assume alt.(erringRoundTripper) ==> (@local alt).RoundTripErr()
 func (t *Transport) dialConn(ctx context.Context, cm connectMethod, isClientConn bool, internalStateHook func()) (pconn *persistConn, err error)
 
 //local t
@@ -20088,8 +20091,8 @@ func (t *Transport) protocols() Protocols
 //local t
 func (t *Transport) readBufferSize() int
 
-//assume rt.(http2ExternalTransportConfig)
-//assume rt.(dialClientConner)
+//assume rt.(http2ExternalTransportConfig) ==> (@local rt).ConnFromContext(@local), (@local rt).DialFromContext(@local, _, _), (@local rt).DisableCompression(), (@local rt).ExternalRoundTrip(), (@local rt).HTTP2Config(), (@local rt).IdleConnTimeout(), (@local rt).MaxHeaderListSize(), (@local rt).Registered(@local), (@local rt).RoundTrip(@local)
+//assume rt.(dialClientConner) ==> (@local rt).DialClientConn(@local, _, @local, @local)
 func (t *Transport) registerProtocol(scheme string, rt RoundTripper) error
 
 //local pconn
@@ -20194,7 +20197,7 @@ func (cl *connLRU) remove(pc *persistConn)
 //local p
 func (cr *connReader) Read(p []byte) (n int, err error)
 
-//assume err.(net.Error)
+//assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func (cr *connReader) backgroundRead()
 
 //local cr
@@ -20444,15 +20447,15 @@ func (f ioFile) Close() error
 func (f ioFile) Read(b []byte) (int, error)
 
 //local f
-//assume f.file.(fs.ReadDirFile)
+//assume f.file.(fs.ReadDirFile) ==> (@local f.file).ReadDir(_)
 func (f ioFile) ReadDir(count int) ([]fs.DirEntry, error)
 
 //local f
-//assume f.file.(fs.ReadDirFile)
+//assume f.file.(fs.ReadDirFile) ==> (@local f.file).ReadDir(_)
 func (f ioFile) Readdir(count int) ([]fs.FileInfo, error)
 
 //local f
-//assume f.file.(io.Seeker)
+//assume f.file.(io.Seeker) ==> (@local f.file).Seek(_, _)
 func (f ioFile) Seek(offset int64, whence int) (int64, error)
 
 //local f <==> @ret0
@@ -20515,7 +20518,7 @@ func (pc *persistConn) Read(p []byte) (n int, err error)
 //local pc
 func (pc *persistConn) canceled() error
 
-//assume pc.alt.(io.Closer)
+//assume pc.alt.(io.Closer) ==> (@local pc.alt).Close()
 func (pc *persistConn) closeLocked(err error)
 
 //local pc
@@ -20592,7 +20595,7 @@ func (w *response) FlushError() error
 func (w *response) Header() Header
 
 //local : w src
-//assume w.conn.rwc.(io.ReaderFrom)
+//assume w.conn.rwc.(io.ReaderFrom) ==> (@local w.conn.rwc).ReadFrom(@local)
 func (w *response) ReadFrom(src io.Reader) (n int64, err error)
 
 //local : w data
@@ -20739,7 +20742,7 @@ func (h *timeoutHandler) errorBody() string
 func (tw *timeoutWriter) Header() Header
 
 //local : tw opts
-//assume tw.w.(Pusher)
+//assume tw.w.(Pusher) ==> (@local tw.w).Push(_, @local)
 func (tw *timeoutWriter) Push(target string, opts *PushOptions) error
 
 //local : tw p
@@ -21053,7 +21056,7 @@ func NewRequest(method, target string, body io.Reader) *http.Request
 
 //local ctx ==> @ret
 //local body ==> @ret
-//assume body.(io.ReadCloser)
+//assume body.(io.ReadCloser) ==> (@local body).Close()
 func NewRequestWithContext(ctx context.Context, method, target string, body io.Reader) *http.Request
 
 //local handler ==> @ret
@@ -21144,14 +21147,14 @@ package httputil
 
 // This passes rw to p.ErrorHandler, which must not keep it.
 //
-//assume rw.(http.CloseNotifier)
+//assume rw.(http.CloseNotifier) ==> (@local rw).CloseNotify()
 //assume local rw
 func (p *ReverseProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request)
 
 // Written by drfinfer from the code.
 
 //local req
-//assume dest.(io.Closer)
+//assume dest.(io.Closer) ==> (@local dest).Close()
 func DumpRequest(req *http.Request, body bool) ([]byte, error)
 
 //local r ==> @ret
@@ -21235,7 +21238,7 @@ func (p *ReverseProxy) flushInterval(res *http.Response) time.Duration
 func (p *ReverseProxy) getErrorHandler() func(http.ResponseWriter, *http.Request, error)
 
 //local p
-//assume res.Body.(io.ReadWriteCloser)
+//assume res.Body.(io.ReadWriteCloser) ==> (@local res.Body).Write(@local @readonly)
 func (p *ReverseProxy) handleUpgradeResponse(rw http.ResponseWriter, req *http.Request, res *http.Response)
 
 //local p
@@ -21704,7 +21707,7 @@ func (server *Server) Register(rcvr any) error
 func (server *Server) RegisterName(name string, rcvr any) error
 
 //local : w req
-//assume w.(http.Hijacker)
+//assume w.(http.Hijacker) ==> (@local w).Hijack()
 func (server *Server) ServeHTTP(w http.ResponseWriter, req *http.Request)
 
 //local server <==> @ret
@@ -21746,7 +21749,7 @@ func (m methodArray) Swap(i, j int)
 func (m *methodType) NumCalls() (n uint)
 
 //local : sending wg
-//assume errInter.(error)
+//assume errInter.(error) ==> (@local @readonly @shared errInter).Error()
 func (s *service) call(server *Server, sending *sync.Mutex, wg *sync.WaitGroup, mtype *methodType, req *Request, argv, replyv reflect.Value, codec ServerCodec)
 
 //local s
@@ -22165,7 +22168,7 @@ func CopyFS(dir string, fsys fs.FS) error
 //local mapping
 func Expand(s string, mapping func(string) string) string
 
-//assume underlyingError(err).(timeout)
+//assume underlyingError(err).(timeout) ==> (@local underlyingError(err)).Timeout()
 func IsTimeout(err error) bool
 
 //local : fi1 fi2
@@ -22216,7 +22219,7 @@ func genericWriteTo(f *File, w io.Writer) (int64, error)
 //local sysAttr
 func getPidfd(sysAttr *syscall.SysProcAttr, needDup bool) (uintptr, bool)
 
-//assume i.(syscall.Conn)
+//assume i.(syscall.Conn) ==> (local i ==> i.SyscallConn().@ret0)
 func getPollFDAndNetwork(i any) (*poll.FD, poll.String)
 
 //local fn
@@ -22607,7 +22610,7 @@ type Signal interface {
 func (e *SyscallError) Error() string
 
 //local e
-//assume e.Err.(timeout)
+//assume e.Err.(timeout) ==> (@local e.Err).Timeout()
 func (e *SyscallError) Timeout() bool
 
 //local e
@@ -23117,11 +23120,11 @@ func (iter *MapIter) Next() bool
 //local t
 func AppendSlice(s, t Value) Value
 
-//assume array.(Type)
-//assume ti.(Type)
+//assume array.(Type) ==> array.FieldByIndex(@local), array.FieldByNameFunc(@local)
+//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
 func ArrayOf(length int, elem Type) Type
 
-//assume ti.(Type)
+//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
 func ChanOf(dir ChanDir, t Type) Type
 
 //local : dst src
@@ -23139,8 +23142,8 @@ func Indirect(v Value) Value
 //local fn ==> @ret
 func MakeFunc(typ Type, fn func(args []Value) (results []Value)) Value
 
-//assume mt.(Type)
-//assume ti.(Type)
+//assume mt.(Type) ==> mt.FieldByIndex(@local), mt.FieldByNameFunc(@local)
+//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
 func MapOf(key, elem Type) Type
 
 //local p ==> @ret
@@ -23149,8 +23152,8 @@ func NewAt(typ Type, p unsafe.Pointer) Value
 //local p ==> @ret
 func SliceAt(typ Type, p unsafe.Pointer, n int) Value
 
-//assume slice.(Type)
-//assume ti.(Type)
+//assume slice.(Type) ==> slice.FieldByIndex(@local), slice.FieldByNameFunc(@local)
+//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
 func SliceOf(t Type) Type
 
 //local fields
@@ -25422,7 +25425,7 @@ func preemptPark(gp *g)
 //local pp
 func preemptone(pp *p) bool
 
-//assume p.arg.(error)
+//assume p.arg.(error) ==> (@local @readonly @shared p.arg).Error()
 func preprintpanics(p *_panic)
 
 //local ancestor
@@ -28745,7 +28748,7 @@ func TrimLeftFunc(s string, f func(rune) bool) string
 func TrimRightFunc(s string, f func(rune) bool) string
 
 //local w <==> @ret
-//assume w.(io.StringWriter)
+//assume w.(io.StringWriter) ==> (@local w).WriteString(_)
 func getStringWriter(w io.Writer) io.StringWriter
 
 //local f
@@ -30080,7 +30083,7 @@ func (f *F) Add(args ...any)
 //local f
 func (f *F) Fail()
 
-//assume err.(fuzzCrashError)
+//assume err.(fuzzCrashError) ==> (@local err).CrashPath(), (@local err).Unwrap()
 func (f *F) Fuzz(ff any)
 
 //local f
@@ -30442,35 +30445,35 @@ func (fsys MapFS) resolveSymlinks(name string) (_ string, ok bool)
 //local : t open
 func (t *fsTester) checkBadPath(file string, desc string, open func(string) error)
 
-//assume t.fsys.(fs.ReadDirFS)
+//assume t.fsys.(fs.ReadDirFS) ==> (local t.fsys <==> t.fsys.ReadDir(_).@ret0)
 func (t *fsTester) checkDir(dir string)
 
 //local : t list1 list2
 func (t *fsTester) checkDirList(dir, desc string, list1, list2 []fs.DirEntry)
 
 //local t
-//assume t.fsys.(fs.ReadFileFS)
+//assume t.fsys.(fs.ReadFileFS) ==> (@local t.fsys).ReadFile(_)
 func (t *fsTester) checkFile(file string)
 
 //local t
 func (t *fsTester) checkFileRead(file, desc string, data1, data2 []byte)
 
 //local : t list
-//assume t.fsys.(fs.GlobFS)
+//assume t.fsys.(fs.GlobFS) ==> (@local t.fsys).Glob(_)
 func (t *fsTester) checkGlob(dir string, list []fs.DirEntry)
 
 //local t
 func (t *fsTester) checkOpen(file string)
 
 //local : t entry
-//assume t.fsys.(fs.StatFS)
-//assume t.fsys.(fs.ReadLinkFS)
+//assume t.fsys.(fs.StatFS) ==> (local t.fsys <==> t.fsys.Stat(_).@ret0)
+//assume t.fsys.(fs.ReadLinkFS) ==> (local t.fsys ==> t.fsys.Lstat(_).@ret0), (@local t.fsys).ReadLink(_)
 func (t *fsTester) checkStat(path string, entry fs.DirEntry)
 
 //local t
 func (t *fsTester) errorf(format string, args ...any)
 
-//assume f.(fs.ReadDirFile)
+//assume f.(fs.ReadDirFile) ==> (@local f).ReadDir(_)
 func (t *fsTester) openDir(dir string) fs.ReadDirFile
 
 //local d
@@ -30551,8 +30554,8 @@ func NewWriteLogger(prefix string, w io.Writer) io.Writer
 func OneByteReader(r io.Reader) io.Reader
 
 //local : r content
-//assume r.(io.ReadSeeker)
-//assume r.(io.ReaderAt)
+//assume r.(io.ReadSeeker) ==> (@local r).Seek(_, _)
+//assume r.(io.ReaderAt) ==> (@local r).ReadAt(@local, _)
 func TestReader(r io.Reader, content []byte) error
 
 //local r ==> @ret
@@ -30885,8 +30888,8 @@ func printableValue(v reflect.Value) (any, bool)
 //local fsys ==> @ret
 func readFileFS(fsys fs.FS) func(string) (string, []byte, error)
 
-//assume ret[1].Interface().(error)
-//assume r.(error)
+//assume ret[1].Interface().(error) ==> (@local @readonly @shared ret[1].Interface()).Error()
+//assume r.(error) ==> (@local @readonly @shared r).Error()
 func safeCall(fun reflect.Value, args []reflect.Value) (val reflect.Value, err error)
 
 //local indexes
@@ -31409,7 +31412,7 @@ func (t *Tree) parseTemplateName(token item, context string) (name string)
 func (t *Tree) popVars(n int)
 
 //local : t errp
-//assume e.(error)
+//assume e.(error) ==> (@local @readonly @shared e).Error()
 func (t *Tree) recover(errp *error)
 
 //local t

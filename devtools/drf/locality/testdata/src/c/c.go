@@ -1,5 +1,5 @@
 // Package c has no directives. Its marks are in the test. // want package:"4 marks"
-package c // want `Good has no assertion x.\(Getter\) that needs an assumption` `StaleCond doesn't need the assumption assume fmt.Sprint\(_\)`
+package c // want `the assumption about g.\(Node\) in Differs doesn.t match` `Good has no assertion x.\(Getter\) that needs an assumption` `StaleCond doesn't need the assumption assume fmt.Sprint\(_\)`
 
 import "fmt"
 
@@ -59,12 +59,12 @@ func Switch(x any, p *int) {
 }
 
 func Missing(x any, p *int) {
-	use(x.(Getter), p) // want `the assumption file must have //assume x.\(Getter\) above Missing`
+	use(x.(Getter), p) // want `the assumption file must have //assume x.\(Getter\) ==> \(@local x\).Get\(@local\) above Missing`
 }
 
 func MissingCase(x any, p *int) {
 	switch y := x.(type) {
-	case Getter: // want `the assumption file must have //assume x.\(Getter\) above MissingCase`
+	case Getter: // want `the assumption file must have //assume x.\(Getter\) ==> \(@local x\).Get\(@local\) above MissingCase`
 		use(y, p)
 	}
 }
@@ -78,3 +78,17 @@ func MissingCond(x any) string { // want `the mark on x in the assumption file n
 }
 
 func CondInFile(x any) string { return fmt.Sprint(x) }
+
+type Node interface {
+	Get(p *int) *int
+	Kid(p *int) (kid Node, ok bool)
+	Copy() Node
+	Name() string
+}
+
+func useNode(n Node, p *int) { n.Get(p) }
+
+// Get isn't in the assumption, because Getter has it with the same marks.
+func Forms(g Getter, p *int) { useNode(g.(Node), p) }
+
+func Differs(g Getter, p *int) { useNode(g.(Node), p) } // want `the assumption file must have //assume g.\(Node\) ==> .* above Differs`

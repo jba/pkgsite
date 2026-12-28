@@ -33,6 +33,8 @@ func TestParse(t *testing.T) {
 		{"//local shared : p q", true, &Directive{Modes: []string{"local", "shared"}, Names: []string{"p", "q"}}, ""},
 		{"//assume local p", true, &Directive{Assume: true, Modes: []string{"local"}, Names: []string{"p"}}, ""},
 		{"//assume src.( WriterTo )", true, &Directive{Assume: true, Asserted: "src.(WriterTo)"}, ""},
+		{"//assume src.(WriterTo) ==>  (@local src).WriteTo(@local) // why", true, &Directive{Assume: true, Asserted: "src.(WriterTo)", Promise: "(@local src).WriteTo(@local)"}, ""},
+		{"//assume src.(WriterTo) ==>", true, nil, "no marks after ==>"},
 		{"//assume x.(interface{ Is(error) bool }) // why", true, &Directive{Assume: true, Asserted: "x.(interface{Is(error) bool})"}, ""},
 		{"//assume", true, &Directive{Assume: true}, ""},
 		{"//default frozen", true, &Directive{Modes: []string{"frozen"}}, ""},

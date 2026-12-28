@@ -413,7 +413,10 @@ func asserts(x any, p *Node) {
 
 	visitWith(x.(Visitor), p) // want `nothing shows that the methods of this a.Visitor keep its marks`
 
-	//drf:assume x.(Visitor)
+	//drf:assume x.(Visitor) ==> (@local x).Visit(@local)
+	visitWith(x.(Visitor), p)
+
+	//drf:assume x.(Visitor) // want `this must be //drf:assume x.\(Visitor\) ==> \(@local x\).Visit\(@local\), from the marks of a.Visitor`
 	visitWith(x.(Visitor), p)
 
 	useVisit(keep) // want `keep is converted to a.VisitFunc, but its parameter n isn't local`
@@ -534,7 +537,7 @@ func errorText(x any) string {
 	if _, ok := x.(error); !ok {
 		return ""
 	}
-	//drf:assume x.(error)
+	//drf:assume x.(error) ==> (@local @readonly @shared x).Error()
 	return x.(error).Error()
 }
 

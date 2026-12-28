@@ -27,7 +27,7 @@ func TestAssumptionFile(t *testing.T) {
 package c
 
 //local p
-//assume x.(Getter)
+//assume x.(Getter) ==> (@local x).Get(@local)
 func Good(p *int) int
 
 //local p
@@ -63,13 +63,33 @@ type Getter interface {
 	Get(p *int) *int
 }
 
+type Node interface {
+	//local : @recv p
+	Get(p *int) *int
+	//local p
+	//local @recv <==> kid
+	//shared @recv
+	Kid(p *int) (kid Node, ok bool)
+	//local @recv ==> @ret
+	//readonly @ret
+	Copy() Node
+	//local readonly @recv
+	Name() string
+}
+
+//assume g.(Node) ==> (local g ==> g.Copy()), (readonly g.Copy()), (@shared g).Kid(@local), (local g <==> g.Kid(_).kid), (@local @readonly g).Name()
+func Forms(g Getter, p *int)
+
+//assume g.(Node) ==> (@local g).Name()
+func Differs(g Getter, p *int)
+
 //assume
 func AssumedConvert(t *T) Getter
 
-//assume x.(Getter)
+//assume x.(Getter) ==> (@local x).Get(@local)
 func Assert(x any, p *int)
 
-//assume x.(Getter)
+//assume x.(Getter) ==> (@local x).Get(@local)
 func Switch(x any, p *int)
 `)},
 	}

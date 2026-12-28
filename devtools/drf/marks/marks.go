@@ -156,10 +156,12 @@ type Directive struct {
 	Equal [2]string
 	// Arrow is "<==>", "==>" or "<==", if the directive has one.
 	Arrow string
-	// Asserted is the type assertion x.(T) in "assume x.(T)", formatted by
-	// [types.ExprString]. It says that the methods of the dynamic type of x keep the marks
-	// of the interface T.
+	// Asserted is the type assertion in "assume x.(T) ==> (@local x).M()", formatted by
+	// [types.ExprString]. The directive says that if x has the type T, then its methods
+	// keep the marks after the arrow.
 	Asserted string
+	// Promise is the text after the arrow in such a directive. It can be empty.
+	Promise string
 	// Conds holds the conditions after "if", or the one in an assume directive that has
 	// a function call.
 	Conds []ast.Expr
@@ -254,9 +256,14 @@ func parseDirective(text string) (d Directive, err error) {
 		return d, nil
 	case "assume":
 		d.Assume = true
-		if x, err := parser.ParseExpr(rest); err == nil {
+		assertion, promise, arrow := strings.Cut(rest, "==>")
+		if x, err := parser.ParseExpr(assertion); err == nil {
 			if ta, ok := x.(*ast.TypeAssertExpr); ok && ta.Type != nil {
 				d.Asserted = types.ExprString(ta)
+				d.Promise = strings.Join(strings.Fields(promise), " ")
+				if arrow && d.Promise == "" {
+					return d, fmt.Errorf("no marks after ==>")
+				}
 				return d, nil
 			}
 		}
@@ -501,6 +508,20 @@ func ResultName(sig *types.Signature, i int) string {
 		return "@ret"
 	}
 	return fmt.Sprintf("@ret%d", i)
+}
+
+// FindName returns the index of the parameter, counting the receiver, or of the result that
+// a name in a directive stands for. The other index is -1. It reports false for names with
+// a dot, and for names that the function doesn't have.
+func FindName(sig *types.Signature, name string) (param, result int, ok bool) {
+	r, _, err := find1(sig, NewFunc(sig), name)
+	switch {
+	case err != nil:
+		return -1, -1, false
+	case r.result != nil:
+		return -1, r.index, true
+	}
+	return r.index, -1, true
 }
 
 func find1(sig *types.Signature, f *Func, name string) (ref, types.Type, error) {

@@ -111,7 +111,7 @@ type library struct {
 	// bodyless holds the functions without a body.
 	byPath   map[string]*types.Package
 	bodyless map[*types.Func]bool
-	// asserts holds the type assertions that the checker trusts, by function.
+	// asserts holds the assumptions about type assertions, by function.
 	asserts map[*types.Func][]string
 }
 
@@ -201,14 +201,16 @@ func (l *library) seed(f *types.Func) *marks.Func {
 // findAsserts finds the type assertions that the checker trusts.
 func (l *library) findAsserts() {
 	l.asserts = map[*types.Func][]string{}
-	texts := map[token.Pos]string{}
+	exprs := map[token.Pos]*ast.TypeAssertExpr{}
 	for _, p := range l.pkgs {
-		maps.Copy(texts, locality.AssertTexts(p.Syntax))
+		maps.Copy(exprs, locality.AssertExprs(p.Syntax))
 	}
 	for _, f := range l.fns {
 		fn := f.Object().(*types.Func)
 		for _, ta := range l.c.Trusted(f) {
-			if text := texts[ta.Pos()]; !slices.Contains(l.asserts[fn], text) {
+			e := exprs[ta.Pos()]
+			text := locality.AssumeText(types.ExprString(e), l.c.Promise(ta, e, l.inf.Func, l.src.directives))
+			if !slices.Contains(l.asserts[fn], text) {
 				l.asserts[fn] = append(l.asserts[fn], text)
 			}
 		}
@@ -386,6 +388,14 @@ func (s *fileSource) file(f *types.Func) *marks.Func {
 	}
 	s.funcs[f] = m
 	return m
+}
+
+// directives returns the directives that people wrote for f.
+func (s *fileSource) directives(f *types.Func) []marks.Directive {
+	if d, _ := s.names.Decl(marks.PkgPath(f), marks.FuncKey(f)); d != nil {
+		return d.Directives
+	}
+	return nil
 }
 
 // Type implements [locality.Source].
