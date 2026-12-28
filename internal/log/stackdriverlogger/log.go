@@ -75,14 +75,14 @@ func stackdriverSeverity(s log.Severity) logging.Severity {
 	}
 }
 
-//drf:local readonly payload
+//ox:local readonly payload
 func (l *logger) Log(ctx context.Context, s log.Severity, payload any) {
 	// Convert errors to strings, or they may serialize as the empty JSON object.
 	if err, ok := payload.(error); ok {
 		payload = err.Error()
 	}
 
-	//drf:assume global immutable labels // NewContextWithLabel never changes a map after storing it
+	//ox:assume global immutable labels // NewContextWithLabel never changes a map after storing it
 	labels, _ := ctx.Value(labelsKey{}).(map[string]string)
 	es := experimentString(ctx)
 	if len(es) > 0 {

@@ -14,12 +14,12 @@ import (
 	"path/filepath"
 )
 
-//drf:immutable
+//ox:immutable
 var errNotAbsolute = errors.New("path is not absolute")
 
 // URLToFilePath converts a file-scheme url to a file path.
 //
-//drf:local readonly u
+//ox:local readonly u
 func URLToFilePath(u *url.URL) (string, error) {
 	if u.Scheme != "file" {
 		return "", errors.New("non-file URL")

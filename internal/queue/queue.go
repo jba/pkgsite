@@ -12,7 +12,7 @@ import (
 
 // A Queue provides an interface for asynchronous scheduling of fetch actions.
 type Queue interface {
-	//drf:local readonly opts
+	//ox:local readonly opts
 	ScheduleFetch(ctx context.Context, modulePath, version string, opts *Options) (bool, error)
 }
 

@@ -922,7 +922,7 @@ func (s *Server) reportError(ctx context.Context, err error, w http.ResponseWrit
 // It does not modify page, which may belong to an error that other requests are
 // using.
 //
-//drf:shared page
+//ox:shared page
 func (s *Server) serveErrorPage(w http.ResponseWriter, r *http.Request, status int, page *pagepkg.ErrorPage) {
 	var p pagepkg.ErrorPage
 	if page != nil {
@@ -953,7 +953,7 @@ func (s *Server) serveErrorPage(w http.ResponseWriter, r *http.Request, status i
 // renderErrorPage executes the named template with the given ErrorPage, after
 // filling in defaults for missing fields. It does not modify page.
 //
-//drf:shared page
+//ox:shared page
 func (s *Server) renderErrorPage(ctx context.Context, status int, templateName string, page *pagepkg.ErrorPage) ([]byte, error) {
 	statusInfo := fmt.Sprintf("%d %s", status, http.StatusText(status))
 	var p pagepkg.ErrorPage
@@ -1034,7 +1034,7 @@ func (s *Server) findTemplate(templateName string) (*template.Template, error) {
 	return tmpl, nil
 }
 
-//drf:shared data
+//ox:shared data
 func executeTemplate(ctx context.Context, templateName string, tmpl *template.Template, data any) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, data); err != nil {

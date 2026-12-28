@@ -8,8 +8,8 @@ package osv
 // by a vuln. If the vuln is in the standard library or toolchain,
 // it lists package names instead of modules.
 //
-//drf:local readonly e
-//drf:unique @ret
+//ox:local readonly e
+//ox:unique @ret
 func (e Entry) AffectedModulesAndPackages() []string {
 	var affected []string
 	for _, a := range e.Affected {
@@ -27,7 +27,7 @@ func (e Entry) AffectedModulesAndPackages() []string {
 	return affected
 }
 
-//drf:local readonly e
+//ox:local readonly e
 func (e *Entry) AffectsStandardLibrary() bool {
 	for _, a := range e.Affected {
 		m := a.Module.Path
@@ -38,12 +38,12 @@ func (e *Entry) AffectsStandardLibrary() bool {
 	return false
 }
 
-//drf:local readonly e
+//ox:local readonly e
 func (e *Entry) IsUnreviewed() bool {
 	return e.DatabaseSpecific.ReviewStatus == ReviewStatusUnreviewed
 }
 
-//drf:local readonly e
+//ox:local readonly e
 func (e *Entry) HasCustomVersions() bool {
 	for _, a := range e.Affected {
 		if len(a.EcosystemSpecific.CustomRanges) != 0 {
