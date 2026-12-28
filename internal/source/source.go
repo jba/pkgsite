@@ -220,6 +220,8 @@ func (i *Info) UnmarshalJSON(data []byte) (err error) {
 type Client struct {
 	// client used for HTTP requests. It is mutable for testing purposes.
 	// If nil, then moduleInfoDynamic will return nil, nil; also for testing.
+	//
+	//drf:global frozen
 	httpClient *http.Client
 }
 
