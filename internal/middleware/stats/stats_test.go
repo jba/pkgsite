@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -79,5 +80,32 @@ func TestStats(t *testing.T) {
 	if g := got.MillisToLastByte; g < timeToLastByteLowerBound.Milliseconds() || g > timeToLastByteUpperBound.Milliseconds() {
 		t.Errorf("MillisToLastByte is %d, wanted >= %d and <= %d",
 			g, timeToLastByteLowerBound.Milliseconds(), timeToLastByteUpperBound.Milliseconds())
+	}
+}
+
+// Handlers may record stats from several goroutines, some of which may still be
+// running when the handler returns. Run with -race.
+func TestStatsConcurrent(t *testing.T) {
+	const n = 100
+	var late sync.WaitGroup
+	h := Stats()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		var wg sync.WaitGroup
+		for range n {
+			wg.Go(func() { set(ctx, "a", 1) })
+			late.Go(func() { set(ctx, "late", 1) })
+		}
+		wg.Wait()
+	}))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	late.Wait()
+
+	var got PageStats
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if vals, _ := got.Other["a"].([]any); len(vals) != n {
+		t.Errorf("got %d values for a, want %d", len(vals), n)
 	}
 }
