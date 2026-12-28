@@ -30,7 +30,7 @@ var templateFuncs = template.FuncMap{
 		return strings.Join(s, ", ")
 	},
 	"stripscheme":     stripScheme,
-	"capitalize":      cases.Title(language.Und).String,
+	"capitalize":      capitalize,
 	"queryescape":     url.QueryEscape,
 	"scoreBoxClasses": scoreBoxClasses,
 	"routeID":         routeID,
@@ -73,6 +73,13 @@ func scoreBoxClasses(score, maxScore int) []string {
 		classes = append(classes, scoreBoxUnmarked)
 	}
 	return classes
+}
+
+// capitalize returns s in title case.
+func capitalize(s string) string {
+	// Templates can call this function concurrently, and a Caser must not be
+	// shared between goroutines, so make a new one for each call.
+	return cases.Title(language.Und).String(s)
 }
 
 func stripScheme(url string) string {
