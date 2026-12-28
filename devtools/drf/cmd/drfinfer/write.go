@@ -465,7 +465,11 @@ func (s *section) generate() {
 	var blocks []string
 	fns := map[string]*types.Func{} // by key
 	for fn := range s.l.decls {
-		if fn.Pkg() == s.pkg.Types && s.wanted(fn) {
+		// The cgo tool generates functions that nobody sees in the source.
+		cgo := !s.l.bodyless[fn] && slices.ContainsFunc([]string{"_Cfunc_", "_C2func_", "_Cgo_", "_cgoexp_"}, func(prefix string) bool {
+			return strings.HasPrefix(fn.Name(), prefix)
+		})
+		if fn.Pkg() == s.pkg.Types && !cgo {
 			fns[marks.FuncKey(fn)] = fn
 		}
 	}
@@ -516,38 +520,6 @@ func (s *section) isHand(name string) bool {
 	})
 }
 
-// wanted reports whether the files should list fn. They list every function that code in
-// other packages can call, except those in internal packages. The checker works out the
-// marks of the rest when it checks the package. But it can't do that without a body, and
-// it needs the assumptions about type assertions.
-func (s *section) wanted(fn *types.Func) bool {
-	if s.l.bodyless[fn] || len(s.l.asserts[fn]) > 0 || len(s.l.inf.NeedsAssume(fn)) > 0 {
-		return true
-	}
-	// Other marks can name a function that has conditions.
-	if m := s.l.inf.Marks[fn]; m != nil && slices.ContainsFunc(m.Params, func(p marks.Param) bool { return p.Local && len(p.If) > 0 }) {
-		return true
-	}
-	if internal(s.path) || !fn.Exported() {
-		return false
-	}
-	recv := fn.Signature().Recv()
-	if recv == nil || ast.IsExported(marks.FuncKey(fn)) {
-		return true
-	}
-	// A type can embed an unexported type.
-	for _, name := range s.scope().Names() {
-		tn, ok := s.scope().Lookup(name).(*types.TypeName)
-		if !ok || !tn.Exported() || types.IsInterface(tn.Type()) {
-			continue
-		}
-		if sel := types.NewMethodSet(types.NewPointer(tn.Type())).Lookup(fn.Pkg(), fn.Name()); sel != nil && sel.Obj() == fn {
-			return true
-		}
-	}
-	return false
-}
-
 // methods returns the text of the methods of an interface that have marks, except those
 // that are listed already.
 func (s *section) methods(tn *types.TypeName) string {
@@ -561,7 +533,7 @@ func (s *section) methods(tn *types.TypeName) string {
 	}
 	var b strings.Builder
 	for _, f := range decl.Methods.List {
-		if len(f.Names) == 0 || s.listed[tn.Name()+"."+f.Names[0].Name] || !f.Names[0].IsExported() {
+		if len(f.Names) == 0 || s.listed[tn.Name()+"."+f.Names[0].Name] {
 			continue
 		}
 		for m := range it.ExplicitMethods() {
