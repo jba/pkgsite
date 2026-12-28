@@ -44,7 +44,7 @@ func DBConnURI(dbName string) string {
 // MultiErr can be used to combine one or more errors into a single error.
 type MultiErr []error
 
-//drf:local readonly m
+//ox:local readonly m
 func (m MultiErr) Error() string {
 	var sb strings.Builder
 	for _, err := range m {
@@ -64,7 +64,7 @@ func (m MultiErr) Error() string {
 // executes dbFunc, then cleans up the database connection.
 // It returns an error that Is derrors.NotFound if no connection could be made.
 //
-//drf:local once dbFunc
+//ox:local once dbFunc
 func ConnectAndExecute(uri string, dbFunc func(*sql.DB) error) (outerErr error) {
 	pg, err := sql.Open("postgres", uri)
 	if err == nil {
@@ -179,7 +179,7 @@ func migrationsSource() string {
 // ResetDB truncates all data from the given test DB.  It should be called
 // after every test that mutates the database.
 //
-//drf:local shared db
+//ox:local shared db
 func ResetDB(ctx context.Context, db *DB) error {
 	if err := db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
 		if _, err := tx.Exec(ctx, `

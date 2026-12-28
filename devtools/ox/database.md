@@ -1,6 +1,6 @@
 # What we learned from annotating `internal/database`
 
-The rules are those of the [Modes in Go](https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT)
+The rules are those of the [Modes in Go](https://github.com/jba/oxgo/blob/main/modes-in-go.md)
 doc. No tool enforces the directives yet. They were checked by hand and with a
 rough throwaway checker for contention and locality. Uniqueness and once were
 checked by hand only.
@@ -25,7 +25,7 @@ breaks the rules:
 
 OxCaml has the same feature, called modalities.
 
-**Variables of function type.** `//drf:contended logf.@arg0` describes the parameter
+**Variables of function type.** `//ox:contended logf.@arg0` describes the parameter
 of the function in a local variable.
 
 **Modes on types.** `error` is marked `frozen` in `assumptions.txtar`, since it is
@@ -102,7 +102,7 @@ methods or pass it on.
 
 ## Results with the mode of an argument
 
-`//drf:assert mode(p) == mode(@ret)` solved two problems here:
+`//ox:assert mode(p) == mode(@ret)` solved two problems here:
 
 - **`pq.Array(a)` returns a value that refers to `a`.** `BulkUpdate` passes it a
   readonly slice and only reads the result. `StructScanner` passes it a pointer, and
@@ -113,6 +113,14 @@ methods or pass it on.
 
 `StructScanner` returns a function, and its assert is about that function:
 `mode(@ret.@arg) == mode(@ret.@ret)`. The doc doesn't list such names yet.
+
+## Slices of readonly values
+
+`BulkUpdate` puts parts of its readonly parameter `values` in a new slice, `args`. The
+rules allow that because elements can be readonly (E3), and because `Exec` marks its own
+`args` as `local readonly` (E2). The checker can work out the mode of the elements, so
+`args` needs no directive. But `values` has to be `uncontended` as well, because the
+elements of a slice can't be shared.
 
 ## What the rules can't express
 
@@ -140,9 +148,6 @@ only if both just read it. U8 would let the row source be lent (`local unique`)
 rather than given up. But `CopyFrom` doesn't wait in a `defer`, so it might not wait
 if it panics, and L11 requires that.
 
-**Building a slice of readonly values.** `BulkUpdate` appends readonly slices to `args`.
-[vuln.md](vuln.md) explains why the rules reject that.
-
 ## What the rules leave open
 
 - Is a channel a protected variable? `CopyFromChan` returns a new object that holds
@@ -167,10 +172,10 @@ replace the first kind, because `local` isn't one of the modes that a type can h
   `Scan` must copy a `[]byte` to keep it. `nullPtr.Scan` stores the slice itself, so
   a `*[]byte` field could change when the next row is read. Nothing in pkgsite has
   such a field, and pgx returned fresh slices when tried, so this can't happen
-  today. The method is marked `//drf:local value`, as the interface requires, and
+  today. The method is marked `//ox:local value`, as the interface requires, and
   its body breaks that mark.
-- **Tests write frozen globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
-  are frozen as far as the servers are concerned, but tests assign them.
+- **Tests write immutable globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
+  are immutable as far as the servers are concerned, but tests assign them.
 
 No data race was found in this package.
 

@@ -1,71 +1,22 @@
-This file lists what the drf directives in this repo assume about functions
-outside it, except those in the standard library. They are in stdlib.txtar, and
-stdlib_internal.txtar has those in the internal packages. The checker reads every
-.txtar file in this directory. A package may be split between files, but each
-declaration can be in only one of them.
+This file lists what the ox directives in this repo assume about functions
+outside it, except those in the standard library. The tool that checks the directives,
+ox, is in github.com/jba/oxgo. It has the marks of the standard library, in
+sidemarks/stdlib.txtar. To check this repo, run ox at its root:
+
+	ox -marks devtools/ox/assumptions.txtar ./...
+
+sidemarks/README.md in oxgo describes the format of this file and what the directives
+mean. The rules are in modes-in-go.md there. In this file, directives are written
+without the ox: prefix: //local p here is //ox:local p in Go code.
 
 A directive on a pkgsite function can be checked by looking at the function's
 body and at the directives on the functions it calls. We can't add directives to
-the standard library or to other modules, so the ones we rely on are in these files.
-Nothing has checked the ones in this file: each was confirmed by reading the source of
-the version named below, and must be reviewed again when that dependency is upgraded.
-The checker for locality has checked the ones in the other files; see stdlib.txtar.
+other modules, so the ones we rely on are here. Nothing has checked them: each was
+confirmed by reading the source of the version named below, and must be reviewed again
+when that dependency is upgraded.
 
 If a function is not listed, nothing is assumed about it except what the marks on
-types say (see below).
-
-The file is a txtar archive. Each section is named for an import path and holds
-a Go file with declarations copied from that package, without their bodies.
-
-An interface or struct may be incomplete: only the methods and fields that have
-directives are listed. The others have the default modes, which include the marks on
-types.
-
-The directives mean the same as they do in Go code, but here they are written
-without the drf: prefix: //local p in this file is //drf:local p in Go code.
-An ordinary comment has a space after the slashes.
-
-shared.md, in this directory, gives the rule for //shared. For a function listed
-here, it means that the function doesn't write to memory reached through the
-argument, and that nothing reads the argument after the function returns, except
-through a result or *p that is also marked shared.
-
-//local p means that the function doesn't keep p, return it, or use it in
-another goroutine.
-
-//contended p means that the function may be called while other goroutines
-use p: whatever it reads through p is protected by a mutex or an atomic, or was
-written before p was handed out.
-
-//readonly p means that the function doesn't change anything reached through
-p, not even atomics or data that a mutex protects. It may lock a mutex reached
-through p and read what the mutex protects, if it unlocks exactly the mutexes that it
-locked before it returns or panics. Readonly says nothing about whether the function
-keeps p or whether other code changes it. So most directives here say local readonly.
-A parameter that is both can be given a shared value.
-
-//assert mode(p) == mode(@ret) means that the result is p, part of p, or a new
-object that holds p. So the caller may do with the result whatever it may do with p.
-//local @ret <-> p says that only about locality: the result is local if and only
-if p is. It fits a result that holds p but has state of its own. It is short for
-//assert locality(p) == locality(@ret).
-
-//assume local p above a function means that nothing checks the mark, even when the
-checker looks at the function's body. The comment says why it is right.
-//assume with no mode or name means that nothing in the function's body is checked.
-//assume x.(T) is about the type assertion x.(T) in the function's body, or about a type
-switch on x with a case for T. It means that the methods of the type found there keep the
-marks of the interface T. Go code can say //drf:assume x.(T) above the assertion.
-
-A directive above a type, with no name, sets the mode for every value of that type.
-With //default, as in //default frozen, it sets only the default: a mark on a parameter,
-a result or a variable replaces it. The type error is global and frozen by default. So a
-function that is listed without a mark on its error returns a frozen error that refers to
-no local value, and it doesn't change the errors that it gets.
-
-The type context.Context is contended, so any goroutine may use a context. That
-covers what every function here does with one, whether it calls the methods of the
-context, stores it, or gives it to another goroutine.
+types say.
 
 Several of these functions call methods of the values they are given, such as
 Error, String, Format, Unwrap, Is, As and Value. The assumptions hold only if
@@ -93,7 +44,7 @@ func WrapConn(c driver.Conn, options ...TraceOption) driver.Conn
 -- github.com/golang-migrate/migrate/v4 --
 package migrate
 
-//frozen
+//immutable
 var ErrNoChange error
 
 -- github.com/jackc/pgx/v5 --
@@ -148,7 +99,7 @@ package logging
 type Entry struct {
 	// Log keeps the map, and another goroutine reads it later.
 	//
-	//global frozen
+	//global immutable
 	Labels map[string]string
 }
 
@@ -164,22 +115,22 @@ func (l *Logger) Log(e Entry)
 -- cloud.google.com/go/storage --
 package storage
 
-//frozen
+//immutable
 var ErrObjectNotExist error
 
 // The results of Bucket, Object and Objects refer to the Client. They have their own
 // state, which can change, so only their locality comes from the receiver.
 //
 //shared c
-//local @ret <-> c
+//local c ==> @ret
 func (c *Client) Bucket(name string) *BucketHandle
 
 //shared b
-//local @ret <-> b
+//local b ==> @ret
 func (b *BucketHandle) Object(name string) *ObjectHandle
 
 //shared b
-//local @ret <-> b
+//local b ==> @ret
 func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 
 // Close isn't marked, because it sets fields of c, which its buckets read.
@@ -211,7 +162,7 @@ func ParseFragment(r io.Reader, context *Node) ([]*Node, error)
 -- google.golang.org/api/iterator --
 package iterator
 
-//frozen
+//immutable
 var Done error
 
 -- github.com/google/safehtml/template --

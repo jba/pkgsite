@@ -135,7 +135,7 @@ func (s *statsResponseWriter) Header() http.Header { return s.header }
 
 // WriteHeader implements http.ResponseWriter.WriteHeader.
 //
-//drf:local s
+//ox:local s
 func (s *statsResponseWriter) WriteHeader(statusCode int) {
 	s.stats.StatusCode = statusCode
 }
@@ -143,8 +143,8 @@ func (s *statsResponseWriter) WriteHeader(statusCode int) {
 // Write implements http.ResponseWriter.Write by
 // tracking statistics about the data being written.
 //
-//drf:local s
-//drf:local readonly data
+//ox:local s
+//ox:local readonly data
 func (s *statsResponseWriter) Write(data []byte) (int, error) {
 	if s.stats.Size == 0 {
 		s.stats.MillisToFirstByte = time.Since(s.start).Milliseconds()
@@ -159,7 +159,7 @@ func (s *statsResponseWriter) Write(data []byte) (int, error) {
 
 // WriteStats writes the statistics to w.
 //
-//drf:local : s w
+//ox:local : s w
 func (s *statsResponseWriter) WriteStats(ctx context.Context, w http.ResponseWriter) {
 	s.stats.MillisToLastByte = time.Since(s.start).Milliseconds()
 	s.stats.Hash = s.hasher.Sum64()

@@ -50,7 +50,7 @@ type Info struct {
 
 // RepoURL returns a URL for the home page of the repository.
 //
-//drf:local readonly i
+//ox:local readonly i
 func (i *Info) RepoURL() string {
 	if i == nil {
 		return ""
@@ -66,14 +66,14 @@ func (i *Info) RepoURL() string {
 
 // ModuleURL returns a URL for the home page of the module.
 //
-//drf:local readonly i
+//ox:local readonly i
 func (i *Info) ModuleURL() string {
 	return i.DirectoryURL("")
 }
 
 // DirectoryURL returns a URL for a directory relative to the module's home directory.
 //
-//drf:local readonly i
+//ox:local readonly i
 func (i *Info) DirectoryURL(dir string) string {
 	if i == nil {
 		return ""
@@ -88,7 +88,7 @@ func (i *Info) DirectoryURL(dir string) string {
 
 // FileURL returns a URL for a file whose pathname is relative to the module's home directory.
 //
-//drf:local readonly i
+//ox:local readonly i
 func (i *Info) FileURL(pathname string) string {
 	if i == nil {
 		return ""
@@ -106,7 +106,7 @@ func (i *Info) FileURL(pathname string) string {
 
 // LineURL returns a URL referring to a line in a file relative to the module's home directory.
 //
-//drf:local readonly i
+//ox:local readonly i
 func (i *Info) LineURL(pathname string, line int) string {
 	if i == nil {
 		return ""
@@ -126,7 +126,7 @@ func (i *Info) LineURL(pathname string, line int) string {
 // RawURL returns a URL referring to the raw contents of a file relative to the
 // module's home directory.
 //
-//drf:local readonly i
+//ox:local readonly i
 func (i *Info) RawURL(pathname string) string {
 	if i == nil {
 		return ""
@@ -154,7 +154,7 @@ func (i *Info) RawURL(pathname string) string {
 
 // map of common urlTemplates
 //
-//drf:frozen
+//ox:immutable
 var urlTemplatesByKind = map[string]urlTemplates{
 	"github":    githubURLTemplates,
 	"gitlab":    gitlabURLTemplates,
@@ -174,8 +174,8 @@ type jsonInfo struct {
 
 // MarshalJSON returns the Info encoded for storage in the database.
 //
-//drf:local readonly i
-//drf:unique @ret0
+//ox:local readonly i
+//ox:unique @ret0
 func (i *Info) MarshalJSON() (_ []byte, err error) {
 	defer derrors.Wrap(&err, "MarshalJSON")
 
@@ -197,8 +197,8 @@ func (i *Info) MarshalJSON() (_ []byte, err error) {
 	return json.Marshal(ji)
 }
 
-//drf:local i
-//drf:local readonly data
+//ox:local i
+//ox:local readonly data
 func (i *Info) UnmarshalJSON(data []byte) (err error) {
 	defer derrors.Wrap(&err, "UnmarshalJSON(data)")
 
@@ -220,12 +220,14 @@ func (i *Info) UnmarshalJSON(data []byte) (err error) {
 type Client struct {
 	// client used for HTTP requests. It is mutable for testing purposes.
 	// If nil, then moduleInfoDynamic will return nil, nil; also for testing.
+	//
+	//ox:global frozen
 	httpClient *http.Client
 }
 
 // New constructs a *Client using the provided *http.Client.
 //
-//drf:frozen : httpClient @ret
+//ox:frozen : httpClient @ret
 func NewClient(httpClient *http.Client) *Client {
 	return &Client{httpClient: httpClient}
 }
@@ -234,7 +236,7 @@ func NewClient(httpClient *http.Client) *Client {
 // same results as an ordinary client for statically recognizable paths, but
 // always returns a nil *Info for dynamic paths (those requiring HTTP requests).
 //
-//drf:unique @ret
+//ox:unique @ret
 func NewClientForTesting() *Client {
 	return &Client{}
 }
@@ -243,7 +245,7 @@ func NewClientForTesting() *Client {
 // error if the request returns an error. If only200 is true, it also returns an
 // error if any status code other than 200 is returned.
 //
-//drf:local shared c
+//ox:local shared c
 func (c *Client) doURL(ctx context.Context, method, url string, only200 bool) (_ *http.Response, err error) {
 	defer derrors.Wrap(&err, "doURL(ctx, client, %q, %q)", method, url)
 
@@ -271,8 +273,8 @@ func (c *Client) doURL(ctx context.Context, method, url string, only200 bool) (_
 //
 // ModuleInfo may fetch from arbitrary URLs, so it can be slow.
 //
-//drf:local shared client
-//drf:unique info
+//ox:local shared client
+//ox:unique info
 func ModuleInfo(ctx context.Context, client *Client, modulePath, v string) (info *Info, err error) {
 	defer derrors.Wrap(&err, "source.ModuleInfo(ctx, %q, %q)", modulePath, v)
 	ctx, span := trace.StartSpan(ctx, "source.ModuleInfo")
@@ -312,7 +314,7 @@ func ModuleInfo(ctx context.Context, client *Client, modulePath, v string) (info
 	return info, nil
 }
 
-//drf:unique @ret0
+//ox:unique @ret0
 func NewStdlibInfo(version string) (_ *Info, err error) {
 	defer derrors.Wrap(&err, "NewStdlibInfo(%q)", version)
 
@@ -334,7 +336,7 @@ func NewStdlibInfo(version string) (_ *Info, err error) {
 // csNonXRepos is a set of repos hosted at https://cs.opensource.google/go,
 // that are not an x/repo.
 //
-//drf:frozen
+//ox:immutable
 var csNonXRepos = map[string]bool{
 	"dl":        true,
 	"proposal":  true,
@@ -346,7 +348,7 @@ var csNonXRepos = map[string]bool{
 //
 // x/scratch is not included.
 //
-//drf:frozen
+//ox:immutable
 var csXRepos = map[string]bool{
 	"x/arch":       true,
 	"x/benchmarks": true,
@@ -378,7 +380,7 @@ var csXRepos = map[string]bool{
 	"x/xerrors":    true,
 }
 
-//drf:local unique info
+//ox:local unique info
 func adjustGoRepoInfo(info *Info, modulePath string, isHash bool) {
 	suffix := strings.TrimPrefix(modulePath, "golang.org/")
 
@@ -443,7 +445,7 @@ func adjustGoRepoInfo(info *Info, modulePath string, isHash bool) {
 // then repo="example.com/a/b" and relativeModulePath="c"; the ".git" is omitted, since it is neither
 // part of the repo nor part of the relative path to the module within the repo.
 //
-//drf:frozen transformCommit
+//ox:frozen transformCommit
 func matchStatic(moduleOrRepoPath string) (repo, relativeModulePath string, _ urlTemplates, transformCommit transformCommitFunc, _ error) {
 	for _, pat := range patterns {
 		matches := pat.re.FindStringSubmatch(moduleOrRepoPath)
@@ -477,8 +479,8 @@ func matchStatic(moduleOrRepoPath string) (repo, relativeModulePath string, _ ur
 
 // moduleInfoDynamic uses the go-import and go-source meta tags to construct an Info.
 //
-//drf:local shared client
-//drf:unique @ret0
+//ox:local shared client
+//ox:unique @ret0
 func moduleInfoDynamic(ctx context.Context, client *Client, modulePath, version string) (_ *Info, err error) {
 	defer derrors.Wrap(&err, "moduleInfoDynamic(ctx, client, %q, %q)", modulePath, version)
 
@@ -548,7 +550,7 @@ func moduleInfoDynamic(ctx context.Context, client *Client, modulePath, version 
 // List of template regexps and their corresponding likely templates,
 // used by matchLegacyTemplates below.
 //
-//drf:frozen
+//ox:frozen
 var legacyTemplateMatches = []struct {
 	fileRegexp      *regexp.Regexp
 	templates       urlTemplates
@@ -578,8 +580,8 @@ var legacyTemplateMatches = []struct {
 // small replacements. These will not be version-aware but will still serve
 // source at a fixed commit, which is better than nothing.
 //
-//drf:local readonly sm
-//drf:frozen transformCommit
+//ox:local readonly sm
+//ox:frozen transformCommit
 func matchLegacyTemplates(ctx context.Context, sm *sourceMeta) (_ urlTemplates, transformCommit transformCommitFunc) {
 	if sm.fileTemplate == "" {
 		return urlTemplates{}, nil
@@ -615,8 +617,8 @@ func matchLegacyTemplates(ctx context.Context, sm *sourceMeta) (_ urlTemplates, 
 // the "major branch" vs. "major subdirectory" conventions for organizing a
 // repo.
 //
-//drf:local shared client
-//drf:local unique info
+//ox:local shared client
+//ox:local unique info
 func adjustVersionedModuleDirectory(ctx context.Context, client *Client, info *Info) {
 	dirWithoutVersion := removeVersionSuffix(info.moduleDir)
 	if info.moduleDir == dirWithoutVersion {
@@ -665,7 +667,7 @@ type transformCommitFunc func(commit string, isHash bool) string
 // URLs. Each regexp must match a prefix of the target string, and must have a
 // group named "repo".
 //
-//drf:frozen
+//ox:frozen
 var patterns = []struct {
 	pattern   string // uncompiled regexp
 	templates urlTemplates
@@ -852,7 +854,7 @@ type urlTemplates struct {
 }
 
 var (
-	//drf:frozen
+	//ox:immutable
 	githubURLTemplates = urlTemplates{
 		Directory: "{repo}/tree/{commit}/{dir}",
 		File:      "{repo}/blob/{commit}/{file}",
@@ -860,42 +862,42 @@ var (
 		Raw:       "{repo}/raw/{commit}/{file}",
 	}
 
-	//drf:frozen
+	//ox:immutable
 	bitbucketURLTemplates = urlTemplates{
 		Directory: "{repo}/src/{commit}/{dir}",
 		File:      "{repo}/src/{commit}/{file}",
 		Line:      "{repo}/src/{commit}/{file}#lines-{line}",
 		Raw:       "{repo}/raw/{commit}/{file}",
 	}
-	//drf:frozen
+	//ox:immutable
 	giteaURLTemplates = urlTemplates{
 		Directory: "{repo}/src/{commit}/{dir}",
 		File:      "{repo}/src/{commit}/{file}",
 		Line:      "{repo}/src/{commit}/{file}#L{line}",
 		Raw:       "{repo}/raw/{commit}/{file}",
 	}
-	//drf:frozen
+	//ox:immutable
 	googlesourceURLTemplates = urlTemplates{
 		Directory: "{repo}/+/{commit}/{dir}",
 		File:      "{repo}/+/{commit}/{file}",
 		Line:      "{repo}/+/{commit}/{file}#{line}",
 		// Gitiles has no support for serving raw content at this time.
 	}
-	//drf:frozen
+	//ox:immutable
 	gitlabURLTemplates = urlTemplates{
 		Directory: "{repo}/-/tree/{commit}/{dir}",
 		File:      "{repo}/-/blob/{commit}/{file}",
 		Line:      "{repo}/-/blob/{commit}/{file}#L{line}",
 		Raw:       "{repo}/-/raw/{commit}/{file}",
 	}
-	//drf:frozen
+	//ox:immutable
 	cgitURLTemplates = urlTemplates{
 		Directory: "{repo}/tree/{dir}?{commit}",
 		File:      "{repo}/tree/{file}?{commit}",
 		Line:      "{repo}/tree/{file}?{commit}#n{line}",
 		Raw:       "{repo}/plain/{file}?{commit}",
 	}
-	//drf:frozen
+	//ox:immutable
 	csopensourceTemplates = urlTemplates{
 		Directory: "{repo}/+/{commit}:{dir}",
 		File:      "{repo}/+/{commit}:{file}",
@@ -949,7 +951,7 @@ func trimVCSSuffix(repoURL string) string {
 
 // expand rewrites s to replace {k} with match[k] for each key k in match.
 //
-//drf:local readonly match
+//ox:local readonly match
 func expand(s string, match map[string]string) string {
 	// We want to replace each match exactly once, and the result of expansion
 	// must not depend on the iteration order through the map.
@@ -964,7 +966,7 @@ func expand(s string, match map[string]string) string {
 // NewGitHubInfo creates a source.Info with GitHub URL templates.
 // It is for testing only.
 //
-//drf:unique @ret
+//ox:unique @ret
 func NewGitHubInfo(repoURL, moduleDir, commit string) *Info {
 	return &Info{
 		repoURL:   trimVCSSuffix(repoURL),
@@ -978,7 +980,7 @@ func NewGitHubInfo(repoURL, moduleDir, commit string) *Info {
 // semantic version. It panics if the version does not correspond to a Go release
 // tag. It is for testing only.
 //
-//drf:unique @ret
+//ox:unique @ret
 func NewStdlibInfoForTest(version string) *Info {
 	info, err := NewStdlibInfo(version)
 	if err != nil {
@@ -990,7 +992,7 @@ func NewStdlibInfoForTest(version string) *Info {
 // FilesInfo returns an Info that links to a path in the server's /files
 // namespace. The same path needs to be installed via frontend.Server.InstallFS.
 //
-//drf:unique @ret
+//ox:unique @ret
 func FilesInfo(dir string) *Info {
 	// The repo and directory patterns need a final slash. Without it,
 	// http.FileServer redirects instead of serving the directory contents, with
