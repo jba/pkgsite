@@ -67,8 +67,10 @@ type T, then its method M keeps the marks after the arrow. They repeat the marks
 interface T, except for methods that the static type of x has with the same marks. Methods
 are separated by commas. An argument without marks is _. What the interface says about a
 result is in parentheses: (local x <==> x.M()), or (readonly x.M()). If M has several
-results, they are x.M().err, or x.M().@ret1 if they have no names. Go code can say
-//drf:assume x.(T) ==> ... above the assertion.
+results, they are x.M().err, or x.M().@ret1 if they have no names. A result that the
+interface doesn't mark is (global x.M()), since the type found there could have a method
+with a local result. That is left out if the result can't refer to memory, or is always
+global, as an error is. Go code can say //drf:assume x.(T) ==> ... above the assertion.
 
 A directive above a type, with no name, sets the mode for every value of that type.
 With //default, as in //default frozen, it sets only the default: a mark on a parameter,

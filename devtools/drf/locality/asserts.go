@@ -32,6 +32,12 @@ import (
 //	//assume w.(ResponseWriter) ==> (@local w).Write(@local), (local w <==> w.Header())
 //	//assume v.(Valuer) ==> (@local @readonly v).Value(), (readonly v.Value().@ret0)
 //
+// A result that the interface says nothing about is global, but the type found by the
+// assertion could have a method whose result is local. So that is an assumption too, even if
+// the interface has no marks:
+//
+//	//assume x.(getter) ==> (global x.Get())
+//
 // The marks repeat what the interface says, so the checker reports them if they differ.
 //
 // The directive names the assertion by its text, and not by its line, so that the file needs a
@@ -64,8 +70,8 @@ func (c *Checker) trusted(f *ssa.Function) []*ssa.TypeAssert {
 	return r
 }
 
-// trusts reports whether ta gives its operand a method that has marks, and the result is
-// used.
+// trusts reports whether ta gives its operand a method about which the checker assumes
+// something, and the result is used.
 func (c *Checker) trusts(ta *ssa.TypeAssert) bool {
 	if !types.IsInterface(ta.AssertedType) || isTypeParam(ta.AssertedType) {
 		return false
@@ -198,23 +204,41 @@ func (c *Checker) Promise(ta *ssa.TypeAssert, e *ast.TypeAssertExpr, methodMarks
 	return c.promise(ta, recv, methodMarks, directives)
 }
 
-func (c *Checker) promise(ta *ssa.TypeAssert, recv string, methodMarks func(*types.Func) *marks.Func, directives func(*types.Func) []marks.Directive) string {
-	itemsOf := func(m *types.Func) []string {
-		fm := methodMarks(m)
-		if fm == nil {
-			fm = marks.NewFunc(m.Signature())
-		}
-		t := &target{text: recv + "." + m.Name(), recv: recv, name: m.Name(), sig: m.Signature(), method: true}
-		call, relations := c.callText(t, fm, otherModes(m, directives(m)))
-		var items []string
-		if call != "" {
-			items = append(items, call)
-		}
-		for _, r := range relations {
-			items = append(items, "("+r+")")
-		}
-		return items
+// methodItems returns the marks of the method m, called on recv, for an assume directive.
+func (c *Checker) methodItems(m *types.Func, recv string, fm *marks.Func, ds []marks.Directive) []string {
+	if fm == nil {
+		fm = marks.NewFunc(m.Signature())
 	}
+	t := &target{text: recv + "." + m.Name(), recv: recv, name: m.Name(), sig: m.Signature(), method: true}
+	call, relations := c.callText(t, fm, otherModes(m, ds))
+	var items []string
+	if call != "" {
+		items = append(items, call)
+	}
+	for _, r := range relations {
+		items = append(items, "("+r+")")
+	}
+	return items
+}
+
+// alreadyChecked reports whether the static type of x has the method m, or one with the same
+// name and the same marks for locality. Then the marks of m have been checked already (T8).
+func (c *Checker) alreadyChecked(x types.Type, m *types.Func) bool {
+	i, ok := x.Underlying().(*types.Interface)
+	if !ok {
+		return false
+	}
+	for o := range i.Methods() {
+		if o.Id() == m.Id() {
+			o = o.Origin()
+			return o == m || slices.Equal(c.methodItems(o, "x", c.src.Func(o), nil), c.methodItems(m, "x", c.src.Func(m), nil))
+		}
+	}
+	return false
+}
+
+func (c *Checker) promise(ta *ssa.TypeAssert, recv string, methodMarks func(*types.Func) *marks.Func, directives func(*types.Func) []marks.Directive) string {
+	itemsOf := func(m *types.Func) []string { return c.methodItems(m, recv, methodMarks(m), directives(m)) }
 	from := map[string]*types.Func{} // by ID
 	if i, ok := ta.X.Type().Underlying().(*types.Interface); ok {
 		for m := range i.Methods() {

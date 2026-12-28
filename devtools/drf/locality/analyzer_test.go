@@ -27,7 +27,7 @@ func TestAssumptionFile(t *testing.T) {
 package c
 
 //local p
-//assume x.(Getter) ==> (@local x).Get(@local)
+//assume x.(Getter) ==> (@local x).Get(@local), (global x.Get(_))
 func Good(p *int) int
 
 //local p
@@ -83,13 +83,16 @@ func Forms(g Getter, p *int)
 //assume g.(Node) ==> (@local g).Name()
 func Differs(g Getter, p *int)
 
+//assume x.(Plain) ==> (global x.Ptr())
+func PlainResult(x any) *int
+
 //assume
 func AssumedConvert(t *T) Getter
 
-//assume x.(Getter) ==> (@local x).Get(@local)
+//assume x.(Getter) ==> (@local x).Get(@local), (global x.Get(_))
 func Assert(x any, p *int)
 
-//assume x.(Getter) ==> (@local x).Get(@local)
+//assume x.(Getter) ==> (@local x).Get(@local), (global x.Get(_))
 func Switch(x any, p *int)
 `)},
 	}

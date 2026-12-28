@@ -2131,8 +2131,8 @@ func (h *HMAC) BlockSize() int
 func (h *HMAC) Clone() (hash.Cloner, error)
 
 //local h
-//assume h.inner.(marshalable) ==> (@local h.inner).MarshalBinary(), (@local h.inner).UnmarshalBinary(@local)
-//assume h.outer.(marshalable) ==> (@local h.outer).MarshalBinary(), (@local h.outer).UnmarshalBinary(@local)
+//assume h.inner.(marshalable) ==> (@local h.inner).MarshalBinary(), (global h.inner.MarshalBinary().@ret0), (@local h.inner).UnmarshalBinary(@local)
+//assume h.outer.(marshalable) ==> (@local h.outer).MarshalBinary(), (global h.outer.MarshalBinary().@ret0), (@local h.outer).UnmarshalBinary(@local)
 func (h *HMAC) Reset()
 
 //local h
@@ -2140,7 +2140,7 @@ func (h *HMAC) Size() int
 
 //local h
 //local in <==> @ret
-//assume h.outer.(marshalable) ==> (@local h.outer).MarshalBinary(), (@local h.outer).UnmarshalBinary(@local)
+//assume h.outer.(marshalable) ==> (@local h.outer).MarshalBinary(), (global h.outer.MarshalBinary().@ret0), (@local h.outer).UnmarshalBinary(@local)
 func (h *HMAC) Sum(in []byte) []byte
 
 //local : h p
@@ -12078,7 +12078,7 @@ package http3
 // Written by drfinfer from the code.
 
 //local s
-//assume h.(netHTTPHandler) ==> (@local h).Addr(), (@local h).BaseContext(), (@local h).ListenErrHook(_), (@local h).ShutdownContext(), (@local h).TLSConfig()
+//assume h.(netHTTPHandler) ==> (@local h).Addr(), (@local h).BaseContext(), (global h.BaseContext()), (@local h).ListenErrHook(_), (@local h).ShutdownContext(), (global h.ShutdownContext()), (@local h).TLSConfig(), (global h.TLSConfig())
 func RegisterServer(s *http.Server, opts ServerOpts)
 
 //local req

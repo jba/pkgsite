@@ -2008,7 +2008,7 @@ func (c *cancelCtx) Err() error
 func (c *cancelCtx) Value(key any) any
 
 //local c
-//assume parent.(afterFuncer) ==> (@local parent).AfterFunc(@local)
+//assume parent.(afterFuncer) ==> (@local parent).AfterFunc(@local), (global parent.AfterFunc(_))
 //assume err.(error) ==> (@local @readonly @shared err).Error()
 func (c *cancelCtx) propagateCancel(parent Context, child canceler)
 
@@ -2046,7 +2046,7 @@ package crypto
 // Written by drfinfer from the code.
 
 //local : signer rand msg opts
-//assume signer.(MessageSigner) ==> (@local signer).SignMessage(@local, @local, @local)
+//assume signer.(MessageSigner) ==> (@local signer).SignMessage(@local, @local, @local), (global signer.SignMessage(_, _, _).signature)
 func SignMessage(signer Signer, rand io.Reader, msg []byte, opts SignerOpts) (signature []byte, err error)
 
 type Decapsulator interface {
@@ -2102,12 +2102,12 @@ package cipher
 
 //local iv
 //local b <==> @ret
-//assume b.(cbcDecAble) ==> (@local b).NewCBCDecrypter(@local)
+//assume b.(cbcDecAble) ==> (@local b).NewCBCDecrypter(@local), (global b.NewCBCDecrypter(_))
 func NewCBCDecrypter(b Block, iv []byte) BlockMode
 
 //local iv
 //local b <==> @ret
-//assume b.(cbcEncAble) ==> (@local b).NewCBCEncrypter(@local)
+//assume b.(cbcEncAble) ==> (@local b).NewCBCEncrypter(@local), (global b.NewCBCEncrypter(_))
 func NewCBCEncrypter(b Block, iv []byte) BlockMode
 
 //local iv
@@ -2120,7 +2120,7 @@ func NewCFBEncrypter(block Block, iv []byte) Stream
 
 //local iv
 //local block <==> @ret
-//assume block.(ctrAble) ==> (@local block).NewCTR(@local)
+//assume block.(ctrAble) ==> (@local block).NewCTR(@local), (global block.NewCTR(_))
 func NewCTR(block Block, iv []byte) Stream
 
 //local cipher <==> @ret0
@@ -2171,7 +2171,7 @@ func newCFB(block Block, iv []byte, decrypt bool) Stream
 func newGCM(cipher Block, nonceSize, tagSize int) (AEAD, error)
 
 //local cipher <==> @ret0
-//assume cipher.(gcmAble) ==> (@local cipher).NewGCM(_, _)
+//assume cipher.(gcmAble) ==> (@local cipher).NewGCM(_, _), (global cipher.NewGCM(_, _).@ret0)
 func newGCMFallback(cipher Block, nonceSize, tagSize int) (AEAD, error)
 
 //local in <==> head
@@ -2656,11 +2656,11 @@ func Marshal(curve Curve, x, y *big.Int) []byte
 func MarshalCompressed(curve Curve, x, y *big.Int) []byte
 
 //local : curve data
-//assume curve.(unmarshaler) ==> (@local curve).Unmarshal(@local), (@local curve).UnmarshalCompressed(@local)
+//assume curve.(unmarshaler) ==> (@local curve).Unmarshal(@local), (global curve.Unmarshal(_).x), (global curve.Unmarshal(_).y), (@local curve).UnmarshalCompressed(@local), (global curve.UnmarshalCompressed(_).x), (global curve.UnmarshalCompressed(_).y)
 func Unmarshal(curve Curve, data []byte) (x, y *big.Int)
 
 //local : curve data
-//assume curve.(unmarshaler) ==> (@local curve).Unmarshal(@local), (@local curve).UnmarshalCompressed(@local)
+//assume curve.(unmarshaler) ==> (@local curve).Unmarshal(@local), (global curve.Unmarshal(_).x), (global curve.Unmarshal(_).y), (@local curve).UnmarshalCompressed(@local), (global curve.UnmarshalCompressed(_).x), (global curve.UnmarshalCompressed(_).y)
 func UnmarshalCompressed(curve Curve, data []byte) (x, y *big.Int)
 
 //local params
@@ -3077,6 +3077,9 @@ func (kem *mlkemKEM) NewPublicKey(data []byte) (PublicKey, error)
 
 //local kem
 func (kem *mlkemKEM) encSize() int
+
+//assume k.pq.(interface{Bytes() []byte}) ==> (global k.pq.Bytes())
+func (k *mlkemPrivateKey) Bytes() ([]byte, error)
 
 //local k <==> @ret
 func (k *mlkemPrivateKey) KEM() KEM
@@ -3730,6 +3733,8 @@ func cipherRC4(key, iv []byte, isRead bool) any
 func clientHelloInfo(ctx context.Context, c *Conn, clientHello *clientHelloMsg) *ClientHelloInfo
 
 //assume in.(hash.Cloner) ==> (local in ==> in.Clone().@ret0)
+//assume in.(binaryMarshaler) ==> (global in.MarshalBinary().data)
+//assume out.(binaryMarshaler) ==> (global out.MarshalBinary().data)
 func cloneHash(in hash.Hash, h crypto.Hash) hash.Hash
 
 //local : outer inner ech
@@ -3811,7 +3816,7 @@ func mutualCipherSuiteTLS13(have []uint16, want uint16) *cipherSuiteTLS13
 func negotiateALPN(serverProtos, clientProtos []string, quic bool) (string, error)
 
 //local h ==> @ret
-//assume h().(constantTimeHash) ==> (@local h()).ConstantTimeSum(@local)
+//assume h().(constantTimeHash) ==> (@local h()).ConstantTimeSum(@local), (global h().ConstantTimeSum(_))
 func newConstantTimeHash(h func() hash.Hash) func() hash.Hash
 
 //local cipherSuite
@@ -3857,7 +3862,7 @@ func readUint8LengthPrefixed(s *cryptobyte.String, out *[]byte) bool
 func selectCipherSuite(ids, supportedIDs []uint16, ok func(*cipherSuite) bool) *cipherSuite
 
 //local : c peerAlgs
-//assume c.PrivateKey.(crypto.Signer) ==> (local c.PrivateKey <==> c.PrivateKey.Public()), (@local c.PrivateKey).Sign(@local, @local, @local)
+//assume c.PrivateKey.(crypto.Signer) ==> (local c.PrivateKey <==> c.PrivateKey.Public()), (@local c.PrivateKey).Sign(@local, @local, @local), (global c.PrivateKey.Sign(_, _, _).signature)
 func selectSignatureScheme(vers uint16, c *Certificate, peerAlgs []SignatureScheme) (SignatureScheme, error)
 
 //local slices
@@ -3903,7 +3908,7 @@ func unmarshalCertificate(s *cryptobyte.String, certificate *Certificate) bool
 
 //local cert
 //assume fmt.Sprintf(_, _)
-//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local)
+//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local), (global cert.PrivateKey.Sign(_, _, _).signature)
 func unsupportedCertificateError(cert *Certificate) error
 
 //local : pubkey signed
@@ -3930,8 +3935,8 @@ func (e *CertificateVerificationError) Unwrap() error
 func (c *ClientHelloInfo) Context() context.Context
 
 //local chi
-//assume c.PrivateKey.(crypto.Signer) ==> (local c.PrivateKey <==> c.PrivateKey.Public()), (@local c.PrivateKey).Sign(@local, @local, @local)
-//assume c.PrivateKey.(crypto.Decrypter) ==> (@local c.PrivateKey).Decrypt(@local, @local, @local), (local c.PrivateKey <==> c.PrivateKey.Public())
+//assume c.PrivateKey.(crypto.Signer) ==> (local c.PrivateKey <==> c.PrivateKey.Public()), (@local c.PrivateKey).Sign(@local, @local, @local), (global c.PrivateKey.Sign(_, _, _).signature)
+//assume c.PrivateKey.(crypto.Decrypter) ==> (@local c.PrivateKey).Decrypt(@local, @local, @local), (global c.PrivateKey.Decrypt(_, _, _).plaintext), (local c.PrivateKey <==> c.PrivateKey.Public())
 func (chi *ClientHelloInfo) SupportsCertificate(c *Certificate) error
 
 //local cs <==> ticket
@@ -4161,7 +4166,7 @@ func (c *cipherSuiteTLS13) nextTrafficSecret(trafficSecret []byte) []byte
 //local : c trafficSecret
 func (c *cipherSuiteTLS13) trafficKey(trafficSecret []byte) (key, iv []byte)
 
-//assume chainToSend.PrivateKey.(crypto.Signer) ==> (local chainToSend.PrivateKey <==> chainToSend.PrivateKey.Public()), (@local chainToSend.PrivateKey).Sign(@local, @local, @local)
+//assume chainToSend.PrivateKey.(crypto.Signer) ==> (local chainToSend.PrivateKey <==> chainToSend.PrivateKey.Public()), (@local chainToSend.PrivateKey).Sign(@local, @local, @local), (global chainToSend.PrivateKey.Sign(_, _, _).signature)
 func (hs *clientHandshakeState) doFullHandshake() error
 
 //local out
@@ -4173,7 +4178,7 @@ func (hs *clientHandshakeState) sendFinished(out []byte) error
 //local hs
 func (hs *clientHandshakeState) serverResumedSession() bool
 
-//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local)
+//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local), (global cert.PrivateKey.Sign(_, _, _).signature)
 func (hs *clientHandshakeStateTLS13) sendClientCertificate() error
 
 //local m ==> @ret
@@ -4239,7 +4244,7 @@ func (ka *ecdheKeyAgreement) generateClientKeyExchange(config *Config, clientHel
 
 //local : ka cert clientHello hello
 //assume fmt.Sprintf(_, _)
-//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local)
+//assume cert.PrivateKey.(crypto.Signer) ==> (local cert.PrivateKey <==> cert.PrivateKey.Public()), (@local cert.PrivateKey).Sign(@local, @local, @local), (global cert.PrivateKey.Sign(_, _, _).signature)
 func (ka *ecdheKeyAgreement) generateServerKeyExchange(config *Config, cert *Certificate, clientHello *clientHelloMsg, hello *serverHelloMsg) (*serverKeyExchangeMsg, error)
 
 //local : ka config cert ckx
@@ -4437,7 +4442,7 @@ func (ka rsaKeyAgreement) generateClientKeyExchange(config *Config, clientHello 
 func (ka rsaKeyAgreement) generateServerKeyExchange(config *Config, cert *Certificate, clientHello *clientHelloMsg, hello *serverHelloMsg) (*serverKeyExchangeMsg, error)
 
 //local : config cert ckx
-//assume cert.PrivateKey.(crypto.Decrypter) ==> (@local cert.PrivateKey).Decrypt(@local, @local, @local), (local cert.PrivateKey <==> cert.PrivateKey.Public())
+//assume cert.PrivateKey.(crypto.Decrypter) ==> (@local cert.PrivateKey).Decrypt(@local, @local, @local), (global cert.PrivateKey.Decrypt(_, _, _).plaintext), (local cert.PrivateKey <==> cert.PrivateKey.Public())
 func (ka rsaKeyAgreement) processClientKeyExchange(config *Config, cert *Certificate, ckx *clientKeyExchangeMsg, version uint16) ([]byte, error)
 
 //local : config clientHello serverHello cert skx
@@ -4446,8 +4451,8 @@ func (ka rsaKeyAgreement) processServerKeyExchange(config *Config, clientHello *
 //local : hs c
 func (hs *serverHandshakeState) cipherSuiteOk(c *cipherSuite) bool
 
-//assume hs.cert.PrivateKey.(crypto.Signer) ==> (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public()), (@local hs.cert.PrivateKey).Sign(@local, @local, @local)
-//assume hs.cert.PrivateKey.(crypto.Decrypter) ==> (@local hs.cert.PrivateKey).Decrypt(@local, @local, @local), (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public())
+//assume hs.cert.PrivateKey.(crypto.Signer) ==> (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public()), (@local hs.cert.PrivateKey).Sign(@local, @local, @local), (global hs.cert.PrivateKey.Sign(_, _, _).signature)
+//assume hs.cert.PrivateKey.(crypto.Decrypter) ==> (@local hs.cert.PrivateKey).Decrypt(@local, @local, @local), (global hs.cert.PrivateKey.Decrypt(_, _, _).plaintext), (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public())
 func (hs *serverHandshakeState) processClientHello() error
 
 //local out
@@ -4459,7 +4464,7 @@ func (hs *serverHandshakeState) sendFinished(out []byte) error
 //local hs
 func (hs *serverHandshakeStateTLS13) requestClientCert() bool
 
-//assume hs.cert.PrivateKey.(crypto.Signer) ==> (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public()), (@local hs.cert.PrivateKey).Sign(@local, @local, @local)
+//assume hs.cert.PrivateKey.(crypto.Signer) ==> (local hs.cert.PrivateKey <==> hs.cert.PrivateKey.Public()), (@local hs.cert.PrivateKey).Sign(@local, @local, @local), (global hs.cert.PrivateKey.Sign(_, _, _).signature)
 func (hs *serverHandshakeStateTLS13) sendServerCertificate() error
 
 //local hs
@@ -4533,11 +4538,11 @@ func (nc *nameConstraintsSet[T, V]) search(s V, cmp func(T, V) int, match func(T
 // Written by drfinfer from the code.
 
 //local rand
-//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local)
+//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local), (global priv.Sign(_, _, _).signature)
 func CreateCertificate(rand io.Reader, template, parent *Certificate, pub, priv any) ([]byte, error)
 
 //local rand
-//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local)
+//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local), (global priv.Sign(_, _, _).signature)
 func CreateCertificateRequest(rand io.Reader, template *CertificateRequest, priv any) (csr []byte, err error)
 
 //local : rand priv
@@ -4739,7 +4744,7 @@ func (c *Certificate) CheckSignature(algo SignatureAlgorithm, signed, signature 
 func (c *Certificate) CheckSignatureFrom(parent *Certificate) error
 
 //local : rand priv
-//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local)
+//assume priv.(crypto.Signer) ==> (local priv <==> priv.Public()), (@local priv).Sign(@local, @local, @local), (global priv.Sign(_, _, _).signature)
 func (c *Certificate) CreateCRL(rand io.Reader, priv any, revokedCerts []pkix.RevokedCertificate, now, expiry time.Time) (crlBytes []byte, err error)
 
 //local : c other
@@ -5005,7 +5010,7 @@ func Register(name string, driver driver.Driver)
 //local : ci ds
 //assume si.(driver.NamedValueChecker) ==> (@local si).CheckNamedValue(@local)
 //assume ci.(driver.NamedValueChecker) ==> (@local ci).CheckNamedValue(@local)
-//assume si.(driver.ColumnConverter) ==> (@local si).ColumnConverter(_)
+//assume si.(driver.ColumnConverter) ==> (@local si).ColumnConverter(_), (global si.ColumnConverter(_))
 //assume local args
 //local args ==> @ret0
 func driverArgsConnLocked(ci driver.Conn, ds *driverStmt, args []any) ([]driver.NamedValue, error)
@@ -5021,14 +5026,14 @@ func rowsiFromStatement(ctx context.Context, ci driver.Conn, ds *driverStmt, arg
 
 //local : db release
 //local dc ==> res
-//assume dc.ci.(driver.ExecerContext) ==> (@local dc.ci).ExecContext(_, _, @local @readonly)
-//assume dc.ci.(driver.Execer) ==> (@local dc.ci).Exec(_, @local)
+//assume dc.ci.(driver.ExecerContext) ==> (@local dc.ci).ExecContext(_, _, @local @readonly), (global dc.ci.ExecContext(_, _, _).@ret0)
+//assume dc.ci.(driver.Execer) ==> (@local dc.ci).Exec(_, @local), (global dc.ci.Exec(_, _).@ret0)
 //assume local args
 func (db *DB) execDC(ctx context.Context, dc *driverConn, release func(error), query string, args []any) (res Result, err error)
 
 //local db
-//assume dc.ci.(driver.QueryerContext) ==> (@local dc.ci).QueryContext(_, _, @local @readonly)
-//assume dc.ci.(driver.Queryer) ==> (@local dc.ci).Query(_, @local)
+//assume dc.ci.(driver.QueryerContext) ==> (@local dc.ci).QueryContext(_, _, @local @readonly), (global dc.ci.QueryContext(_, _, _).@ret0)
+//assume dc.ci.(driver.Queryer) ==> (@local dc.ci).Query(_, @local), (global dc.ci.Query(_, _).@ret0)
 //assume local args
 func (db *DB) queryDC(ctx, txctx context.Context, dc *driverConn, releaseConn func(error), query string, args []any) (*Rows, error)
 
@@ -5050,7 +5055,7 @@ func (ns *NullString) Scan(value any) error
 //local value ==> @ret
 func Named(name string, value any) NamedArg
 
-//assume driveri.(driver.DriverContext) ==> (@local driveri).OpenConnector(_)
+//assume driveri.(driver.DriverContext) ==> (@local driveri).OpenConnector(_), (global driveri.OpenConnector(_).@ret0)
 func Open(driverName, dataSourceName string) (*DB, error)
 
 //local rv
@@ -5063,32 +5068,32 @@ func asString(src any) string
 //local vr
 func callValuerValue(vr driver.Valuer) (v driver.Value, err error)
 
-//assume src.(decimalDecompose) ==> (@local src).Decompose(@local)
+//assume src.(decimalDecompose) ==> (@local src).Decompose(@local), (global src.Decompose(_).coefficient)
 //assume dest.(decimalCompose) ==> (@local dest).Compose(_, _, @local, _)
-//assume src.(driver.Rows) ==> (@local src).Close(), (@local src).Columns(), (@local src).Next(@local)
+//assume src.(driver.Rows) ==> (@local src).Close(), (@local src).Columns(), (global src.Columns()), (@local src).Next(@local)
 //assume dest.(Scanner) ==> (@local dest).Scan(@local)
 func convertAssignRows(dest, src any, rows *Rows) error
 
 //local : opts ci
-//assume ci.(driver.ConnBeginTx) ==> (@local ci).BeginTx(_, _)
+//assume ci.(driver.ConnBeginTx) ==> (@local ci).BeginTx(_, _), (global ci.BeginTx(_, _).@ret0)
 func ctxDriverBegin(ctx context.Context, opts *TxOptions, ci driver.Conn) (driver.Tx, error)
 
 //local : execerCtx execer nvdargs
 func ctxDriverExec(ctx context.Context, execerCtx driver.ExecerContext, execer driver.Execer, query string, nvdargs []driver.NamedValue) (driver.Result, error)
 
 //local ci
-//assume ci.(driver.ConnPrepareContext) ==> (@local ci).PrepareContext(_, _)
+//assume ci.(driver.ConnPrepareContext) ==> (@local ci).PrepareContext(_, _), (global ci.PrepareContext(_, _).@ret0)
 func ctxDriverPrepare(ctx context.Context, ci driver.Conn, query string) (driver.Stmt, error)
 
 //local : queryerCtx queryer nvdargs
 func ctxDriverQuery(ctx context.Context, queryerCtx driver.QueryerContext, queryer driver.Queryer, query string, nvdargs []driver.NamedValue) (driver.Rows, error)
 
 //local : si nvdargs
-//assume si.(driver.StmtExecContext) ==> (@local si).ExecContext(_, @local)
+//assume si.(driver.StmtExecContext) ==> (@local si).ExecContext(_, @local), (global si.ExecContext(_, _).@ret0)
 func ctxDriverStmtExec(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Result, error)
 
 //local : si nvdargs
-//assume si.(driver.StmtQueryContext) ==> (@local si).QueryContext(_, @local)
+//assume si.(driver.StmtQueryContext) ==> (@local si).QueryContext(_, @local), (global si.QueryContext(_, _).@ret0)
 func ctxDriverStmtQuery(ctx context.Context, si driver.Stmt, nvdargs []driver.NamedValue) (driver.Rows, error)
 
 //local nv
@@ -5222,7 +5227,7 @@ func (db *DB) shortestIdleTimeLocked() time.Duration
 
 //local n <==> @ret0
 //assume driver.defaultConverter.ConvertValue(_, _)
-//assume v.(driver.Valuer) ==> (@local @readonly v).Value(), (readonly v.Value().@ret0)
+//assume v.(driver.Valuer) ==> (@local @readonly v).Value(), (global readonly v.Value().@ret0)
 func (n Null[T]) Value() (driver.Value, error)
 
 type Result interface {
@@ -5323,7 +5328,7 @@ func (tx *Tx) txCtx() context.Context
 
 //local : c nv
 //assume fmt.Sprintf(_, _)
-//assume nv.Value.(driver.Valuer) ==> (@local @readonly nv.Value).Value(), (readonly nv.Value.Value().@ret0)
+//assume nv.Value.(driver.Valuer) ==> (@local @readonly nv.Value).Value(), (global readonly nv.Value.Value().@ret0)
 func (c ccChecker) CheckNamedValue(nv *driver.NamedValue) error
 
 //local m
@@ -5643,8 +5648,8 @@ type decimalDecompose interface {
 
 //local v if fmt.Sprintf(_, v)
 //local v <==> @ret0
-//assume v.(Valuer) ==> (@local @readonly v).Value(), (readonly v.Value().@ret0)
-//assume v.(decimalDecompose) ==> (@local v).Decompose(@local)
+//assume v.(Valuer) ==> (@local @readonly v).Value(), (global readonly v.Value().@ret0)
+//assume v.(decimalDecompose) ==> (@local v).Decompose(@local), (global v.Decompose(_).coefficient)
 func (defaultConverter) ConvertValue(v any) (Value, error)
 
 //local readonly v if fmt.Sprintf(_, v)
@@ -5802,6 +5807,7 @@ func (d *Data) parseAbbrev(off uint64, vers int) (abbrevTable, error)
 func (d *Data) parseUnits() ([]unit, error)
 
 //local : r fixups
+//assume typ.(interface{Basic() *BasicType}) ==> (global typ.Basic())
 func (d *Data) readType(name string, r typeReader, off Offset, typeCache map[Offset]Type, fixups *typeFixer) (Type, error)
 
 //local t
@@ -7543,7 +7549,7 @@ func (dec *Decoder) decodeArrayHelper(state *decoderState, value reflect.Value, 
 func (dec *Decoder) decodeGobDecoder(ut *userTypeInfo, state *decoderState, value reflect.Value)
 
 //local value
-//assume typi.(reflect.Type) ==> typi.FieldByIndex(@local), typi.FieldByNameFunc(@local)
+//assume typi.(reflect.Type) ==> (global typi.Field(_)), typi.FieldByIndex(@local), (global typi.FieldByIndex(_)), (global typi.FieldByName(_).@ret0), typi.FieldByNameFunc(@local), (global typi.FieldByNameFunc(_).@ret0), (global typi.Fields()), (global typi.Ins()), (global typi.Method(_)), (global typi.MethodByName(_).@ret0), (global typi.Methods()), (global typi.Outs()), (global typi.common()), (global typi.uncommon())
 func (dec *Decoder) decodeInterface(ityp reflect.Type, state *decoderState, value reflect.Value)
 
 //local : dec value
@@ -8573,7 +8579,7 @@ func makeBytesArshaler(t reflect.Type, fncs *arshaler) *arshaler
 //assume va.Elem().Interface().(MarshalerTo) ==> (@local va.Elem().Interface()).MarshalJSONTo(_)
 //assume va.Elem().Interface().(Marshaler) ==> (@local va.Elem().Interface()).MarshalJSON(), (local readonly va.Elem().Interface().MarshalJSON().@ret0)
 //assume va.Elem().Interface().(encoding.TextAppender) ==> (@local va.Elem().Interface()).AppendText(_), (local @arg <==> va.Elem().Interface().AppendText(@arg).@ret0)
-//assume va.Elem().Interface().(encoding.TextMarshaler) ==> (@local va.Elem().Interface()).MarshalText()
+//assume va.Elem().Interface().(encoding.TextMarshaler) ==> (@local va.Elem().Interface()).MarshalText(), (global va.Elem().Interface().MarshalText().text)
 func makeInterfaceArshaler(t reflect.Type) *arshaler
 
 //local fncs <==> @ret
@@ -9077,6 +9083,7 @@ func As(err error, target any) bool
 
 // An Is method only compares, and an Unwrap method doesn't keep its receiver.
 
+//assume err.(interface{Unwrap() []error}) ==> (global err.Unwrap())
 //assume local : err target
 func is(err, target error, targetComparable bool) bool
 
@@ -9086,7 +9093,11 @@ func is(err, target error, targetComparable bool) bool
 func Join(errs ...error) error
 
 //local targetType
+//assume err.(interface{Unwrap() []error}) ==> (global err.Unwrap())
 func as(err error, target any, targetVal reflectlite.Value, targetType reflectlite.Type) bool
+
+//assume err.(interface{Unwrap() []error}) ==> (global err.Unwrap())
+func asType[E error](err error, ppe **E) (_ E, _ bool)
 
 //local e
 func (e *errorString) Error() string
@@ -9449,7 +9460,7 @@ func (v textValue) Get() any
 func (v textValue) Set(s string) error
 
 //local v
-//assume v.p.(encoding.TextMarshaler) ==> (@local v.p).MarshalText()
+//assume v.p.(encoding.TextMarshaler) ==> (@local v.p).MarshalText(), (global v.p.MarshalText().text)
 func (v textValue) String() string
 
 //local i
@@ -12077,6 +12088,9 @@ func ExprString(x ast.Expr) string
 //local pkg
 func Id(pkg *Package, name string) string
 
+//assume orig.(genericType) ==> (global orig.TypeParams())
+func Instantiate(ctxt *Context, orig Type, targs []Type, validate bool) (Type, error)
+
 //local pkg
 func LookupFieldOrMethod(T Type, addressable bool, pkg *Package, name string) (obj Object, index []int, indirect bool)
 
@@ -12432,6 +12446,7 @@ func spanOf(at positioner) posSpan
 //local qf
 //assume arg.(ast.Expr) ==> (@local arg).End(), (@local arg).Pos(), (@local arg).exprNode()
 //assume arg.(Object) ==> (@local arg).Exported(), (@local arg).Id(), (@local arg).Name(), (local arg <==> arg.Parent()), (local arg <==> arg.Pkg()), (@local arg).Pos(), (local arg <==> arg.Type()), (@local arg).order(), (@local arg).sameId(@local, _, _), (@local arg).scopePos(), (@local arg).setOrder(_), (@local arg).setParent(_), (@local arg).setScopePos(_), (@local arg).setType(_)
+//assume arg.(Type) ==> (global arg.Underlying())
 func sprintf(fset *token.FileSet, qf Qualifier, tpSubscripts bool, format string, args ...any) string
 
 //local conf
@@ -12482,6 +12497,7 @@ func writeFuncName(buf *bytes.Buffer, f *Func, qf Qualifier)
 func writeIdentList(buf *bytes.Buffer, list []*ast.Ident)
 
 //local : buf qf
+//assume typ.(genericType) ==> (global typ.TypeParams())
 func writeObject(buf *bytes.Buffer, obj Object, qf Qualifier)
 
 //local : buf sig
@@ -12569,6 +12585,9 @@ func (check *Checker) caseTypes_currently_unused(x *operand, xtyp *Interface, ty
 //local check
 func (check *Checker) closeScope()
 
+//assume baseType.(genericType) ==> (global baseType.TypeParams())
+func (check *Checker) collectRecv(rparam *ast.Field, scopePos token.Pos) (*Var, *TypeParamList)
+
 //local dst
 func (check *Checker) collectTypeParams(dst **TypeParamList, list *ast.FieldList)
 
@@ -12608,11 +12627,16 @@ func (check *Checker) implements(V, T Type, constraint bool, cause *string) bool
 //local check
 func (check *Checker) implicitTypeAndValue(x *operand, target Type) (Type, constant.Value, Code)
 
-//assume importer.(ImporterFrom) ==> (@local importer).ImportFrom(_, _, _)
+//assume importer.(ImporterFrom) ==> (@local importer).ImportFrom(_, _, _), (global importer.ImportFrom(_, _, _).@ret0)
 func (check *Checker) importPackage(at positioner, path, dir string) *Package
 
 //assume obj.(dependency) ==> (@local obj).isDependency()
 func (check *Checker) initOrder()
+
+//assume typ.(genericType) ==> (global typ.TypeParams())
+//assume ityp.(genericType) ==> (global ityp.TypeParams())
+//assume inst.(interface{Obj() *TypeName}) ==> (global inst.Obj())
+func (check *Checker) instantiatedType(ix *indexedExpr) (res Type)
 
 //local t
 func (check *Checker) isComplete(t Type) bool
@@ -15854,11 +15878,11 @@ func Lstat(fsys FS, name string) (FileInfo, error)
 
 //local fsys <==> @ret0
 //assume fsys.(ReadDirFS) ==> (local fsys <==> fsys.ReadDir(_).@ret0)
-//assume file.(ReadDirFile) ==> (@local file).ReadDir(_)
+//assume file.(ReadDirFile) ==> (@local file).ReadDir(_), (global file.ReadDir(_).@ret0)
 func ReadDir(fsys FS, name string) ([]DirEntry, error)
 
 //local fsys
-//assume fsys.(ReadFileFS) ==> (@local fsys).ReadFile(_)
+//assume fsys.(ReadFileFS) ==> (@local fsys).ReadFile(_), (global fsys.ReadFile(_).@ret0)
 func ReadFile(fsys FS, name string) ([]byte, error)
 
 //local fsys
@@ -15878,7 +15902,7 @@ func Sub(fsys FS, dir string) (FS, error)
 func glob(fs FS, dir, pattern string, matches []string) (m []string, e error)
 
 //local fsys
-//assume fsys.(GlobFS) ==> (@local fsys).Glob(_)
+//assume fsys.(GlobFS) ==> (@local fsys).Glob(_), (global fsys.Glob(_).@ret0)
 func globWithLimit(fsys FS, pattern string, depth int) (matches []string, err error)
 
 //local walkDirFn
@@ -16209,7 +16233,7 @@ func appendJSONValue(s *handleState, v Value) error
 func appendRFC3339Millis(b []byte, t time.Time) []byte
 
 //assume v.any.(encoding.TextAppender) ==> (@local v.any).AppendText(_), (local @arg <==> v.any.AppendText(@arg).@ret0)
-//assume v.any.(encoding.TextMarshaler) ==> (@local v.any).MarshalText()
+//assume v.any.(encoding.TextMarshaler) ==> (@local v.any).MarshalText(), (global v.any.MarshalText().text)
 func appendTextValue(s *handleState, v Value) error
 
 //local args <==> @ret0
@@ -16390,7 +16414,7 @@ func (v Value) Int64() int64
 func (v Value) Kind() Kind
 
 //local v <==> @ret
-//assume v.any.(LogValuer) ==> (@local v.any).LogValue()
+//assume v.any.(LogValuer) ==> (@local v.any).LogValue(), (global v.any.LogValue())
 func (v Value) LogValuer() LogValuer
 
 //local v
@@ -19323,19 +19347,19 @@ func (h *timeoutHandler) ServeHTTP(w ResponseWriter, r *Request)
 // methods.
 
 //assume rw.(Flusher) ==> (@local rw).Flush()
-//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap(), (global rw.Unwrap())
 //assume local c
 func (c *ResponseController) Flush() error
 
-//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap(), (global rw.Unwrap())
 //assume local c
 func (c *ResponseController) SetReadDeadline(deadline time.Time) error
 
-//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap(), (global rw.Unwrap())
 //assume local c
 func (c *ResponseController) SetWriteDeadline(deadline time.Time) error
 
-//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap(), (global rw.Unwrap())
 //assume local c
 func (c *ResponseController) EnableFullDuplex() error
 
@@ -19520,7 +19544,7 @@ func describeConflict(p1, p2 *pattern) string
 func differencePath(p1, p2 *pattern) string
 
 //local : w r f
-//assume f.(fs.ReadDirFile) ==> (@local f).ReadDir(_)
+//assume f.(fs.ReadDirFile) ==> (@local f).ReadDir(_), (global f.ReadDir(_).@ret0)
 func dirList(w ResponseWriter, r *Request, f File)
 
 //local n
@@ -19954,8 +19978,8 @@ func (r *Response) closeBody()
 func (r *Response) isProtocolSwitch() bool
 
 //local c
-//assume rw.(Hijacker) ==> (@local rw).Hijack()
-//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap()
+//assume rw.(Hijacker) ==> (@local rw).Hijack(), (global rw.Hijack().@ret0), (global rw.Hijack().@ret1)
+//assume rw.(rwUnwrapper) ==> (@local rw).Unwrap(), (global rw.Unwrap())
 func (c *ResponseController) Hijack() (net.Conn, *bufio.ReadWriter, error)
 
 //local r
@@ -19974,7 +19998,7 @@ func (mux *ServeMux) matchOrRedirect(host, method, path string, u *url.URL) (_ *
 //local s
 func (s *Server) RegisterOnShutdown(f func())
 
-//assume l.(http2ExternalServerConfig) ==> (@local l).HTTP2Config(), (@local l).IdleTimeout(), (@local l).ServeConnFunc(@local)
+//assume l.(http2ExternalServerConfig) ==> (@local l).HTTP2Config(), (global l.HTTP2Config()), (@local l).IdleTimeout(), (@local l).ServeConnFunc(@local)
 //assume err.(net.Error) ==> (@local err).Temporary(), (@local err).Timeout()
 func (s *Server) Serve(l net.Listener) error
 
@@ -20051,7 +20075,8 @@ func (t *Transport) customDialTLS(ctx context.Context, network, addr string) (co
 //local t
 func (t *Transport) dial(ctx context.Context, network, addr string) (net.Conn, error)
 
-//assume altProto["https"].(newClientConner) ==> (@local altProto["https"]).NewClientConn(@local, @local)
+//assume pconn.conn.(connectionStater) ==> (global pconn.conn.ConnectionState())
+//assume altProto["https"].(newClientConner) ==> (@local altProto["https"]).NewClientConn(@local, @local), (global altProto["https"].NewClientConn(_, _).@ret0)
 //assume alt.(erringRoundTripper) ==> (@local alt).RoundTripErr()
 func (t *Transport) dialConn(ctx context.Context, cm connectMethod, isClientConn bool, internalStateHook func()) (pconn *persistConn, err error)
 
@@ -20076,8 +20101,8 @@ func (t *Transport) protocols() Protocols
 //local t
 func (t *Transport) readBufferSize() int
 
-//assume rt.(http2ExternalTransportConfig) ==> (@local rt).ConnFromContext(@local), (@local rt).DialFromContext(@local, _, _), (@local rt).DisableCompression(), (@local rt).ExternalRoundTrip(), (@local rt).HTTP2Config(), (@local rt).IdleConnTimeout(), (@local rt).MaxHeaderListSize(), (@local rt).Registered(@local), (@local rt).RoundTrip(@local)
-//assume rt.(dialClientConner) ==> (@local rt).DialClientConn(@local, _, @local, @local)
+//assume rt.(http2ExternalTransportConfig) ==> (@local rt).ConnFromContext(@local), (global rt.ConnFromContext(_)), (@local rt).DialFromContext(@local, _, _), (global rt.DialFromContext(_, _, _).@ret0), (@local rt).DisableCompression(), (@local rt).ExternalRoundTrip(), (@local rt).HTTP2Config(), (global rt.HTTP2Config()), (@local rt).IdleConnTimeout(), (@local rt).MaxHeaderListSize(), (@local rt).Registered(@local), (@local rt).RoundTrip(@local), (global rt.RoundTrip(_).@ret0)
+//assume rt.(dialClientConner) ==> (@local rt).DialClientConn(@local, _, @local, @local), (global rt.DialClientConn(_, _, _, _).@ret0)
 func (t *Transport) registerProtocol(scheme string, rt RoundTripper) error
 
 //local pconn
@@ -20172,6 +20197,9 @@ func (c *conn) getState() (state ConnState, unixSec int64)
 
 //local c
 func (c *conn) hijacked() bool
+
+//assume c.rwc.(connectionStater) ==> (global c.rwc.ConnectionState())
+func (c *conn) serve(ctx context.Context)
 
 //local cl
 func (cl *connLRU) len() int
@@ -20432,11 +20460,11 @@ func (f ioFile) Close() error
 func (f ioFile) Read(b []byte) (int, error)
 
 //local f
-//assume f.file.(fs.ReadDirFile) ==> (@local f.file).ReadDir(_)
+//assume f.file.(fs.ReadDirFile) ==> (@local f.file).ReadDir(_), (global f.file.ReadDir(_).@ret0)
 func (f ioFile) ReadDir(count int) ([]fs.DirEntry, error)
 
 //local f
-//assume f.file.(fs.ReadDirFile) ==> (@local f.file).ReadDir(_)
+//assume f.file.(fs.ReadDirFile) ==> (@local f.file).ReadDir(_), (global f.file.ReadDir(_).@ret0)
 func (f ioFile) Readdir(count int) ([]fs.FileInfo, error)
 
 //local f
@@ -21132,7 +21160,7 @@ package httputil
 
 // This passes rw to p.ErrorHandler, which must not keep it.
 //
-//assume rw.(http.CloseNotifier) ==> (@local rw).CloseNotify()
+//assume rw.(http.CloseNotifier) ==> (@local rw).CloseNotify(), (global rw.CloseNotify())
 //assume local rw
 func (p *ReverseProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request)
 
@@ -21692,7 +21720,7 @@ func (server *Server) Register(rcvr any) error
 func (server *Server) RegisterName(name string, rcvr any) error
 
 //local : w req
-//assume w.(http.Hijacker) ==> (@local w).Hijack()
+//assume w.(http.Hijacker) ==> (@local w).Hijack(), (global w.Hijack().@ret0), (global w.Hijack().@ret1)
 func (server *Server) ServeHTTP(w http.ResponseWriter, req *http.Request)
 
 //local server <==> @ret
@@ -22205,6 +22233,7 @@ func genericWriteTo(f *File, w io.Writer) (int64, error)
 func getPidfd(sysAttr *syscall.SysProcAttr, needDup bool) (uintptr, bool)
 
 //assume i.(syscall.Conn) ==> (local i ==> i.SyscallConn().@ret0)
+//assume rc.(interface{PollFD() *poll.FD; Network() poll.String}) ==> (global rc.PollFD())
 func getPollFDAndNetwork(i any) (*poll.FD, poll.String)
 
 //local fn
@@ -23105,11 +23134,11 @@ func (iter *MapIter) Next() bool
 //local t
 func AppendSlice(s, t Value) Value
 
-//assume array.(Type) ==> array.FieldByIndex(@local), array.FieldByNameFunc(@local)
-//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
+//assume array.(Type) ==> (global array.Field(_)), array.FieldByIndex(@local), (global array.FieldByIndex(_)), (global array.FieldByName(_).@ret0), array.FieldByNameFunc(@local), (global array.FieldByNameFunc(_).@ret0), (global array.Fields()), (global array.Ins()), (global array.Method(_)), (global array.MethodByName(_).@ret0), (global array.Methods()), (global array.Outs()), (global array.common()), (global array.uncommon())
+//assume ti.(Type) ==> (global ti.Field(_)), ti.FieldByIndex(@local), (global ti.FieldByIndex(_)), (global ti.FieldByName(_).@ret0), ti.FieldByNameFunc(@local), (global ti.FieldByNameFunc(_).@ret0), (global ti.Fields()), (global ti.Ins()), (global ti.Method(_)), (global ti.MethodByName(_).@ret0), (global ti.Methods()), (global ti.Outs()), (global ti.common()), (global ti.uncommon())
 func ArrayOf(length int, elem Type) Type
 
-//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
+//assume ti.(Type) ==> (global ti.Field(_)), ti.FieldByIndex(@local), (global ti.FieldByIndex(_)), (global ti.FieldByName(_).@ret0), ti.FieldByNameFunc(@local), (global ti.FieldByNameFunc(_).@ret0), (global ti.Fields()), (global ti.Ins()), (global ti.Method(_)), (global ti.MethodByName(_).@ret0), (global ti.Methods()), (global ti.Outs()), (global ti.common()), (global ti.uncommon())
 func ChanOf(dir ChanDir, t Type) Type
 
 //local : dst src
@@ -23127,8 +23156,8 @@ func Indirect(v Value) Value
 //local fn ==> @ret
 func MakeFunc(typ Type, fn func(args []Value) (results []Value)) Value
 
-//assume mt.(Type) ==> mt.FieldByIndex(@local), mt.FieldByNameFunc(@local)
-//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
+//assume mt.(Type) ==> (global mt.Field(_)), mt.FieldByIndex(@local), (global mt.FieldByIndex(_)), (global mt.FieldByName(_).@ret0), mt.FieldByNameFunc(@local), (global mt.FieldByNameFunc(_).@ret0), (global mt.Fields()), (global mt.Ins()), (global mt.Method(_)), (global mt.MethodByName(_).@ret0), (global mt.Methods()), (global mt.Outs()), (global mt.common()), (global mt.uncommon())
+//assume ti.(Type) ==> (global ti.Field(_)), ti.FieldByIndex(@local), (global ti.FieldByIndex(_)), (global ti.FieldByName(_).@ret0), ti.FieldByNameFunc(@local), (global ti.FieldByNameFunc(_).@ret0), (global ti.Fields()), (global ti.Ins()), (global ti.Method(_)), (global ti.MethodByName(_).@ret0), (global ti.Methods()), (global ti.Outs()), (global ti.common()), (global ti.uncommon())
 func MapOf(key, elem Type) Type
 
 //local p ==> @ret
@@ -23137,8 +23166,8 @@ func NewAt(typ Type, p unsafe.Pointer) Value
 //local p ==> @ret
 func SliceAt(typ Type, p unsafe.Pointer, n int) Value
 
-//assume slice.(Type) ==> slice.FieldByIndex(@local), slice.FieldByNameFunc(@local)
-//assume ti.(Type) ==> ti.FieldByIndex(@local), ti.FieldByNameFunc(@local)
+//assume slice.(Type) ==> (global slice.Field(_)), slice.FieldByIndex(@local), (global slice.FieldByIndex(_)), (global slice.FieldByName(_).@ret0), slice.FieldByNameFunc(@local), (global slice.FieldByNameFunc(_).@ret0), (global slice.Fields()), (global slice.Ins()), (global slice.Method(_)), (global slice.MethodByName(_).@ret0), (global slice.Methods()), (global slice.Outs()), (global slice.common()), (global slice.uncommon())
+//assume ti.(Type) ==> (global ti.Field(_)), ti.FieldByIndex(@local), (global ti.FieldByIndex(_)), (global ti.FieldByName(_).@ret0), ti.FieldByNameFunc(@local), (global ti.FieldByNameFunc(_).@ret0), (global ti.Fields()), (global ti.Ins()), (global ti.Method(_)), (global ti.MethodByName(_).@ret0), (global ti.Methods()), (global ti.Outs()), (global ti.common()), (global ti.uncommon())
 func SliceOf(t Type) Type
 
 //local fields
@@ -30437,14 +30466,14 @@ func (t *fsTester) checkDir(dir string)
 func (t *fsTester) checkDirList(dir, desc string, list1, list2 []fs.DirEntry)
 
 //local t
-//assume t.fsys.(fs.ReadFileFS) ==> (@local t.fsys).ReadFile(_)
+//assume t.fsys.(fs.ReadFileFS) ==> (@local t.fsys).ReadFile(_), (global t.fsys.ReadFile(_).@ret0)
 func (t *fsTester) checkFile(file string)
 
 //local t
 func (t *fsTester) checkFileRead(file, desc string, data1, data2 []byte)
 
 //local : t list
-//assume t.fsys.(fs.GlobFS) ==> (@local t.fsys).Glob(_)
+//assume t.fsys.(fs.GlobFS) ==> (@local t.fsys).Glob(_), (global t.fsys.Glob(_).@ret0)
 func (t *fsTester) checkGlob(dir string, list []fs.DirEntry)
 
 //local t
@@ -30458,7 +30487,7 @@ func (t *fsTester) checkStat(path string, entry fs.DirEntry)
 //local t
 func (t *fsTester) errorf(format string, args ...any)
 
-//assume f.(fs.ReadDirFile) ==> (@local f).ReadDir(_)
+//assume f.(fs.ReadDirFile) ==> (@local f).ReadDir(_), (global f.ReadDir(_).@ret0)
 func (t *fsTester) openDir(dir string) fs.ReadDirFile
 
 //local d

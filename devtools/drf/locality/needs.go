@@ -148,9 +148,12 @@ type modesOf struct {
 
 // callText returns the marks m of a method or function in the form of a call, such as
 // (@local w).Write(@local), and in the form of relations about its results, such as
-// local n <==> n.Parent(). The call is empty if it would have no marks.
+// local n <==> n.Parent(). The call is empty if it would have no marks. If other isn't nil,
+// the relations also have the other modes, and list each result that is global because
+// nothing says otherwise, as in global x.Get().
 func (c *Checker) callText(t *target, m *marks.Func, other *modesOf) (call string, relations []string) {
-	if other == nil {
+	all := other != nil
+	if !all {
 		other = new(modesOf)
 	}
 	off := 0
@@ -211,8 +214,12 @@ func (c *Checker) callText(t *target, m *marks.Func, other *modesOf) (call strin
 		}
 		call = text + "(" + strings.Join(args, ", ") + ")"
 	}
-	for j := range m.Results {
-		if modes := other.results[j]; len(modes) > 0 {
+	for j, r := range m.Results {
+		modes := other.results[j]
+		if all && !r.Local && len(r.From) == 0 && !slices.Contains(modes, "global") && c.kind(t.sig.Results().At(j).Type()) == reference {
+			modes = slices.Concat([]string{"global"}, modes)
+		}
+		if len(modes) > 0 {
 			relations = append(relations, strings.Join(modes, " ")+" "+result(slices.Repeat([]string{"_"}, len(args)), j))
 		}
 	}

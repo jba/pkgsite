@@ -59,12 +59,12 @@ func Switch(x any, p *int) {
 }
 
 func Missing(x any, p *int) {
-	use(x.(Getter), p) // want `the assumption file must have //assume x.\(Getter\) ==> \(@local x\).Get\(@local\) above Missing`
+	use(x.(Getter), p) // want `the assumption file must have //assume x.\(Getter\) ==> \(@local x\).Get\(@local\), \(global x.Get\(_\)\) above Missing`
 }
 
 func MissingCase(x any, p *int) {
 	switch y := x.(type) {
-	case Getter: // want `the assumption file must have //assume x.\(Getter\) ==> \(@local x\).Get\(@local\) above MissingCase`
+	case Getter: // want `the assumption file must have //assume x.\(Getter\) ==> \(@local x\).Get\(@local\), \(global x.Get\(_\)\) above MissingCase`
 		use(y, p)
 	}
 }
@@ -92,3 +92,25 @@ func useNode(n Node, p *int) { n.Get(p) }
 func Forms(g Getter, p *int) { useNode(g.(Node), p) }
 
 func Differs(g Getter, p *int) { useNode(g.(Node), p) } // want `the assumption file must have //assume g.\(Node\) ==> .* above Differs`
+
+// Plain has no marks, so this trusts only that the results of its methods are global.
+type Plain interface {
+	Ptr() *int
+	Int() int
+	Err() error
+}
+
+func PlainResult(x any) *int { return x.(Plain).Ptr() }
+
+func PlainMissing(x any) *int { return x.(Plain).Ptr() } // want `the assumption file must have //assume x.\(Plain\) ==> \(global x.Ptr\(\)\) above PlainMissing`
+
+// Nothing is assumed about an interface whose results are never local.
+func NoMemory(x any) int { return x.(interface{ Int() int }).Int() }
+
+type OtherPlain interface {
+	Ptr() *int
+	Int() int
+}
+
+// Plain has the methods already.
+func SameResult(x Plain) *int { return x.(OtherPlain).Ptr() }

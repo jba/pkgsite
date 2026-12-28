@@ -293,21 +293,14 @@ func (c *Checker) invokeMarks(call *ssa.CallCommon, met func(*ssa.TypeAssert) bo
 
 func (c *Checker) invokeMarks1(call *ssa.CallCommon, met func(*ssa.TypeAssert) bool) *marks.Func {
 	m := c.src.Func(call.Method.Origin())
-	if m == nil {
-		return nil
-	}
 	ta := assertion(call.Value, 0)
 	if ta == nil {
 		return m
 	}
 	// The value came from an assertion to an interface type. Methods that it already had
 	// aren't unknown (T8).
-	if i, ok := ta.X.Type().Underlying().(*types.Interface); ok {
-		for o := range i.Methods() {
-			if o.Origin() == call.Method.Origin() {
-				return m
-			}
-		}
+	if c.alreadyChecked(ta.X.Type(), call.Method.Origin()) {
+		return m
 	}
 	if met != nil && met(ta) {
 		return m

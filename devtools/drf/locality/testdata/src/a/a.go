@@ -570,3 +570,26 @@ func twoReadersLocal(r io.Reader) {
 	_ = tar.NewReader(r)           // ok: the result is dropped
 	savedReader = tar.NewReader(r) // want `local value is stored in the global variable savedReader`
 }
+
+// Nothing shows that the result of a method that comes from an assertion is global.
+
+type nodeGetter interface{ Get() *Node }
+
+var got *Node
+
+//drf:local p
+func saveGot(x any, p *int) {
+	g := x.(nodeGetter)
+	got = g.Get() // want `the local result of a call is stored in the global variable got`
+
+	//drf:assume h.(nodeGetter) ==> (global h.Get())
+	got = h.(nodeGetter).Get()
+
+	//drf:assume h.(nodeGetter) // want `this must be //drf:assume h.\(nodeGetter\) ==> \(global h.Get\(\)\), from the marks of a.nodeGetter`
+	got = h.(nodeGetter).Get()
+}
+
+var h any
+
+//drf:local p
+func saveKnown(g nodeGetter, p *int) { got = g.Get() }
