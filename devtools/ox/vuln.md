@@ -1,6 +1,6 @@
 # What we learned from annotating `internal/vuln`
 
-The rules are those of the [Modes in Go](https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT)
+The rules are those of the [Modes in Go](https://github.com/jba/oxgo/blob/main/modes-in-go.md)
 doc. The directives were checked by hand and with a rough throwaway checker for
 contention and locality.
 
@@ -12,13 +12,13 @@ never be written: they are frozen, and so are the results of `ByPackage`, `ByID`
 `Entries` and `ByPackagePrefix`. A `Client` is frozen too, except for the fields that
 its mutex protects.
 
-Two directives on `Client.cache` say this. `//drf:guard mu` covers the map, and
-`//drf:frozen @value` covers the values in it. `get` stores only a new value that
+Two directives on `Client.cache` say this. `//ox:guard mu` covers the map, and
+`//ox:frozen @value` covers the values in it. `get` stores only a new value that
 nothing else refers to, so it can become frozen, and what `get` takes out of the map
 is frozen already.
 
 The functions that return a slice of entries or modules build a new slice. So they mark
-only its elements, with `//drf:frozen @ret0.@elem`, and the caller may change the slice.
+only its elements, with `//ox:frozen @ret0.@elem`, and the caller may change the slice.
 `modulesFilter` and `byIDsFilter` broke the rules before elements could be marked.
 
 `Client.modified` is guarded and `frozen`. As for any field, `frozen` is about what the
@@ -51,12 +51,12 @@ two came from reading the code closely in order to mark it. No mode would catch 
 ## What the rules reject although it is safe
 
 - **Goroutines that write different elements of a slice.** `byIDs` does this, using an
-  `errgroup`. It needs an `//drf:assume` directive for the writes. The doc has this
+  `errgroup`. It needs an `//ox:assume` directive for the writes. The doc has this
   problem on its to-do list.
 
 ## What the rules leave open
 
-- **A mark on a named result.** `//drf:frozen t` on `get` means that the value it returns
+- **A mark on a named result.** `//ox:frozen t` on `get` means that the value it returns
   is frozen. But for a variable, the same directive means that it can never be
   assigned (C8), and `get` does assign `t`.
 

@@ -1,6 +1,6 @@
 # What we learned from annotating `internal/database`
 
-The rules are those of the [Modes in Go](https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT)
+The rules are those of the [Modes in Go](https://github.com/jba/oxgo/blob/main/modes-in-go.md)
 doc. No tool enforces the directives yet. They were checked by hand and with a
 rough throwaway checker for contention and locality. Uniqueness and once were
 checked by hand only.
@@ -25,7 +25,7 @@ breaks the rules:
 
 OxCaml has the same feature, called modalities.
 
-**Variables of function type.** `//drf:contended logf.@arg0` describes the parameter
+**Variables of function type.** `//ox:contended logf.@arg0` describes the parameter
 of the function in a local variable.
 
 **Modes on types.** `error` is marked `frozen` in `assumptions.txtar`, since it is
@@ -103,7 +103,7 @@ methods or pass it on.
 
 ## Results with the mode of an argument
 
-`//drf:assert mode(p) == mode(@ret)` solved two problems here:
+`//ox:assert mode(p) == mode(@ret)` solved two problems here:
 
 - **`pq.Array(a)` returns a value that refers to `a`.** `BulkUpdate` passes it a
   readonly slice and only reads the result. `StructScanner` passes it a pointer, and
@@ -173,7 +173,7 @@ replace the first kind, because `local` isn't one of the modes that a type can h
   `Scan` must copy a `[]byte` to keep it. `nullPtr.Scan` stores the slice itself, so
   a `*[]byte` field could change when the next row is read. Nothing in pkgsite has
   such a field, and pgx returned fresh slices when tried, so this can't happen
-  today. The method is marked `//drf:local value`, as the interface requires, and
+  today. The method is marked `//ox:local value`, as the interface requires, and
   its body breaks that mark.
 - **Tests write immutable globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
   are immutable as far as the servers are concerned, but tests assign them.
