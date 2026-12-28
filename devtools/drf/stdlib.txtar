@@ -1955,7 +1955,6 @@ type Context interface {
 	//local @recv <==> @ret
 	Done() <-chan struct{}
 	//local @recv
-	//local @recv <==> @ret
 	Err() error
 }
 
@@ -8479,7 +8478,6 @@ type Marshaler interface {
 // The documentation says that UnmarshalJSON must copy the data to keep it.
 type Unmarshaler interface {
 	//local @recv
-	//local @arg <==> @ret
 	//local readonly @arg
 	UnmarshalJSON([]byte) error
 }
@@ -15589,7 +15587,6 @@ var EOF error
 type Reader interface {
 	// The documentation says that Read must not keep p.
 	//
-	//local @recv <==> err
 	//local : @recv p
 	Read(p []byte) (n int, err error)
 }
@@ -15597,34 +15594,27 @@ type Reader interface {
 type Writer interface {
 	// The documentation says that Write must not modify p or keep it.
 	//
-	//local @recv <==> err
 	//local @recv
 	//local readonly p
 	Write(p []byte) (n int, err error)
 }
 
 type Closer interface {
-	//local @recv <==> @ret
 	//local @recv
 	Close() error
 }
 
 type Seeker interface {
-	//local @recv <==> @ret1
 	//local @recv
 	Seek(offset int64, whence int) (int64, error)
 }
 
 type ReaderFrom interface {
-	//local @recv <==> err
-	//local r <==> err
 	//local : @recv r
 	ReadFrom(r Reader) (n int64, err error)
 }
 
 type WriterTo interface {
-	//local @recv <==> err
-	//local w <==> err
 	//local : @recv w
 	WriteTo(w Writer) (n int64, err error)
 }
@@ -15632,7 +15622,6 @@ type WriterTo interface {
 type ReaderAt interface {
 	// The documentation says that ReadAt must not keep p.
 	//
-	//local @recv <==> err
 	//local : @recv p
 	ReadAt(p []byte, off int64) (n int, err error)
 }
@@ -15646,7 +15635,6 @@ type WriterAt interface {
 }
 
 type ByteReader interface {
-	//local @recv <==> @ret1
 	//local @recv
 	ReadByte() (byte, error)
 }
@@ -15657,13 +15645,11 @@ type ByteScanner interface {
 }
 
 type ByteWriter interface {
-	//local @recv <==> @ret
 	//local @recv
 	WriteByte(c byte) error
 }
 
 type RuneReader interface {
-	//local @recv <==> err
 	//local @recv
 	ReadRune() (r rune, size int, err error)
 }
@@ -15674,7 +15660,6 @@ type RuneScanner interface {
 }
 
 type StringWriter interface {
-	//local @recv <==> err
 	//local @recv
 	WriteString(s string) (n int, err error)
 }
@@ -19388,7 +19373,6 @@ type ResponseWriter interface {
 	//local @recv
 	//local @recv <==> @ret
 	Header() Header
-	//local @recv <==> @ret1
 	//local : @recv @arg
 	Write([]byte) (int, error)
 	//local @recv
