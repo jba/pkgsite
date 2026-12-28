@@ -96,7 +96,7 @@ type Decoder struct {
 
 // NewDecoder returns a Decoder for the given bytes.
 //
-//ox:local data
+//ox:local readonly data
 //ox:assert mode(data) == mode(@ret)
 func NewDecoder(data []byte) *Decoder {
 	return &Decoder{buf: data, i: 0}

@@ -80,7 +80,7 @@ package pq
 // The result refers to a. BulkUpdate only reads it, but StructScanner's callers write
 // to it.
 //
-//local a
+//local readonly a
 //assert mode(a) == mode(@ret)
 func Array(a any) interface {
 	driver.Valuer
