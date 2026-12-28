@@ -14,23 +14,26 @@ import (
 // Cache is an LRU cache.
 type Cache[K comparable, V any] struct {
 	mu sync.Mutex
-	//drf:guard mu
+	//ox:guard mu
 	size int
-	//drf:guard mu
+	// mu also protects the entries that the map refers to, so no other code may
+	// have a pointer to one.
+	//
+	//ox:guard mu @value
 	entries map[K]*entry[V]
-	//drf:guard mu
+	//ox:guard mu
 	tick uint // increases every time an entry is used
 }
 
 type entry[V any] struct {
 	lastUsed uint // the tick of the last operation
-	//drf:frozen
+	//ox:global frozen
 	v V
 }
 
 // New returns a new Cache. Size must be positive or it will panic.
 //
-//drf:unique @ret
+//ox:unique @ret
 func New[K comparable, V any](size int) *Cache[K, V] {
 	if size < 1 {
 		panic(fmt.Errorf("lru.New called with non-positive size %v", size))
@@ -43,8 +46,8 @@ func New[K comparable, V any](size int) *Cache[K, V] {
 
 // Get gets the entry for k in the Cache.
 //
-//drf:local contended c
-//drf:frozen @ret0
+//ox:local contended c
+//ox:frozen @ret0
 func (c *Cache[K, V]) Get(k K) (V, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -61,8 +64,8 @@ func (c *Cache[K, V]) Get(k K) (V, bool) {
 // Put puts in an entry for k, v in Cache, evicting
 // the least recently used entry if necessary.
 //
-//drf:local contended c
-//drf:frozen v
+//ox:local contended c
+//ox:frozen v
 func (c *Cache[K, V]) Put(k K, v V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

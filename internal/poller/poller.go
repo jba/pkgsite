@@ -13,7 +13,7 @@ import (
 
 // A Getter returns a value.
 //
-//drf:frozen @ret0
+//ox:frozen @ret0
 type Getter func(context.Context) (any, error)
 
 // A Poller maintains a current value, and refreshes it by periodically
@@ -22,8 +22,8 @@ type Poller struct {
 	getter  Getter
 	onError func(error)
 	mu      sync.Mutex
-	//drf:guard mu
-	//drf:frozen
+	//ox:guard mu
+	//ox:global frozen
 	current any
 }
 
@@ -31,7 +31,7 @@ type Poller struct {
 // to obtain updated values. Errors returned from the getter are passed
 // to onError.
 //
-//drf:frozen : initial getter onError @ret
+//ox:frozen : initial getter onError @ret
 func New(initial any, getter Getter, onError func(error)) *Poller {
 	return &Poller{
 		getter:  getter,
@@ -43,7 +43,7 @@ func New(initial any, getter Getter, onError func(error)) *Poller {
 // Start begins polling in a separate goroutine, at the given period. To stop
 // the goroutine, cancel the context passed to Start.
 //
-//drf:frozen p
+//ox:frozen p
 func (p *Poller) Start(ctx context.Context, period time.Duration) {
 	ticker := time.NewTicker(period)
 
@@ -64,7 +64,7 @@ func (p *Poller) Start(ctx context.Context, period time.Duration) {
 
 // Poll calls p's getter immediately and synchronously.
 //
-//drf:local shared p
+//ox:local shared p
 func (p *Poller) Poll(ctx context.Context) {
 	next, err := p.getter(ctx)
 	if err != nil {
@@ -80,8 +80,8 @@ func (p *Poller) Poll(ctx context.Context) {
 // After each successful poll, the value is updated.
 // If a poll fails, the value remains unchanged.
 //
-//drf:local contended p
-//drf:frozen @ret
+//ox:local readonly contended p
+//ox:readonly frozen @ret
 func (p *Poller) Current() any {
 	p.mu.Lock()
 	defer p.mu.Unlock()

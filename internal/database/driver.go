@@ -16,7 +16,7 @@ import (
 // RegisterOCWrapper registers a driver that wraps the OpenCensus driver, which in
 // turn wraps the driver named as the first argument.
 //
-//drf:frozen opts
+//ox:frozen opts
 func RegisterOCWrapper(driverName string, opts ...ocsql.TraceOption) (string, error) {
 	// Get the driver to wrap.
 	db, err := sql.Open(driverName, "")
@@ -39,13 +39,17 @@ type wrapOCDriver struct {
 
 // Open implements database/sql/driver.Driver.
 //
-//drf:shared d
+//ox:shared d
 func (d *wrapOCDriver) Open(name string) (driver.Conn, error) {
 	conn, err := d.underlying.Open(name)
 	if err != nil {
 		return nil, err
 	}
 	oc := ocsql.WrapConn(conn, d.opts...)
+	// The methods of ocsql's Conn copy what they need from args, and pass args on to the
+	// driver.
+	//
+	//ox:assume oc.(iconn) ==> (global oc.BeginTx(_, _).@ret0), oc.ExecContext(_, _, @local @readonly), (global oc.ExecContext(_, _, _).@ret0), (global oc.PrepareContext(_, _).@ret0), oc.QueryContext(_, _, @readonly), (local @arg2 ==> oc.QueryContext(_, _, @arg2).@ret0)
 	return &wrapConn{conn, oc.(iconn)}, nil
 }
 
@@ -76,12 +80,13 @@ func (c *wrapConn) Close() error { return c.oc.Close() }
 
 func (c *wrapConn) Begin() (driver.Tx, error) { return nil, errors.New("unimplmented") }
 
-//drf:readonly args
+//ox:local readonly args
 func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Result, error) {
 	return c.oc.ExecContext(ctx, q, args)
 }
 
-//drf:readonly args
+//ox:readonly args
+//ox:local args ==> @ret0
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }

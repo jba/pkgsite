@@ -1,6 +1,6 @@
 # What we learned from annotating `internal/database`
 
-The rules are those of the [Modes in Go](https://claude.ai/artifact/1634ALJ8ohZJ6A25ttr6wT)
+The rules are those of the [Modes in Go](https://github.com/jba/oxgo/blob/main/modes-in-go.md)
 doc. No tool enforces the directives yet. They were checked by hand and with a
 rough throwaway checker for contention and locality. Uniqueness and once were
 checked by hand only.
@@ -25,7 +25,7 @@ breaks the rules:
 
 OxCaml has the same feature, called modalities.
 
-**Variables of function type.** `//drf:contended logf.@arg0` describes the parameter
+**Variables of function type.** `//ox:contended logf.@arg0` describes the parameter
 of the function in a local variable.
 
 **Modes on types.** `error` is marked `frozen` in `assumptions.txtar`, since it is
@@ -34,16 +34,17 @@ predeclared. See [Frozen errors](#frozen-errors). `context.Context` is marked
 
 ## Readonly and shared
 
-Parameters and results that aren't modified are marked `readonly`. These stay
+Parameters that are neither modified nor kept are marked `local readonly`. These stay
 `shared`:
 
-- **The receivers of 29 of the 32 `*DB` methods and functions that take a `*DB`.**
+- **The receivers of 28 of the 32 `*DB` methods and functions that take a `*DB`.**
   They don't change the `DB`'s own fields, but they use the `*sql.DB`, `*sql.Tx` or
   `*sql.Conn` in it, which changes protected data such as the connection pool.
-  `MaxRetries` only reads, but it locks a mutex. `InTransaction`, `IsRetryable` and
-  `logTransaction` do neither, so their receivers are readonly.
-- **The receiver of `wrapOCDriver.Open`.** Opening a connection can lock a mutex in
-  the underlying driver. The one from pgx does.
+  `InTransaction`, `IsRetryable`, `logTransaction` and `MaxRetries` only read, so their
+  receivers are readonly. `MaxRetries` locks a mutex, but it unlocks it again, which
+  readonly allows.
+- **The receiver of `wrapOCDriver.Open`.** The connection it opens can keep the
+  underlying driver. The one from pgx does. So `local` doesn't fit.
 - **The options of `ocsql.WrapConn`**, in `assumptions.txtar`. They are functions, and
   `WrapConn` calls them. The rules should say whether a readonly function may be
   called, since the call could change variables that the function captured.
@@ -100,19 +101,38 @@ methods or pass it on.
   context. So do symbol searches. The race can only happen on `/detail-stats/` and
   `/search-stats/`, which exist only if `GO_DISCOVERY_SERVE_STATS` is set.
 
+## Results with the mode of an argument
+
+`//ox:assert mode(p) == mode(@ret)` solved two problems here:
+
+- **`pq.Array(a)` returns a value that refers to `a`.** `BulkUpdate` passes it a
+  readonly slice and only reads the result. `StructScanner` passes it a pointer, and
+  its caller writes to the result. No single mark was right for both.
+- **`stdlib.Conn.Conn` returns part of its receiver.** So the connection that
+  `sql.Conn.Raw` gives its callback couldn't be marked local, and nothing stopped a
+  callback from keeping it. Now it is local.
+
+`StructScanner` returns a function, and its assert is about that function:
+`mode(@ret.@arg) == mode(@ret.@ret)`. The doc doesn't list such names yet.
+
+## Slices of readonly values
+
+`BulkUpdate` puts parts of its readonly parameter `values` in a new slice, `args`. The
+rules allow that because elements can be readonly (E3), and because `Exec` marks its own
+`args` as `local readonly` (E2). The checker can work out the mode of the elements, so
+`args` needs no directive. But `values` has to be `uncontended` as well, because the
+elements of a slice can't be shared.
+
 ## What the rules can't express
 
-**A result whose mode depends on an argument.** `pq.Array(a)` returns a value that
-refers to `a`. `BulkUpdate` passes it a readonly slice and only reads the result.
-`StructScanner` passes it a pointer, and the result is then written. One directive
-can't be right for both.
-
-**A result that is part of a local argument.** `stdlib.Conn.Conn` returns part of
-its receiver. So the connection that `sql.Conn.Raw` gives its callback can't be
-marked local, although it should be. That leaves a gap: `Raw` is assumed not to keep
-its receiver, but nothing stops a callback from keeping the driver connection, which
-is part of it. For the same reason, the `*sql.DB` that
-`ConnectAndExecute` gives its callback isn't marked local.
+**Arguments kept in a result.** The parameters are `local readonly`, so the function
+can't keep them. But pgx keeps the arguments of a query in the `Rows` until the `Rows` is
+closed. So the local mark on `args` of `QueryContext` and `QueryRowContext` in
+`assumptions.txtar` promises slightly too much. It can't cause a race here, because
+nothing reads the arguments again. Marking `args` as `global readonly` would be
+accurate, but then every function here that passes its own `args` to a query would
+need that mark too, and could no longer accept local values. Marking the `Rows` as a
+local result, which borrows `args`, would be closer.
 
 **Giving a value away on a channel.** `chanCopySource.Next` receives a `RowItem` and
 keeps it. The sender never uses it again, but the rules call it contended, so
@@ -128,9 +148,6 @@ they don't settle this. Two goroutines use the connection at once, which U8 allo
 only if both just read it. U8 would let the row source be lent (`local unique`)
 rather than given up. But `CopyFrom` doesn't wait in a `defer`, so it might not wait
 if it panics, and L11 requires that.
-
-**Building a slice of readonly values.** `BulkUpdate` appends readonly slices to `args`.
-[vuln.md](vuln.md) explains why the rules reject that.
 
 ## What the rules leave open
 
@@ -148,7 +165,7 @@ if it panics, and L11 requires that.
 Marking two types removed 55 of the 147 directives: 25 for `error` and 30 for
 `context.Context`. Of the 92 that are left, 32 are `local shared db` or
 `local readonly db`. That is also a fact about a type, but a mark on `DB` can't
-replace them, because `local` isn't one of the modes that a type can have.
+replace the first kind, because `local` isn't one of the modes that a type can have.
 
 ## Problems in the code
 
@@ -156,10 +173,10 @@ replace them, because `local` isn't one of the modes that a type can have.
   `Scan` must copy a `[]byte` to keep it. `nullPtr.Scan` stores the slice itself, so
   a `*[]byte` field could change when the next row is read. Nothing in pkgsite has
   such a field, and pgx returned fresh slices when tried, so this can't happen
-  today. The method is marked `//drf:local value`, as the interface requires, and
+  today. The method is marked `//ox:local value`, as the interface requires, and
   its body breaks that mark.
-- **Tests write frozen globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
-  are frozen as far as the servers are concerned, but tests assign them.
+- **Tests write immutable globals.** `QueryLoggingDisabled` and `maxBulkUpdateArrayLen`
+  are immutable as far as the servers are concerned, but tests assign them.
 
 No data race was found in this package.
 

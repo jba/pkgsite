@@ -19,7 +19,7 @@ const (
 
 // Case-insensitive regexps for vuln IDs/aliases.
 //
-//drf:frozen
+//ox:immutable
 var (
 	goID   = regexp.MustCompile(ci + goRE)
 	cveID  = regexp.MustCompile(ci + cveRE)
