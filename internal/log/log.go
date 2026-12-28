@@ -49,7 +49,8 @@ func (s Severity) String() string {
 type Logger interface {
 	// Log logs payload. It does not modify payload.
 	//
-	//ox:local readonly payload if log.Printf(_, payload)
+	//ox:local log.Printf(_, payload).@arg1 ==> local payload
+	//ox:readonly log.Printf(_, payload).@arg1 ==> readonly payload
 	Log(ctx context.Context, s Severity, payload any)
 	Flush()
 }
@@ -83,7 +84,8 @@ func GetLevel() Severity {
 // stdlibLogger uses the Go standard library logger.
 type stdlibLogger struct{}
 
-//ox:local readonly payload if log.Printf(_, payload)
+//ox:local log.Printf(_, payload).@arg1 ==> local payload
+//ox:readonly log.Printf(_, payload).@arg1 ==> readonly payload
 func (stdlibLogger) Log(ctx context.Context, s Severity, payload any) {
 	var extras []string
 	es := experimentString(ctx)
@@ -111,74 +113,86 @@ func Use(l Logger) {
 
 // Infof logs a formatted string at the Info level.
 //
-//ox:local readonly args if logf(_, _, _, args)
+//ox:local logf(_, _, _, args).@arg3 ==> local args
+//ox:readonly logf(_, _, _, args).@arg3 ==> readonly args
 func Infof(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityInfo, format, args)
 }
 
 // Warningf logs a formatted string at the Warning level.
 //
-//ox:local readonly args if logf(_, _, _, args)
+//ox:local logf(_, _, _, args).@arg3 ==> local args
+//ox:readonly logf(_, _, _, args).@arg3 ==> readonly args
 func Warningf(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityWarning, format, args)
 }
 
 // Errorf logs a formatted string at the Error level.
 //
-//ox:local readonly args if logf(_, _, _, args)
+//ox:local logf(_, _, _, args).@arg3 ==> local args
+//ox:readonly logf(_, _, _, args).@arg3 ==> readonly args
 func Errorf(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityError, format, args)
 }
 
 // Debugf logs a formatted string at the Debug level.
 //
-//ox:local readonly args if logf(_, _, _, args)
+//ox:local logf(_, _, _, args).@arg3 ==> local args
+//ox:readonly logf(_, _, _, args).@arg3 ==> readonly args
 func Debugf(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityDebug, format, args)
 }
 
 // Fatalf logs formatted string at the Critical level followed by exiting the program.
 //
-//ox:local readonly args if logf(_, _, _, args)
+//ox:local logf(_, _, _, args).@arg3 ==> local args
+//ox:readonly logf(_, _, _, args).@arg3 ==> readonly args
 func Fatalf(ctx context.Context, format string, args ...any) {
 	logf(ctx, SeverityCritical, format, args)
 	die()
 }
 
-//ox:local readonly args if fmt.Sprintf(_, args...)
+//ox:local fmt.Sprintf(_, args...).@arg1 ==> local args
+//ox:readonly fmt.Sprintf(_, args...).@arg1 ==> readonly args
 func logf(ctx context.Context, s Severity, format string, args []any) {
 	doLog(ctx, s, fmt.Sprintf(format, args...))
 }
 
 // Info logs arg, which can be a string or a struct, at the Info level.
 //
-//ox:local readonly arg if doLog(_, _, arg)
+//ox:local doLog(_, _, arg).@arg2 ==> local arg
+//ox:readonly doLog(_, _, arg).@arg2 ==> readonly arg
 func Info(ctx context.Context, arg any) { doLog(ctx, SeverityInfo, arg) }
 
 // Warning logs arg, which can be a string or a struct, at the Warning level.
 //
-//ox:local readonly arg if doLog(_, _, arg)
+//ox:local doLog(_, _, arg).@arg2 ==> local arg
+//ox:readonly doLog(_, _, arg).@arg2 ==> readonly arg
 func Warning(ctx context.Context, arg any) { doLog(ctx, SeverityWarning, arg) }
 
 // Error logs arg, which can be a string or a struct, at the Error level.
 //
-//ox:local readonly arg if doLog(_, _, arg)
+//ox:local doLog(_, _, arg).@arg2 ==> local arg
+//ox:readonly doLog(_, _, arg).@arg2 ==> readonly arg
 func Error(ctx context.Context, arg any) { doLog(ctx, SeverityError, arg) }
 
 // Debug logs arg, which can be a string or a struct, at the Debug level.
 //
-//ox:local readonly arg if doLog(_, _, arg)
+//ox:local doLog(_, _, arg).@arg2 ==> local arg
+//ox:readonly doLog(_, _, arg).@arg2 ==> readonly arg
 func Debug(ctx context.Context, arg any) { doLog(ctx, SeverityDebug, arg) }
 
 // Fatal logs arg, which can be a string or a struct, at the Critical level followed by exiting the program.
 //
-//ox:local readonly arg if doLog(_, _, arg)
+//ox:local doLog(_, _, arg).@arg2 ==> local arg
+//ox:readonly doLog(_, _, arg).@arg2 ==> readonly arg
 func Fatal(ctx context.Context, arg any) {
 	doLog(ctx, SeverityCritical, arg)
 	die()
 }
 
-//ox:local readonly payload if Logger.Log(_, _, _, payload)
+//ox:local Logger.Log(_, _, _, payload).@arg2 ==> local payload
+//ox:readonly Logger.Log(_, _, _, payload).@arg2 ==> readonly payload
 func doLog(ctx context.Context, s Severity, payload any) {
 	if GetLevel() > s {
 		return

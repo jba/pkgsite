@@ -50,7 +50,7 @@ func (db *DB) CopyInsert(ctx context.Context, table string, columns []string, sr
 // rows into the original table.
 //
 //ox:local shared db
-//ox:local readonly : columns conflictColumns
+//ox:local readonly columns && local readonly conflictColumns
 //ox:unique src
 func (db *DB) CopyUpsert(ctx context.Context, table string, columns []string, src pgx.CopyFromSource, conflictColumns []string, dropColumn string) (err error) {
 	defer derrors.Wrap(&err, "CopyUpsert(%q)", table)
@@ -117,7 +117,7 @@ func (db *DB) WithPGXConn(f func(conn *pgx.Conn) error) error {
 		}
 		stdConn, ok := c.(*stdlib.Conn)
 		if !ok {
-			//ox:assume fmt.Errorf(_, c) // %T prints only the type
+			//ox:assume local fmt.Errorf(_, c).@arg1 // %T prints only the type
 			return fmt.Errorf("DB driver is not pgx or wrapper; conn type is %T", c)
 		}
 		return f(stdConn.Conn())

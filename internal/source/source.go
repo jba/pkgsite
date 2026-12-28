@@ -227,7 +227,7 @@ type Client struct {
 
 // New constructs a *Client using the provided *http.Client.
 //
-//ox:frozen : httpClient @ret
+//ox:frozen httpClient && frozen @ret
 func NewClient(httpClient *http.Client) *Client {
 	return &Client{httpClient: httpClient}
 }

@@ -347,7 +347,7 @@ func zeroValue(t reflect.Type) string {
 	}
 }
 
-//ox:local shared : tmpl data
+//ox:local shared tmpl && local shared data
 //ox:unique @ret0
 func execute(tmpl *template.Template, data any) ([]byte, error) {
 	var buf bytes.Buffer

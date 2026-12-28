@@ -31,7 +31,7 @@ type Poller struct {
 // to obtain updated values. Errors returned from the getter are passed
 // to onError.
 //
-//ox:frozen : initial getter onError @ret
+//ox:frozen initial && frozen getter && frozen onError && frozen @ret
 func New(initial any, getter Getter, onError func(error)) *Poller {
 	return &Poller{
 		getter:  getter,

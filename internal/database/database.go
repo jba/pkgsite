@@ -131,7 +131,8 @@ func (db *DB) Close() error {
 // Exec executes a SQL statement and returns the number of rows it affected.
 //
 //ox:local shared db
-//ox:local readonly args if logQuery(_, _, args, _, _)
+//ox:local logQuery(_, _, args, _, _).@arg2 ==> local args
+//ox:readonly logQuery(_, _, args, _, _).@arg2 ==> readonly args
 func (db *DB) Exec(ctx context.Context, query string, args ...any) (_ int64, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	res, err := db.execResult(ctx, query, args...)
@@ -159,7 +160,8 @@ func (db *DB) execResult(ctx context.Context, query string, args ...any) (res sq
 // Query runs the DB query.
 //
 //ox:local shared db
-//ox:local readonly args if logQuery(_, _, args, _, _)
+//ox:local logQuery(_, _, args, _, _).@arg2 ==> local args
+//ox:readonly logQuery(_, _, args, _, _).@arg2 ==> readonly args
 func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows, err error) {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(&err)
 	if db.tx != nil {
@@ -171,7 +173,8 @@ func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows
 // QueryRow runs the query and returns a single row.
 //
 //ox:local shared db
-//ox:local readonly args if fmt.Sprintf(_, args), logQuery(_, _, args, _, _)
+//ox:local fmt.Sprintf(_, args).@arg1 && local logQuery(_, _, args, _, _).@arg2 ==> local args
+//ox:readonly fmt.Sprintf(_, args).@arg1 && readonly logQuery(_, _, args, _, _).@arg2 ==> readonly args
 func (db *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(nil)
 	start := time.Now()
@@ -204,8 +207,9 @@ func (db *DB) Prepare(ctx context.Context, query string) (stmt *sql.Stmt, err er
 // modify params.
 //
 //ox:local shared db
-//ox:local : f f.@arg
-//ox:local readonly params if (*DB).Query(_, _, _, params...)
+//ox:local f && local f.@arg
+//ox:local (*DB).Query(_, _, _, params...).@arg2 ==> local params
+//ox:readonly (*DB).Query(_, _, _, params...).@arg2 ==> readonly params
 func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) error, params ...any) error {
 	rows, err := db.Query(ctx, query, params...)
 	if err != nil {
@@ -218,7 +222,7 @@ func (db *DB) RunQuery(ctx context.Context, query string, f func(*sql.Rows) erro
 // processRows calls f on each row of rows, then closes rows.
 // The rows passed to f are valid only during the call to f.
 //
-//ox:local : f f.@arg
+//ox:local f && local f.@arg
 func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 	defer rows.Close()
 	n := 0
@@ -239,8 +243,9 @@ func processRows(rows *sql.Rows, f func(*sql.Rows) error) (int, error) {
 // RunQueryIncrementally does not modify params.
 //
 //ox:local shared db
-//ox:local : f f.@arg
-//ox:local readonly params if (*DB).Exec(_, _, _, params...)
+//ox:local f && local f.@arg
+//ox:local (*DB).Exec(_, _, _, params...).@arg2 ==> local params
+//ox:readonly (*DB).Exec(_, _, _, params...).@arg2 ==> readonly params
 func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize int, f func(*sql.Rows) error, params ...any) (err error) {
 	// Run in a transaction, because cursors require one.
 	return db.Transact(ctx, sql.LevelDefault, func(tx *DB) error {
@@ -280,7 +285,7 @@ func (db *DB) RunQueryIncrementally(ctx context.Context, query string, batchSize
 // serialization failure, so txFunc may be called more than once.
 //
 //ox:local shared db
-//ox:local : txFunc txFunc.@arg
+//ox:local txFunc && local txFunc.@arg
 func (db *DB) Transact(ctx context.Context, iso sql.IsolationLevel, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "Transact(%s)", iso)
 	// For the levels which require retry, see
@@ -303,7 +308,7 @@ const serializationFailureCode = "40001"
 
 //ox:local shared db
 //ox:local readonly opts
-//ox:local : txFunc txFunc.@arg
+//ox:local txFunc && local txFunc.@arg
 func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "transactWithRetry(%v)", opts)
 	// Retry on serialization failure, up to some max.
@@ -368,7 +373,7 @@ func hasErrorCode(err error, code string) bool {
 
 //ox:local shared db
 //ox:local readonly opts
-//ox:local : txFunc txFunc.@arg
+//ox:local txFunc && local txFunc.@arg
 func (db *DB) transact(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	if db.InTransaction() {
 		return errors.New("a DB Transact function was called on a DB already in a transaction")
@@ -431,7 +436,7 @@ const OnConflictDoNothing = "ON CONFLICT DO NOTHING"
 // The query is executed using a PREPARE statement with the provided values.
 //
 //ox:local shared db
-//ox:local readonly : columns values
+//ox:local readonly columns && local readonly values
 func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, values []any, conflictAction string) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsert(ctx, %q, %v, [%d values], %q)",
 		table, columns, len(values), conflictAction)
@@ -446,8 +451,8 @@ func (db *DB) BulkInsert(ctx context.Context, table string, columns []string, va
 // The rows passed to scanFunc are valid only during the call to scanFunc.
 //
 //ox:local shared db
-//ox:local readonly : columns values returningColumns
-//ox:local : scanFunc scanFunc.@arg
+//ox:local readonly columns && local readonly values && local readonly returningColumns
+//ox:local scanFunc && local scanFunc.@arg
 func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []string, values []any, conflictAction string, returningColumns []string, scanFunc func(*sql.Rows) error) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkInsertReturning(ctx, %q, %v, [%d values], %q, %v, scanFunc)",
 		table, columns, len(values), conflictAction, returningColumns)
@@ -464,7 +469,7 @@ func (db *DB) BulkInsertReturning(ctx context.Context, table string, columns []s
 // every column c.
 //
 //ox:local shared db
-//ox:local readonly : columns values conflictColumns
+//ox:local readonly columns && local readonly values && local readonly conflictColumns
 func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, values []any, conflictColumns []string) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsert(ctx, table, columns, values, conflictAction)
@@ -473,16 +478,16 @@ func (db *DB) BulkUpsert(ctx context.Context, table string, columns []string, va
 // BulkUpsertReturning is like BulkInsertReturning, but performs an upsert like BulkUpsert.
 //
 //ox:local shared db
-//ox:local readonly : columns values conflictColumns returningColumns
-//ox:local : scanFunc scanFunc.@arg
+//ox:local readonly columns && local readonly values && local readonly conflictColumns && local readonly returningColumns
+//ox:local scanFunc && local scanFunc.@arg
 func (db *DB) BulkUpsertReturning(ctx context.Context, table string, columns []string, values []any, conflictColumns, returningColumns []string, scanFunc func(*sql.Rows) error) error {
 	conflictAction := buildUpsertConflictAction(columns, conflictColumns)
 	return db.BulkInsertReturning(ctx, table, columns, values, conflictAction, returningColumns, scanFunc)
 }
 
 //ox:local shared db
-//ox:local readonly : columns returningColumns values
-//ox:local : scanFunc scanFunc.@arg
+//ox:local readonly columns && local readonly returningColumns && local readonly values
+//ox:local scanFunc && local scanFunc.@arg
 func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningColumns []string, values []any, conflictAction string, scanFunc func(*sql.Rows) error) (err error) {
 	if remainder := len(values) % len(columns); remainder != 0 {
 		return fmt.Errorf("modulus of len(values) and len(columns) must be 0: got %d", remainder)
@@ -554,7 +559,7 @@ func (db *DB) bulkInsert(ctx context.Context, table string, columns, returningCo
 //
 // When calling buildInsertQuery, it must be true that nvalues % len(columns) == 0.
 //
-//ox:local readonly : columns returningColumns
+//ox:local readonly columns && local readonly returningColumns
 func buildInsertQuery(table string, columns, returningColumns []string, nvalues int, conflictAction string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "INSERT INTO %s", table)
@@ -589,7 +594,7 @@ func buildInsertQuery(table string, columns, returningColumns []string, nvalues 
 	return b.String()
 }
 
-//ox:local readonly : columns conflictColumns
+//ox:local readonly columns && local readonly conflictColumns
 func buildUpsertConflictAction(columns, conflictColumns []string) string {
 	var sets []string
 	for _, c := range columns {
@@ -620,7 +625,7 @@ var maxBulkUpdateArrayLen = 10000
 // takes a single slice of interleaved values.)
 //
 //ox:local shared db
-//ox:local readonly : columns types
+//ox:local readonly columns && local readonly types
 //ox:local uncontended readonly values // args refers to them
 func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []string, values [][]any) (err error) {
 	defer derrors.Wrap(&err, "DB.BulkUpdate(ctx, tx, %q, %v, [%d values])",
@@ -645,7 +650,7 @@ func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []str
 		for _, vs := range values {
 			args = append(args, pq.Array(vs[left:right]))
 		}
-		//ox:assume (*DB).Exec(_, _, _, args...) // callers pass only ints
+		//ox:assume local (*DB).Exec(_, _, _, args...).@arg2 // callers pass only ints
 		if _, err := db.Exec(ctx, query, args...); err != nil {
 			return fmt.Errorf("db.Exec(%q, values[%d:%d]): %w", query, left, right, err)
 		}
@@ -653,7 +658,7 @@ func (db *DB) BulkUpdate(ctx context.Context, table string, columns, types []str
 	return nil
 }
 
-//ox:local readonly : columns types
+//ox:local readonly columns && local readonly types
 func buildBulkUpdateQuery(table string, columns, types []string) string {
 	var sets, unnests []string
 	// Build "c = data.c" for each non-key column.
@@ -681,7 +686,8 @@ func buildBulkUpdateQuery(table string, columns, types []string) string {
 // scanned into a value of type T, and returns a slice of the resulting values.
 //
 //ox:local shared db
-//ox:local readonly args if (*DB).RunQuery(_, _, _, _, args...)
+//ox:local (*DB).RunQuery(_, _, _, _, args...).@arg3 ==> local args
+//ox:readonly (*DB).RunQuery(_, _, _, _, args...).@arg3 ==> readonly args
 func Collect1[T any](ctx context.Context, db *DB, query string, args ...any) (ts []T, err error) {
 	defer derrors.WrapStack(&err, "Collect1(%q)", query)
 	err = db.RunQuery(ctx, query, func(rows *sql.Rows) error {
@@ -704,7 +710,7 @@ type emptyStringScanner struct {
 	ptr *string
 }
 
-//ox:local : e value
+//ox:local e && local value
 func (e emptyStringScanner) Scan(value any) error {
 	var ns sql.NullString
 	if err := ns.Scan(value); err != nil {

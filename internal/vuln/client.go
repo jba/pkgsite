@@ -64,7 +64,7 @@ func NewInMemoryClient(entries []*osv.Entry) (*Client, error) {
 	return newClient(inMemory), nil
 }
 
-//ox:frozen : src @ret
+//ox:frozen src && frozen @ret
 func newClient(src source) *Client {
 	return &Client{src: src, cache: map[string]any{}}
 }
@@ -148,7 +148,7 @@ func (c *Client) modulesFilter(ctx context.Context, filter func(*ModuleMeta) boo
 	return ms, nil
 }
 
-//ox:local readonly : e req
+//ox:local readonly e && local readonly req
 func isAffected(e *osv.Entry, req *PackageRequest) bool {
 	if e.Withdrawn != nil {
 		return false
@@ -330,7 +330,7 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 
 //ox:frozen c
 //ox:frozen @ret0.@elem
-//ox:local readonly : ids filter.@arg
+//ox:local readonly ids && local readonly filter.@arg
 //ox:local filter
 func (c *Client) byIDsFilter(ctx context.Context, ids []string, filter func(*osv.Entry) bool) (_ []*osv.Entry, err error) {
 	entries, err := c.byIDs(ctx, ids)

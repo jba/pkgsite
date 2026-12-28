@@ -23,7 +23,7 @@ type Checker func(*html.Node) error
 // Run is a convenience function to run the checker against HTML read from
 // reader.
 //
-//ox:local : reader checker
+//ox:local reader && local checker
 func Run(reader io.Reader, checker Checker) error {
 	node, err := html.Parse(reader)
 	if err != nil {
@@ -41,7 +41,7 @@ func Run(reader io.Reader, checker Checker) error {
 //
 // A nil Checker is valid and always succeeds.
 //
-//ox:frozen : checkers @ret
+//ox:frozen checkers && frozen @ret
 func In(selector string, checkers ...Checker) Checker {
 	//ox:immutable sel
 	sel := mustParseSelector(selector)

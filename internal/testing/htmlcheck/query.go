@@ -26,7 +26,8 @@ type selector struct {
 
 // String returns a string used for debugging test failures.
 //
-//ox:local readonly s if fmt.Sprintf(_, s.atoms.@elem), (*selector).String(s.next)
+//ox:local fmt.Sprintf(_, s.atoms.@elem).@arg1 && local (*selector).String(s.next).@recv ==> local s
+//ox:readonly fmt.Sprintf(_, s.atoms.@elem).@arg1 && readonly (*selector).String(s.next).@recv ==> readonly s
 func (s *selector) String() string {
 	if s == nil {
 		return "nil"
@@ -46,14 +47,14 @@ func (s *selector) String() string {
 // selectorAtom represents a part of a selector that individually
 // matches a single element name, id, class, or attribute value.
 type selectorAtom interface {
-	//ox:local readonly : @recv n
+	//ox:local readonly @recv && local readonly n
 	match(n *html.Node) bool
 }
 
 // query returns the first node in n that matches the given selector,
 // or nil if there are no nodes matching the selector.
 //
-//ox:local readonly : n selector
+//ox:local readonly n && local readonly selector
 //ox:assert mode(n) == mode(@ret)
 func query(n *html.Node, selector *selector) *html.Node {
 	allMatch := true
@@ -75,7 +76,7 @@ func query(n *html.Node, selector *selector) *html.Node {
 	return queryChildren(n, selector)
 }
 
-//ox:local readonly : n selector
+//ox:local readonly n && local readonly selector
 //ox:assert mode(n) == mode(@ret)
 func queryChildren(n *html.Node, selector *selector) *html.Node {
 	child := n.FirstChild
@@ -281,7 +282,7 @@ type elementSelector struct {
 	name string
 }
 
-//ox:local readonly : s n
+//ox:local readonly s && local readonly n
 func (s *elementSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -295,7 +296,7 @@ type attributeSelector struct {
 
 // attributeSelector matches a node with an attribute that has a given value.
 //
-//ox:local readonly : s n
+//ox:local readonly s && local readonly n
 func (s *attributeSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -313,7 +314,7 @@ type idSelector struct {
 	id string
 }
 
-//ox:local readonly : s n
+//ox:local readonly s && local readonly n
 func (s *idSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -331,7 +332,7 @@ type classSelector struct {
 	class string
 }
 
-//ox:local readonly : s n
+//ox:local readonly s && local readonly n
 func (s *classSelector) match(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
@@ -352,7 +353,7 @@ type nthOfType struct {
 	n int
 }
 
-//ox:local readonly : s n
+//ox:local readonly s && local readonly n
 func (s *nthOfType) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || n.Parent == nil {
 		return false
@@ -383,7 +384,7 @@ type nthChild struct {
 	n int
 }
 
-//ox:local readonly : s n
+//ox:local readonly s && local readonly n
 func (s *nthChild) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || n.Parent == nil {
 		return false

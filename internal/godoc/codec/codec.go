@@ -638,7 +638,7 @@ var (
 // Register records the type of x for use by Encoders and Decoders.
 //
 //ox:local readonly x
-//ox:frozen : enc dec
+//ox:frozen enc && frozen dec
 func Register(x any, enc encodeFunc, dec decodeFunc) {
 	t := reflect.TypeOf(x)
 	tn := typeName(t)

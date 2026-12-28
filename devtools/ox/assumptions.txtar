@@ -61,7 +61,7 @@ func (c *Conn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.C
 // goroutines use different parts of c.
 //
 //local c
-//local readonly : tableName columnNames
+//local readonly tableName && local readonly columnNames
 //unique rowSrc
 func (c *Conn) CopyFrom(ctx context.Context, tableName Identifier, columnNames []string, rowSrc CopyFromSource) (int64, error)
 
