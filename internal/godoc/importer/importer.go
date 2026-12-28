@@ -20,6 +20,7 @@ import (
 //
 //ox:writable uncontended imports
 //ox:assert mode(imports) == mode(@ret0)
+//ox:assume local imports // The result is in imports or is new, but no mark says that ast.NewObj returns a new object.
 //lint:ignore SA1019 We had a preexisting dependency on ast.Object.
 func SimpleImporter(imports map[string]*ast.Object, path string) (*ast.Object, error) {
 	pkg := imports[path]

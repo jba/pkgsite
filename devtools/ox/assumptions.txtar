@@ -123,15 +123,15 @@ var ErrObjectNotExist error
 // state, which can change, so only their locality comes from the receiver.
 //
 //shared c
-//local c ==> @ret
+//local c <==> local @ret
 func (c *Client) Bucket(name string) *BucketHandle
 
 //shared b
-//local b ==> @ret
+//local b <==> local @ret
 func (b *BucketHandle) Object(name string) *ObjectHandle
 
 //shared b
-//local b ==> @ret
+//local b <==> local @ret
 func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 
 // Close isn't marked, because it sets fields of c, which its buckets read.

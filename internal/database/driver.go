@@ -49,7 +49,7 @@ func (d *wrapOCDriver) Open(name string) (driver.Conn, error) {
 	// The methods of ocsql's Conn copy what they need from args, and pass args on to the
 	// driver.
 	//
-	//ox:assume oc.(iconn) ==> global oc.BeginTx.@ret0 && local readonly oc.ExecContext.@arg2 && global oc.ExecContext.@ret0 && global oc.PrepareContext.@ret0 && readonly oc.QueryContext.@arg2 && (local oc.QueryContext.@arg2 ==> oc.QueryContext.@ret0)
+	//ox:assume oc.(iconn) ==> global oc.BeginTx.@ret0 && local readonly oc.ExecContext.@arg2 && global oc.ExecContext.@ret0 && global oc.PrepareContext.@ret0 && readonly oc.QueryContext.@arg2 && (local oc.QueryContext.@arg2 <==> local oc.QueryContext.@ret0)
 	return &wrapConn{conn, oc.(iconn)}, nil
 }
 
@@ -86,7 +86,7 @@ func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.Name
 }
 
 //ox:readonly args
-//ox:local args ==> @ret0
+//ox:local args <==> local @ret0
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }
