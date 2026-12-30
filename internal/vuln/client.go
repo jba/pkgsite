@@ -277,7 +277,6 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 		return s == prefix || strings.HasPrefix(s, prefixPath)
 	}
 
-	//ox:local readonly moduleMatch.@arg
 	moduleMatch := func(m *ModuleMeta) bool {
 		// If the prefix possibly refers to a standard library package,
 		// always look at the stdlib and toolchain modules.
@@ -292,7 +291,6 @@ func (c *Client) ByPackagePrefix(ctx context.Context, prefix string) (_ []*osv.E
 		return prefixMatch(m.Path) || strings.HasPrefix(prefix, m.Path)
 	}
 
-	//ox:local readonly entryMatch.@arg
 	entryMatch := func(e *osv.Entry) bool {
 		for _, aff := range e.Affected {
 			if prefixMatch(aff.Module.Path) {
