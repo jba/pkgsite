@@ -200,3 +200,24 @@ package language
 
 //frozen
 var Und Tag
+
+-- golang.org/x/sync/errgroup --
+package errgroup
+
+// Wait returns only after every function given to Go has.
+//
+//local g
+//assume contended g
+//once f
+//until Wait f
+func (g *Group) Go(f func() error)
+
+//local g
+//assume contended g
+//once f
+//until Wait f
+func (g *Group) TryGo(f func() error) bool
+
+//local g
+//assume contended g
+func (g *Group) Wait() error
