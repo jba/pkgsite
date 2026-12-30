@@ -117,12 +117,12 @@ func badcode(c byte) {
 
 //////////////// Reading From and Writing To the Buffer
 
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) writeByte(b byte) {
 	e.buf = append(e.buf, b)
 }
 
-//ox:local d
+//ox:local uncontended d
 func (d *Decoder) readByte() byte {
 	b := d.curByte()
 	d.i++
@@ -132,12 +132,12 @@ func (d *Decoder) readByte() byte {
 // curByte returns the next byte to be read
 // without actually consuming it.
 //
-//ox:local d
+//ox:local uncontended d
 func (d *Decoder) curByte() byte {
 	return d.buf[d.i]
 }
 
-//ox:local e
+//ox:local uncontended e
 //ox:local readonly b
 func (e *Encoder) writeBytes(b []byte) {
 	e.buf = append(e.buf, b...)
@@ -153,7 +153,7 @@ func (d *Decoder) readBytes(n int) []byte {
 	return d.buf[d.i-n : d.i]
 }
 
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) writeString(s string) {
 	e.buf = append(e.buf, s...)
 }
@@ -163,26 +163,26 @@ func (d *Decoder) readString(len int) string {
 	return string(d.readBytes(len))
 }
 
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) writeUint32(u uint32) {
 	var buf [4]byte
 	binary.LittleEndian.PutUint32(buf[:], u)
 	e.writeBytes(buf[:])
 }
 
-//ox:local d
+//ox:local uncontended d
 func (d *Decoder) readUint32() uint32 {
 	return binary.LittleEndian.Uint32(d.readBytes(4))
 }
 
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) writeUint64(u uint64) {
 	var buf [8]byte
 	binary.LittleEndian.PutUint64(buf[:], u)
 	e.writeBytes(buf[:])
 }
 
-//ox:local d
+//ox:local uncontended d
 func (d *Decoder) readUint64() uint64 {
 	return binary.LittleEndian.Uint64(d.readBytes(8))
 }
@@ -211,7 +211,7 @@ const (
 
 // EncodeUint encodes a uint64.
 //
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) EncodeUint(u uint64) {
 	switch {
 	case u < endCode:
@@ -234,7 +234,7 @@ func (e *Encoder) EncodeUint(u uint64) {
 
 // DecodeUint decodes a uint64.
 //
-//ox:local d
+//ox:local uncontended d
 func (d *Decoder) DecodeUint() uint64 {
 	b := d.readByte()
 	switch {
@@ -283,7 +283,7 @@ func (d *Decoder) DecodeInt() int64 {
 
 // encodeLen encodes the length of a byte sequence.
 //
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) encodeLen(n int) {
 	e.writeByte(nBytesCode)
 	e.EncodeUint(uint64(n))
@@ -291,7 +291,7 @@ func (e *Encoder) encodeLen(n int) {
 
 // decodeLen decodes the length of a byte sequence.
 //
-//ox:local d
+//ox:local uncontended d
 func (d *Decoder) decodeLen() int {
 	if b := d.readByte(); b != nBytesCode {
 		badcode(b)
@@ -319,7 +319,7 @@ func (d *Decoder) DecodeBytes() []byte {
 
 // EncodeString encodes a string.
 //
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) EncodeString(s string) {
 	e.encodeLen(len(s))
 	e.writeString(s)
@@ -381,7 +381,7 @@ func (e *Encoder) EncodeNil() {
 // StartList should be called before encoding any sequence of variable-length
 // values.
 //
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) StartList(len int) {
 	e.writeByte(nValuesCode)
 	e.EncodeUint(uint64(len))
@@ -578,7 +578,7 @@ func (d *Decoder) DecodeAny() any {
 // encodeInitial encodes metadata that appears at the start of the
 // encoded byte slice.
 //
-//ox:local e
+//ox:local uncontended e
 func (e *Encoder) encodeInitial() {
 	// Encode the list of type names we saw, in the order we
 	// assigned numbers to them.
