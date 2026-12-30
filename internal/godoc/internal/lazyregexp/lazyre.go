@@ -31,9 +31,10 @@ func (r *Regexp) re() *regexp.Regexp {
 	return r.rx
 }
 
-// build must be used only as the argument of once.Do, because it writes guarded fields.
+// build writes guarded fields, so it can run only inside r.once.Do.
 //
 //ox:local contended r
+//ox:guard r.once
 func (r *Regexp) build() {
 	r.rx = regexp.MustCompile(r.str)
 	r.str = ""
