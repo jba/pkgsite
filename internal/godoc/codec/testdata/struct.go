@@ -15,6 +15,7 @@ import (
 
 // Fields of codec_BasicLit: ValuePos Kind Value
 
+//ox:local e
 func encode_codec_BasicLit(e *codec.Encoder, x *codec.BasicLit) {
 	if !e.StartStruct(x == nil, x) {
 		return

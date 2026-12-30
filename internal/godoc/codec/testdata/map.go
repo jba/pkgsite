@@ -12,6 +12,7 @@ import (
 	"golang.org/x/pkgsite/internal/godoc/codec"
 )
 
+//ox:local e
 func encode_map_string_bool(e *codec.Encoder, m map[string]bool) {
 	if m == nil {
 		e.EncodeNil()

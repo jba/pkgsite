@@ -12,6 +12,7 @@ import (
 	"golang.org/x/pkgsite/internal/godoc/codec"
 )
 
+//ox:local e
 func encode_slice_slice_int(e *codec.Encoder, s [][]int) {
 	if s == nil {
 		e.EncodeNil()
@@ -41,6 +42,7 @@ func init() {
 		func(d *codec.Decoder) any { var x [][]int; decode_slice_slice_int(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_int(e *codec.Encoder, s []int) {
 	if s == nil {
 		e.EncodeNil()

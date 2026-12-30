@@ -480,6 +480,7 @@ import (
 const sliceBody = `
 « $funcName := funcName .Type »
 « $goName := goName .Type »
+//ox:local e
 func encode_«$funcName»(e *codec.Encoder, s «$goName») {
 	if s == nil {
 		e.EncodeNil()
@@ -519,6 +520,7 @@ func init() {
 const mapBody = `
 « $funcName := funcName .Type »
 « $goName := goName .Type »
+//ox:local e
 func encode_«$funcName»(e *codec.Encoder, m «$goName») {
 	if m == nil {
 		e.EncodeNil()
@@ -567,6 +569,7 @@ const structBody = `
 
 // Fields of «$funcName»:«range .Fields» «.Name»«end»
 
+//ox:local e
 func encode_«$funcName»(e *codec.Encoder, x *«$goName») {
 	if !e.StartStruct(x==nil, x) { return }
 	«range $i, $f := .Fields»

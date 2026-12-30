@@ -16,6 +16,7 @@ import (
 
 // Fields of ast_ArrayType: Lbrack Len Elt
 
+//ox:local e
 func encode_ast_ArrayType(e *codec.Encoder, x *ast.ArrayType) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -77,6 +78,7 @@ func init() {
 
 // Fields of ast_AssignStmt: Lhs TokPos Tok Rhs
 
+//ox:local e
 func encode_ast_AssignStmt(e *codec.Encoder, x *ast.AssignStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -144,6 +146,7 @@ func init() {
 
 // Fields of ast_BadDecl: From To
 
+//ox:local e
 func encode_ast_BadDecl(e *codec.Encoder, x *ast.BadDecl) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -199,6 +202,7 @@ func init() {
 
 // Fields of ast_BadExpr: From To
 
+//ox:local e
 func encode_ast_BadExpr(e *codec.Encoder, x *ast.BadExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -254,6 +258,7 @@ func init() {
 
 // Fields of ast_BadStmt: From To
 
+//ox:local e
 func encode_ast_BadStmt(e *codec.Encoder, x *ast.BadStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -309,6 +314,7 @@ func init() {
 
 // Fields of ast_BasicLit: ValuePos Kind Value
 
+//ox:local e
 func encode_ast_BasicLit(e *codec.Encoder, x *ast.BasicLit) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -370,6 +376,7 @@ func init() {
 
 // Fields of ast_BinaryExpr: X OpPos Op Y
 
+//ox:local e
 func encode_ast_BinaryExpr(e *codec.Encoder, x *ast.BinaryExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -437,6 +444,7 @@ func init() {
 
 // Fields of ast_BlockStmt: Lbrace List Rbrace
 
+//ox:local e
 func encode_ast_BlockStmt(e *codec.Encoder, x *ast.BlockStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -498,6 +506,7 @@ func init() {
 
 // Fields of ast_BranchStmt: TokPos Tok Label
 
+//ox:local e
 func encode_ast_BranchStmt(e *codec.Encoder, x *ast.BranchStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -559,6 +568,7 @@ func init() {
 
 // Fields of ast_CallExpr: Fun Lparen Args Ellipsis Rparen
 
+//ox:local e
 func encode_ast_CallExpr(e *codec.Encoder, x *ast.CallExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -632,6 +642,7 @@ func init() {
 
 // Fields of ast_CaseClause: Case List Colon Body
 
+//ox:local e
 func encode_ast_CaseClause(e *codec.Encoder, x *ast.CaseClause) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -699,6 +710,7 @@ func init() {
 
 // Fields of ast_ChanType: Begin Arrow Dir Value
 
+//ox:local e
 func encode_ast_ChanType(e *codec.Encoder, x *ast.ChanType) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -766,6 +778,7 @@ func init() {
 
 // Fields of ast_CommClause: Case Comm Colon Body
 
+//ox:local e
 func encode_ast_CommClause(e *codec.Encoder, x *ast.CommClause) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -833,6 +846,7 @@ func init() {
 
 // Fields of ast_CommentGroup: List
 
+//ox:local e
 func encode_ast_CommentGroup(e *codec.Encoder, x *ast.CommentGroup) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -882,6 +896,7 @@ func init() {
 
 // Fields of ast_Comment: Slash Text
 
+//ox:local e
 func encode_ast_Comment(e *codec.Encoder, x *ast.Comment) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -937,6 +952,7 @@ func init() {
 
 // Fields of ast_CompositeLit: Type Lbrace Elts Rbrace Incomplete
 
+//ox:local e
 func encode_ast_CompositeLit(e *codec.Encoder, x *ast.CompositeLit) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1010,6 +1026,7 @@ func init() {
 
 // Fields of ast_DeclStmt: Decl
 
+//ox:local e
 func encode_ast_DeclStmt(e *codec.Encoder, x *ast.DeclStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1059,6 +1076,7 @@ func init() {
 
 // Fields of ast_DeferStmt: Defer Call
 
+//ox:local e
 func encode_ast_DeferStmt(e *codec.Encoder, x *ast.DeferStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1114,6 +1132,7 @@ func init() {
 
 // Fields of ast_Ellipsis: Ellipsis Elt
 
+//ox:local e
 func encode_ast_Ellipsis(e *codec.Encoder, x *ast.Ellipsis) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1169,6 +1188,7 @@ func init() {
 
 // Fields of ast_EmptyStmt: Semicolon Implicit
 
+//ox:local e
 func encode_ast_EmptyStmt(e *codec.Encoder, x *ast.EmptyStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1224,6 +1244,7 @@ func init() {
 
 // Fields of ast_ExprStmt: X
 
+//ox:local e
 func encode_ast_ExprStmt(e *codec.Encoder, x *ast.ExprStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1273,6 +1294,7 @@ func init() {
 
 // Fields of ast_FieldList: Opening List Closing
 
+//ox:local e
 func encode_ast_FieldList(e *codec.Encoder, x *ast.FieldList) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1334,6 +1356,7 @@ func init() {
 
 // Fields of ast_Field: Doc Names Type Tag Comment
 
+//ox:local e
 func encode_ast_Field(e *codec.Encoder, x *ast.Field) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1407,6 +1430,7 @@ func init() {
 
 // Fields of ast_ForStmt: For Init Cond Post Body
 
+//ox:local e
 func encode_ast_ForStmt(e *codec.Encoder, x *ast.ForStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1480,6 +1504,7 @@ func init() {
 
 // Fields of ast_FuncDecl: Doc Recv Name Type Body
 
+//ox:local e
 func encode_ast_FuncDecl(e *codec.Encoder, x *ast.FuncDecl) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1553,6 +1578,7 @@ func init() {
 
 // Fields of ast_FuncLit: Type Body
 
+//ox:local e
 func encode_ast_FuncLit(e *codec.Encoder, x *ast.FuncLit) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1608,6 +1634,7 @@ func init() {
 
 // Fields of ast_FuncType: Func Params Results TypeParams
 
+//ox:local e
 func encode_ast_FuncType(e *codec.Encoder, x *ast.FuncType) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1675,6 +1702,7 @@ func init() {
 
 // Fields of ast_GenDecl: Doc TokPos Tok Lparen Specs Rparen
 
+//ox:local e
 func encode_ast_GenDecl(e *codec.Encoder, x *ast.GenDecl) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1754,6 +1782,7 @@ func init() {
 
 // Fields of ast_GoStmt: Go Call
 
+//ox:local e
 func encode_ast_GoStmt(e *codec.Encoder, x *ast.GoStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1809,6 +1838,7 @@ func init() {
 
 // Fields of ast_Ident: NamePos Name Obj
 
+//ox:local e
 func encode_ast_Ident(e *codec.Encoder, x *ast.Ident) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1870,6 +1900,7 @@ func init() {
 
 // Fields of ast_IfStmt: If Init Cond Body Else
 
+//ox:local e
 func encode_ast_IfStmt(e *codec.Encoder, x *ast.IfStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -1943,6 +1974,7 @@ func init() {
 
 // Fields of ast_ImportSpec: Doc Name Path Comment EndPos
 
+//ox:local e
 func encode_ast_ImportSpec(e *codec.Encoder, x *ast.ImportSpec) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2016,6 +2048,7 @@ func init() {
 
 // Fields of ast_IncDecStmt: X TokPos Tok
 
+//ox:local e
 func encode_ast_IncDecStmt(e *codec.Encoder, x *ast.IncDecStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2077,6 +2110,7 @@ func init() {
 
 // Fields of ast_IndexExpr: X Lbrack Index Rbrack
 
+//ox:local e
 func encode_ast_IndexExpr(e *codec.Encoder, x *ast.IndexExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2144,6 +2178,7 @@ func init() {
 
 // Fields of ast_IndexListExpr: X Lbrack Indices Rbrack
 
+//ox:local e
 func encode_ast_IndexListExpr(e *codec.Encoder, x *ast.IndexListExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2211,6 +2246,7 @@ func init() {
 
 // Fields of ast_InterfaceType: Interface Methods Incomplete
 
+//ox:local e
 func encode_ast_InterfaceType(e *codec.Encoder, x *ast.InterfaceType) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2272,6 +2308,7 @@ func init() {
 
 // Fields of ast_KeyValueExpr: Key Colon Value
 
+//ox:local e
 func encode_ast_KeyValueExpr(e *codec.Encoder, x *ast.KeyValueExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2333,6 +2370,7 @@ func init() {
 
 // Fields of ast_LabeledStmt: Label Colon Stmt
 
+//ox:local e
 func encode_ast_LabeledStmt(e *codec.Encoder, x *ast.LabeledStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2394,6 +2432,7 @@ func init() {
 
 // Fields of ast_MapType: Map Key Value
 
+//ox:local e
 func encode_ast_MapType(e *codec.Encoder, x *ast.MapType) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2455,6 +2494,7 @@ func init() {
 
 // Fields of ast_ParenExpr: Lparen X Rparen
 
+//ox:local e
 func encode_ast_ParenExpr(e *codec.Encoder, x *ast.ParenExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2516,6 +2556,7 @@ func init() {
 
 // Fields of ast_RangeStmt: For Key Value TokPos Tok X Body Range
 
+//ox:local e
 func encode_ast_RangeStmt(e *codec.Encoder, x *ast.RangeStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2607,6 +2648,7 @@ func init() {
 
 // Fields of ast_ReturnStmt: Return Results
 
+//ox:local e
 func encode_ast_ReturnStmt(e *codec.Encoder, x *ast.ReturnStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2662,6 +2704,7 @@ func init() {
 
 // Fields of ast_Scope: Outer Objects
 
+//ox:local e
 func encode_ast_Scope(e *codec.Encoder, x *ast.Scope) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2717,6 +2760,7 @@ func init() {
 
 // Fields of ast_SelectStmt: Select Body
 
+//ox:local e
 func encode_ast_SelectStmt(e *codec.Encoder, x *ast.SelectStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2772,6 +2816,7 @@ func init() {
 
 // Fields of ast_SelectorExpr: X Sel
 
+//ox:local e
 func encode_ast_SelectorExpr(e *codec.Encoder, x *ast.SelectorExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2827,6 +2872,7 @@ func init() {
 
 // Fields of ast_SendStmt: Chan Arrow Value
 
+//ox:local e
 func encode_ast_SendStmt(e *codec.Encoder, x *ast.SendStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2888,6 +2934,7 @@ func init() {
 
 // Fields of ast_SliceExpr: X Lbrack Low High Max Slice3 Rbrack
 
+//ox:local e
 func encode_ast_SliceExpr(e *codec.Encoder, x *ast.SliceExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -2973,6 +3020,7 @@ func init() {
 
 // Fields of ast_StarExpr: Star X
 
+//ox:local e
 func encode_ast_StarExpr(e *codec.Encoder, x *ast.StarExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3028,6 +3076,7 @@ func init() {
 
 // Fields of ast_StructType: Struct Fields Incomplete
 
+//ox:local e
 func encode_ast_StructType(e *codec.Encoder, x *ast.StructType) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3089,6 +3138,7 @@ func init() {
 
 // Fields of ast_SwitchStmt: Switch Init Tag Body
 
+//ox:local e
 func encode_ast_SwitchStmt(e *codec.Encoder, x *ast.SwitchStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3156,6 +3206,7 @@ func init() {
 
 // Fields of ast_TypeAssertExpr: X Lparen Type Rparen
 
+//ox:local e
 func encode_ast_TypeAssertExpr(e *codec.Encoder, x *ast.TypeAssertExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3223,6 +3274,7 @@ func init() {
 
 // Fields of ast_TypeSpec: Doc Name Assign Type Comment TypeParams
 
+//ox:local e
 func encode_ast_TypeSpec(e *codec.Encoder, x *ast.TypeSpec) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3302,6 +3354,7 @@ func init() {
 
 // Fields of ast_TypeSwitchStmt: Switch Init Assign Body
 
+//ox:local e
 func encode_ast_TypeSwitchStmt(e *codec.Encoder, x *ast.TypeSwitchStmt) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3369,6 +3422,7 @@ func init() {
 
 // Fields of ast_UnaryExpr: OpPos Op X
 
+//ox:local e
 func encode_ast_UnaryExpr(e *codec.Encoder, x *ast.UnaryExpr) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3430,6 +3484,7 @@ func init() {
 
 // Fields of ast_ValueSpec: Doc Names Type Values Comment
 
+//ox:local e
 func encode_ast_ValueSpec(e *codec.Encoder, x *ast.ValueSpec) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3503,6 +3558,7 @@ func init() {
 
 // Fields of encPackage: GOOS GOARCH Files ModulePackagePaths
 
+//ox:local e
 func encode_encPackage(e *codec.Encoder, x *encPackage) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3557,6 +3613,7 @@ func init() {
 		})
 }
 
+//ox:local e
 func encode_slice_ast_Expr(e *codec.Encoder, s []ast.Expr) {
 	if s == nil {
 		e.EncodeNil()
@@ -3586,6 +3643,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []ast.Expr; decode_slice_ast_Expr(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_Stmt(e *codec.Encoder, s []ast.Stmt) {
 	if s == nil {
 		e.EncodeNil()
@@ -3615,6 +3673,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []ast.Stmt; decode_slice_ast_Stmt(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_Comment(e *codec.Encoder, s []*ast.Comment) {
 	if s == nil {
 		e.EncodeNil()
@@ -3644,6 +3703,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []*ast.Comment; decode_slice_ast_Comment(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_Field(e *codec.Encoder, s []*ast.Field) {
 	if s == nil {
 		e.EncodeNil()
@@ -3673,6 +3733,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []*ast.Field; decode_slice_ast_Field(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_Ident(e *codec.Encoder, s []*ast.Ident) {
 	if s == nil {
 		e.EncodeNil()
@@ -3702,6 +3763,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []*ast.Ident; decode_slice_ast_Ident(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_Spec(e *codec.Encoder, s []ast.Spec) {
 	if s == nil {
 		e.EncodeNil()
@@ -3733,6 +3795,7 @@ func init() {
 
 // Fields of ast_Object: Kind Name Decl Data Type
 
+//ox:local e
 func encode_ast_Object(e *codec.Encoder, x *ast.Object) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3804,6 +3867,7 @@ func init() {
 		})
 }
 
+//ox:local e
 func encode_map_string_ast_Object(e *codec.Encoder, m map[string]*ast.Object) {
 	if m == nil {
 		e.EncodeNil()
@@ -3843,6 +3907,7 @@ func init() {
 		})
 }
 
+//ox:local e
 func encode_slice_File(e *codec.Encoder, s []*File) {
 	if s == nil {
 		e.EncodeNil()
@@ -3872,6 +3937,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []*File; decode_slice_File(d, &x); return x })
 }
 
+//ox:local e
 func encode_map_string_bool(e *codec.Encoder, m map[string]bool) {
 	if m == nil {
 		e.EncodeNil()
@@ -3909,6 +3975,7 @@ func init() {
 
 // Fields of File: Name AST
 
+//ox:local e
 func encode_File(e *codec.Encoder, x *File) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -3964,6 +4031,7 @@ func init() {
 
 // Fields of ast_File: Doc Package Name Decls Scope Imports Unresolved Comments FileStart FileEnd GoVersion
 
+//ox:local e
 func encode_ast_File(e *codec.Encoder, x *ast.File) {
 	if !e.StartStruct(x == nil, x) {
 		return
@@ -4071,6 +4139,7 @@ func init() {
 		})
 }
 
+//ox:local e
 func encode_slice_ast_Decl(e *codec.Encoder, s []ast.Decl) {
 	if s == nil {
 		e.EncodeNil()
@@ -4100,6 +4169,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []ast.Decl; decode_slice_ast_Decl(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_ImportSpec(e *codec.Encoder, s []*ast.ImportSpec) {
 	if s == nil {
 		e.EncodeNil()
@@ -4129,6 +4199,7 @@ func init() {
 		func(d *codec.Decoder) any { var x []*ast.ImportSpec; decode_slice_ast_ImportSpec(d, &x); return x })
 }
 
+//ox:local e
 func encode_slice_ast_CommentGroup(e *codec.Encoder, s []*ast.CommentGroup) {
 	if s == nil {
 		e.EncodeNil()
