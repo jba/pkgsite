@@ -128,7 +128,8 @@ func (n nullPtr) Scan(value any) error {
 }
 
 //ox:local readonly n
-//ox:assert mode(n) == mode(@ret0)
+//ox:global n ==> global @ret0
+//ox:writable n ==> writable @ret0
 func (n nullPtr) Value() (driver.Value, error) {
 	if n.ptr.Elem().IsNil() {
 		return nil, nil
