@@ -18,6 +18,8 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
+//ox:assume http.ResponseWriter.WriteHeader
+//ox:assume http.ResponseWriter.Write
 func TestStats(t *testing.T) {
 	data := []byte("this is the data we are going to serve")
 	const code = 218

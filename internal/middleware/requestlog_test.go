@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestRequestLog(t *testing.T) {
 	tests := []struct {
 		label   string

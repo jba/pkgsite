@@ -171,6 +171,7 @@ type Error struct {
 }
 
 //ox:local readonly e
+//ox:assume error.Error
 func (e *Error) Error() string {
 	if e.err != nil {
 		return e.err.Error()

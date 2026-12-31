@@ -17,6 +17,7 @@ type contextKey int
 
 const key = contextKey(1)
 
+//ox:assume http.Handler.ServeHTTP
 func TestChain(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		v := r.Context().Value(key).(int)

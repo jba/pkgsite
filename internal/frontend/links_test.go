@@ -54,6 +54,7 @@ func TestExternalLinkGeneratorSkipsPrivateModules(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestExternalLinkGeneratorCallsForPublicModules(t *testing.T) {
 	// Sanity check: when no privacy env var matches, the generator should
 	// invoke the HTTP client. We intercept and return 404 to keep the test hermetic.

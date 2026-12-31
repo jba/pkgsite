@@ -40,6 +40,7 @@ type wrapOCDriver struct {
 // Open implements database/sql/driver.Driver.
 //
 //ox:shared d
+//ox:assume driver.Driver.Open
 func (d *wrapOCDriver) Open(name string) (driver.Conn, error) {
 	conn, err := d.underlying.Open(name)
 	if err != nil {
@@ -81,12 +82,14 @@ func (c *wrapConn) Close() error { return c.oc.Close() }
 func (c *wrapConn) Begin() (driver.Tx, error) { return nil, errors.New("unimplmented") }
 
 //ox:local readonly args
+//ox:assume driver.ExecerContext.ExecContext
 func (c *wrapConn) ExecContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Result, error) {
 	return c.oc.ExecContext(ctx, q, args)
 }
 
 //ox:local readonly args
 //ox:global args ==> global @ret0
+//ox:assume driver.QueryerContext.QueryContext
 func (c *wrapConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
 	return c.oc.QueryContext(ctx, q, args)
 }

@@ -32,6 +32,9 @@ var scriptHashes = []string{
 
 // SecureHeaders adds a content-security-policy and other security-related
 // headers to all responses.
+//
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.Handler.ServeHTTP
 func SecureHeaders(enableCSP bool) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

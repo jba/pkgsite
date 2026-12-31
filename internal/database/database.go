@@ -175,6 +175,7 @@ func (db *DB) Query(ctx context.Context, query string, args ...any) (_ *sql.Rows
 //ox:local shared db
 //ox:local fmt.Sprintf(_, args).@arg1 && local logQuery(_, _, args, _, _).@arg2 ==> local args
 //ox:readonly fmt.Sprintf(_, args).@arg1 && readonly logQuery(_, _, args, _, _).@arg2 ==> readonly args
+//ox:assume context.Context.Deadline
 func (db *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
 	defer logQuery(ctx, query, args, db.instanceID, db.IsRetryable())(nil)
 	start := time.Now()
@@ -309,6 +310,7 @@ const serializationFailureCode = "40001"
 //ox:local shared db
 //ox:local readonly opts
 //ox:local txFunc && local txFunc.@arg
+//ox:assume error.Error
 func (db *DB) transactWithRetry(ctx context.Context, opts *sql.TxOptions, txFunc func(*DB) error) (err error) {
 	defer derrors.Wrap(&err, "transactWithRetry(%v)", opts)
 	// Retry on serialization failure, up to some max.

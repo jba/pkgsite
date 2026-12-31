@@ -27,6 +27,7 @@ import (
 	"golang.org/x/pkgsite/internal/config"
 )
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestCache(t *testing.T) {
 	// force cache writes to be synchronous
 	TestMode = true
@@ -272,6 +273,7 @@ func TestCacheKey(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.Write
 func TestCache_PayloadTooLarge(t *testing.T) {
 	TestMode = true
 	defer func() { TestMode = false }()

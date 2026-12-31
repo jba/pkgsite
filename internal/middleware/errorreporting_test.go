@@ -13,6 +13,8 @@ import (
 	"golang.org/x/pkgsite/internal/config"
 )
 
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.ResponseWriter.WriteHeader
 func TestErrorReporting(t *testing.T) {
 	tests := []struct {
 		code         int

@@ -287,6 +287,7 @@ func TestGetImportedBy(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestAmbiguousPackagePath(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
@@ -319,6 +320,7 @@ func TestAmbiguousPackagePath(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestAPIError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)

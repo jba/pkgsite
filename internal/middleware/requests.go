@@ -21,6 +21,8 @@ var (
 // RequestInfo adds information about the request to a context.
 // It also stores it while the request is active.
 // [ActiveRequests] retrieves all stored requests.
+//
+//ox:assume http.Handler.ServeHTTP
 func RequestInfo() Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

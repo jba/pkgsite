@@ -33,6 +33,7 @@ type queryEndLogEntry struct {
 
 //ox:local fmt.Sprint(args.@elem).@arg ==> local args
 //ox:readonly fmt.Sprint(args.@elem).@arg ==> readonly args
+//ox:assume error.Error
 func logQuery(ctx context.Context, query string, args []any, instanceID string, retryable bool) func(*error) {
 	if QueryLoggingDisabled {
 		return func(*error) {}

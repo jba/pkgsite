@@ -258,6 +258,7 @@ func TestRunSearch(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestRunAPIError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
@@ -276,6 +277,7 @@ func TestRunAPIError(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestRunAPIErrorJSON(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
@@ -478,6 +480,7 @@ func TestRunXFlag(t *testing.T) {
 	})
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestRun429(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		respond := func(resp any) {

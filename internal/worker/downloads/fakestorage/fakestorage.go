@@ -48,6 +48,12 @@ func NewHandler(bucket string, fsys fs.FS) http.Handler {
 
 //ox:local w && local r
 //ox:local shared fsys
+//ox:assume fs.DirEntry.IsDir
+//ox:assume fs.DirEntry.Info
+//ox:assume fs.FileInfo.Size
+//ox:assume fs.FileInfo.ModTime
+//ox:assume error.Error
+//ox:assume http.ResponseWriter.Header
 func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.FS) {
 	if r.PathValue("bucket") != bucket {
 		http.NotFound(w, r)
@@ -103,6 +109,12 @@ func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.
 
 //ox:local w && local r
 //ox:shared fsys
+//ox:assume fs.FS.Open
+//ox:assume error.Error
+//ox:assume fs.FileInfo.IsDir
+//ox:assume http.ResponseWriter.Header
+//ox:assume fs.FileInfo.ModTime
+//ox:assume http.ResponseWriter.Write
 func serveObject(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.FS) {
 	if r.PathValue("bucket") != bucket {
 		http.NotFound(w, r)

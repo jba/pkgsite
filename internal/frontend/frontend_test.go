@@ -171,6 +171,9 @@ func TestSearchTTL(t *testing.T) {
 
 type fakeCacher map[string][]byte
 
+//ox:assume http.ResponseWriter.Write
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.ResponseWriter.WriteHeader
 func (fc fakeCacher) Cache(string, func(*http.Request) time.Duration, []string) func(http.Handler) http.Handler {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

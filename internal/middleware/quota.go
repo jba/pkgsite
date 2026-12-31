@@ -69,6 +69,8 @@ func ipKey(s string) string {
 // Information is kept in a redis instance.
 //
 // If a request is disallowed, a 429 (TooManyRequests) will be served.
+//
+//ox:assume http.Handler.ServeHTTP
 func Quota(settings config.QuotaSettings, client *redis.Client) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

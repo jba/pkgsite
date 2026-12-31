@@ -12,6 +12,8 @@ import (
 
 // Panic returns a middleware that executes panicHandler on any panic
 // originating from the delegate handler.
+//
+//ox:assume http.Handler.ServeHTTP
 func Panic(panicHandler http.Handler) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

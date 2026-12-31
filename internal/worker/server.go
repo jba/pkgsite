@@ -497,6 +497,8 @@ func (s *Server) doFetch(w http.ResponseWriter, r *http.Request) (string, int) {
 
 // reportError sends the error to the GCP Error Reporting service.
 // TODO(jba): factor out from here and frontend/server.go.
+//
+//ox:assume derrors.Reporter.Report
 func (s *Server) reportError(ctx context.Context, err error, w http.ResponseWriter, r *http.Request) {
 	if s.reporter == nil {
 		return

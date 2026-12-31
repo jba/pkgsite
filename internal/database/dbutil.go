@@ -45,6 +45,7 @@ func DBConnURI(dbName string) string {
 type MultiErr []error
 
 //ox:local readonly m
+//ox:assume error.Error
 func (m MultiErr) Error() string {
 	var sb strings.Builder
 	for _, err := range m {

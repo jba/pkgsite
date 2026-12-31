@@ -407,6 +407,7 @@ var modifiedStaleDur = 5 * time.Minute
 //
 //ox:shared c
 //ox:frozen t
+//ox:assume source.get
 func get[T any](ctx context.Context, c *Client, endpoint string) (t T, cached bool, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

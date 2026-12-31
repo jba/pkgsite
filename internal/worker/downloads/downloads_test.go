@@ -456,6 +456,7 @@ func TestErrorStatus(t *testing.T) {
 	}
 }
 
+//ox:assume http.Handler.ServeHTTP
 func TestUpdateHTTPError(t *testing.T) {
 	ctx := t.Context()
 	defer postgres.ResetTestDB(testDB, t)

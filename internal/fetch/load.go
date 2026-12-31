@@ -43,6 +43,7 @@ type BadPackageError struct {
 }
 
 //ox:local readonly bpe
+//ox:assume error.Error
 func (bpe *BadPackageError) Error() string { return bpe.Err.Error() }
 
 // loadPackage loads a Go package by calling loadPackageWithBuildContext, trying

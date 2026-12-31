@@ -37,6 +37,7 @@ type source interface {
 // It returns an error if the given url is invalid or does not exist.
 //
 //ox:frozen @ret0
+//ox:assume fs.FileInfo.IsDir
 func NewSource(src string) (source, error) {
 	uri, err := url.Parse(src)
 	if err != nil {

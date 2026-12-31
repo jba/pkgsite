@@ -36,6 +36,7 @@ func Stats() func(http.Handler) http.Handler {
 // It is safe to call set from several goroutines with the same context.
 //
 //ox:frozen value
+//ox:assume context.Context.Value
 func set(ctx context.Context, key string, value any) {
 	if r, ok := ctx.Value(statsKey{}).(*recorder); ok {
 		r.add(key, value)
@@ -145,6 +146,7 @@ func (s *statsResponseWriter) WriteHeader(statusCode int) {
 //
 //ox:local s
 //ox:local readonly data
+//ox:assume io.Writer.Write
 func (s *statsResponseWriter) Write(data []byte) (int, error) {
 	if s.stats.Size == 0 {
 		s.stats.MillisToFirstByte = time.Since(s.start).Milliseconds()
@@ -160,6 +162,9 @@ func (s *statsResponseWriter) Write(data []byte) (int, error) {
 // WriteStats writes the statistics to w.
 //
 //ox:local s && local w
+//ox:assume hash.Hash64.Sum64
+//ox:assume error.Error
+//ox:assume http.ResponseWriter.Write
 func (s *statsResponseWriter) WriteStats(ctx context.Context, w http.ResponseWriter) {
 	s.stats.MillisToLastByte = time.Since(s.start).Milliseconds()
 	s.stats.Hash = s.hasher.Sum64()

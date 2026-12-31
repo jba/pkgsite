@@ -193,6 +193,7 @@ func Fatal(ctx context.Context, arg any) {
 
 //ox:local Logger.Log(_, _, _, payload).@arg2 ==> local payload
 //ox:readonly Logger.Log(_, _, _, payload).@arg2 ==> readonly payload
+//ox:assume Logger.Log
 func doLog(ctx context.Context, s Severity, payload any) {
 	if GetLevel() > s {
 		return

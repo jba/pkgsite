@@ -342,6 +342,7 @@ func TestShouldDisableProxyFetch(t *testing.T) {
 	}
 }
 
+//ox:assume error.Error
 func TestSyncEmbeddings(t *testing.T) {
 	ctx := context.Background()
 	defer postgres.ResetTestDB(testDB, t)

@@ -297,6 +297,7 @@ func NewStackError(err error) *StackError {
 }
 
 //ox:local readonly e
+//ox:assume error.Error
 func (e *StackError) Error() string {
 	return e.err.Error() // ignore the stack
 }

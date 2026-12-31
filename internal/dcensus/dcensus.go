@@ -59,6 +59,8 @@ func NewRouter(tagger RouteTagger) *Router {
 
 // Handle registers handler with the given route. It has the same routing
 // semantics as http.ServeMux.
+//
+//ox:assume http.Handler.ServeHTTP
 func (r *Router) Handle(route string, handler http.Handler) {
 	r.mux.HandleFunc(route, func(w http.ResponseWriter, req *http.Request) {
 		tag := r.tagger(route, req)

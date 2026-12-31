@@ -80,6 +80,7 @@ func (f *FS) Open(name string) (fs.File, error) {
 //
 //ox:local shared f
 //ox:unique @ret0
+//ox:assume fs.DirEntry.Name
 func (f *FS) ReadDir(name string) ([]fs.DirEntry, error) {
 	if !fs.ValidPath(name) {
 		return nil, &fs.PathError{Op: "readdir", Path: name, Err: fs.ErrInvalid}

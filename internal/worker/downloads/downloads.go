@@ -262,6 +262,9 @@ const versionColumnIndex = 1
 
 // readRecords reads all CSV shards in fsys for the given date
 // from directory "date=YYYY-MM-DD" and yields each inputRecord.
+//
+//ox:assume fs.DirEntry.IsDir
+//ox:assume fs.DirEntry.Name
 func readRecords(ctx context.Context, fsys fs.FS, date civil.Date) iter.Seq2[inputRecord, error] {
 	return func(yield func(inputRecord, error) bool) {
 		if err := ctx.Err(); err != nil {

@@ -14,6 +14,8 @@ const maxURILength = 1000
 // AcceptRequests serves 405 (Method Not Allowed) for any method not on the
 // given list and 414 (Method Request URI Too Long) for any URI that exceeds
 // the maxURILength.
+//
+//ox:assume http.Handler.ServeHTTP
 func AcceptRequests(methods ...string) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

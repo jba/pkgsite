@@ -18,6 +18,8 @@ const (
 )
 
 // GodocOrgRedirect redirects requests from godoc.org to pkg.go.dev.
+//
+//ox:assume http.Handler.ServeHTTP
 func GodocOrgRedirect() Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

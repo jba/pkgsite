@@ -187,6 +187,8 @@ type Cacher interface {
 // Install registers server routes using the given handler registration func.
 // authValues is the set of values that can be set on authHeader to bypass the
 // cache.
+//
+//ox:assume http.ResponseWriter.Header
 func (s *Server) Install(handle func(string, http.Handler), cacher Cacher, authValues []string) {
 	var (
 		detailHandler http.Handler = s.errorHandler(s.serveDetails)
@@ -340,6 +342,9 @@ Sitemap: https://pkg.go.dev/sitemap/index.xml
 // are provided by the net/http/pprof package. Although that package installs
 // them on the default ServeMux in its init function, we must install them
 // on our own ServeMux.
+//
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.Handler.ServeHTTP
 func (s *Server) installDebugHandlers(handle func(string, http.Handler)) {
 
 	ifDebug := func(h func(http.ResponseWriter, *http.Request)) http.HandlerFunc {
@@ -591,6 +596,9 @@ const (
 // all other responses use cacheControlWriter to set policy(r) on 200/206/304,
 // no-store on 4xx/5xx, and leave redirects unchanged (preserving any
 // Cache-Control header already set by h).
+//
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.Handler.ServeHTTP
 func (s *Server) withCacheControl(policy func(*http.Request) string, authValues []string, h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cc := policy(r)
@@ -666,6 +674,9 @@ func (w cacheControlWriter) Unwrap() http.ResponseWriter {
 // ensures cache hits still emit Content-Type and Cache-Control. On cache
 // misses, the underlying API handler (or api.ServeError) overwrites
 // Cache-Control as appropriate before writing the status header.
+//
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.Handler.ServeHTTP
 func apiCacheHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -684,6 +695,9 @@ const apiDiscoveryLinkHeader = `</v1/openapi.yaml>; rel="service-desc"; type="te
 
 // apiLinkHeader wraps h to add the Link header returned by linkFor, if any, to
 // 200 OK responses. It must wrap cacher.Cache, which replays only bodies.
+//
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.Handler.ServeHTTP
 func apiLinkHeader(h http.Handler, linkFor func(*http.Request) string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if link := linkFor(r); link != "" {
@@ -802,6 +816,8 @@ func (s *Server) apiDocHandler() http.HandlerFunc {
 	})
 }
 
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.ResponseWriter.Write
 func (s *Server) openAPISpecHandler() http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/yaml; charset=utf-8")
@@ -843,6 +859,9 @@ func (s *Server) newBasePage(r *http.Request, title string) pagepkg.BasePage {
 // PanicHandler returns an http.HandlerFunc that can be used in HTTP
 // middleware. It returns an error if something goes wrong pre-rendering the
 // error template.
+//
+//ox:assume http.ResponseWriter.Header
+//ox:assume http.ResponseWriter.WriteHeader
 func (s *Server) PanicHandler() (_ http.HandlerFunc, err error) {
 	defer derrors.Wrap(&err, "PanicHandler")
 	status := http.StatusInternalServerError
@@ -909,6 +928,8 @@ func (s *Server) serveError(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // reportError sends the error to the GCP Error Reporting service.
+//
+//ox:assume derrors.Reporter.Report
 func (s *Server) reportError(ctx context.Context, err error, w http.ResponseWriter, r *http.Request) {
 	if s.reporter == nil {
 		return

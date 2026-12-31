@@ -12,6 +12,7 @@ import (
 	"testing"
 )
 
+//ox:assume http.ResponseWriter.WriteHeader
 func TestPanic(t *testing.T) {
 	var doPanic bool
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

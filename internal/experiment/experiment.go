@@ -34,6 +34,7 @@ func (s *Set) Active() []string {
 // FromContext returns the set of experiments enabled for the context.
 //
 //ox:immutable @ret
+//ox:assume context.Context.Value
 func FromContext(ctx context.Context) *Set {
 	s, _ := ctx.Value(contextKey{}).(*Set)
 	return s

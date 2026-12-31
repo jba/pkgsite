@@ -56,6 +56,7 @@ type selectorAtom interface {
 //
 //ox:local readonly n && local readonly selector
 //ox:assert mode(n) == mode(@ret)
+//ox:assume selectorAtom.match
 func query(n *html.Node, selector *selector) *html.Node {
 	allMatch := true
 	for _, atom := range selector.atoms {

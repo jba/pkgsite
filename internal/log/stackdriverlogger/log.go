@@ -76,6 +76,8 @@ func stackdriverSeverity(s log.Severity) logging.Severity {
 }
 
 //ox:local readonly payload
+//ox:assume error.Error
+//ox:assume context.Context.Value
 func (l *logger) Log(ctx context.Context, s log.Severity, payload any) {
 	// Convert errors to strings, or they may serialize as the empty JSON object.
 	//

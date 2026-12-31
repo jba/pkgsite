@@ -15,6 +15,8 @@ var execPaths sync.Map // path -> error
 // MustHaveExecPath checks that the current system can start the named executable
 // using os.StartProcess or (more commonly) exec.Command.
 // If not, MustHaveExecPath calls t.Skip with an explanation.
+//
+//ox:assume testing.TB.Skipf
 func MustHaveExecPath(t testing.TB, path string) {
 	err, found := execPaths.Load(path)
 	if !found {

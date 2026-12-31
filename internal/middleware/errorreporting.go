@@ -14,6 +14,8 @@ import (
 
 // ErrorReporting returns a middleware that reports any server errors using the
 // report func.
+//
+//ox:assume http.Handler.ServeHTTP
 func ErrorReporting(reporter derrors.Reporter) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

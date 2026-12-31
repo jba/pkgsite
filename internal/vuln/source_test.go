@@ -41,6 +41,8 @@ func TestNewSource(t *testing.T) {
 	})
 }
 
+//ox:assume http.ResponseWriter.Write
+//ox:assume http.ResponseWriter.WriteHeader
 func TestHTTPSource(t *testing.T) {
 	want := []byte("some data")
 	gzipped, err := gzipped(want)

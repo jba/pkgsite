@@ -60,6 +60,8 @@ func NewExperimenter(ctx context.Context, pollEvery time.Duration, getter Experi
 
 // Experiment returns a new Middleware that sets active experiments for each
 // incoming request.
+//
+//ox:assume http.Handler.ServeHTTP
 func Experiment(e *Experimenter) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -17,6 +17,8 @@ import (
 // SetupTestIndex creates a module index for testing using the given version
 // map for data.  It returns a function for tearing down the index server after
 // the test is completed, and a Client for interacting with the test index.
+//
+//ox:assume http.ResponseWriter.Header
 func SetupTestIndex(t *testing.T, versions []*internal.IndexVersion) (*Client, func()) {
 	t.Helper()
 

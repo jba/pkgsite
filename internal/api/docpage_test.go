@@ -323,6 +323,8 @@ func TestReadRouteInfo(t *testing.T) {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
+//ox:assume http.ResponseWriter.Write
 func TestRouteInfos(t *testing.T) {
 	origApiGo := apiGo
 	defer func() { apiGo = origApiGo }()
@@ -406,6 +408,8 @@ type DummyListParams struct {
 	}
 }
 
+//ox:assume http.ResponseWriter.WriteHeader
+//ox:assume http.ResponseWriter.Write
 func TestExecuteExamples(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/search" && r.URL.Query().Get("q") == "Synopsis" {

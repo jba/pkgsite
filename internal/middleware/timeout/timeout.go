@@ -12,6 +12,8 @@ import (
 
 // Timeout returns a new Middleware that times out each request after the given
 // duration.
+//
+//ox:assume http.Handler.ServeHTTP
 func Timeout(d time.Duration) func(http.Handler) http.Handler {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

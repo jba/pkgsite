@@ -16,6 +16,9 @@ import (
 // ValidateIAPHeader checks that the request has a header that proves it arrived
 // via the IAP.
 // See https://cloud.google.com/iap/docs/signed-headers-howto#securing_iap_headers.
+//
+//ox:assume error.Error
+//ox:assume http.Handler.ServeHTTP
 func ValidateIAPHeader(audience string) Middleware {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
