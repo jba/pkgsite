@@ -853,7 +853,6 @@ func (s *Server) PanicHandler() (_ http.HandlerFunc, err error) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", cacheControlNoStore)
 		w.WriteHeader(status)
-		//ox:assume local io.Copy(w, _).@arg0 // w.Write doesn't keep w
 		if _, err := io.Copy(w, bytes.NewReader(buf)); err != nil {
 			log.Errorf(r.Context(), "Error copying panic template to ResponseWriter: %v", err)
 		}

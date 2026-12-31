@@ -20,7 +20,6 @@ const key = contextKey(1)
 func TestChain(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		v := r.Context().Value(key).(int)
-		//ox:assume local fmt.Fprintf(w, _, _).@arg0 // w.Write doesn't keep w
 		fmt.Fprintf(w, "%d", v)
 	})
 

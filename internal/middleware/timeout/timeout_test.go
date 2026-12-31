@@ -20,7 +20,6 @@ func TestTimeout(t *testing.T) {
 			return
 		default:
 		}
-		//ox:assume local fmt.Fprintln(w, _).@arg0 // w.Write doesn't keep w
 		fmt.Fprintln(w, "Hello!")
 	})
 

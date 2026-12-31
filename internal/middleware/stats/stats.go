@@ -159,7 +159,7 @@ func (s *statsResponseWriter) Write(data []byte) (int, error) {
 
 // WriteStats writes the statistics to w.
 //
-//ox:local s && local w
+//ox:local s && slocal w
 func (s *statsResponseWriter) WriteStats(ctx context.Context, w http.ResponseWriter) {
 	s.stats.MillisToLastByte = time.Since(s.start).Milliseconds()
 	s.stats.Hash = s.hasher.Sum64()

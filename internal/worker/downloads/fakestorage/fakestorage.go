@@ -46,7 +46,7 @@ func NewHandler(bucket string, fsys fs.FS) http.Handler {
 	return mux
 }
 
-//ox:local w && local r
+//ox:slocal w && local r
 //ox:local shared fsys
 func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.FS) {
 	if r.PathValue("bucket") != bucket {
@@ -101,7 +101,7 @@ func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
-//ox:local w && local r
+//ox:slocal w && local r
 //ox:shared fsys
 func serveObject(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.FS) {
 	if r.PathValue("bucket") != bucket {

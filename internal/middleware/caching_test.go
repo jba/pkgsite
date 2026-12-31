@@ -40,7 +40,6 @@ func TestCache(t *testing.T) {
 		if status > 0 {
 			w.WriteHeader(status)
 		}
-		//ox:assume local fmt.Fprint(w, _).@arg0 // w.Write doesn't keep w
 		fmt.Fprint(w, body)
 	})
 

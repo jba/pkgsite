@@ -73,7 +73,7 @@ func readFieldNames(filename string) (map[string][]string, error) {
 	return m, nil
 }
 
-//ox:local w
+//ox:slocal w
 //ox:local readonly vs
 func generate(w io.Writer, packageName string, fieldNames map[string][]string, vs ...any) error {
 	g := &generator{

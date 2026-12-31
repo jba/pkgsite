@@ -18,12 +18,10 @@ func TestPanic(t *testing.T) {
 		if doPanic {
 			panic("panic!")
 		}
-		//ox:assume local fmt.Fprint(w, _).@arg0 // w.Write doesn't keep w
 		fmt.Fprint(w, "ok")
 	})
 	panicHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
-		//ox:assume local fmt.Fprint(w, _).@arg0 // w.Write doesn't keep w
 		fmt.Fprint(w, "don't panic")
 	})
 	mw := Panic(panicHandler)

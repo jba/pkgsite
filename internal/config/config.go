@@ -304,7 +304,7 @@ type QuotaSettings struct {
 // Dump outputs the current config information to the given Writer.
 //
 //ox:local readonly c
-//ox:local w
+//ox:slocal w
 func (c *Config) Dump(w io.Writer) error {
 	fmt.Fprint(w, "config: ")
 	enc := json.NewEncoder(w)
