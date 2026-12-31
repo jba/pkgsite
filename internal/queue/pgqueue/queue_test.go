@@ -114,6 +114,7 @@ func TestPollProcessesTasks(t *testing.T) {
 	}
 
 	var mu sync.Mutex
+	//ox:guard mu
 	var processed []string
 
 	go q.Poll(ctx, 2, func(ctx context.Context, modulePath, version string) (int, error) {

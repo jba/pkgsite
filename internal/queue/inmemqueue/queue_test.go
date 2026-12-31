@@ -14,8 +14,9 @@ import (
 func TestInMemory_ScheduleAndProcess(t *testing.T) {
 	ctx := context.Background()
 
-	var processed int
 	var mu sync.Mutex
+	//ox:guard mu
+	var processed int
 
 	processFunc := func(ctx context.Context, path, version string) (int, error) {
 		mu.Lock()
@@ -74,8 +75,9 @@ func TestInMemory_WorkerConcurrency(t *testing.T) {
 	ctx := context.Background()
 	workerCount := 2
 
-	var active, max int
 	var mu sync.Mutex
+	//ox:guard mu
+	var active, max int
 	var wg sync.WaitGroup
 
 	blockCh := make(chan struct{})

@@ -36,8 +36,10 @@ func Test(t *testing.T) {
 
 func doTest(durationUnit time.Duration) error {
 	var (
-		mu          sync.Mutex
-		goods, bads []int
+		mu    sync.Mutex
+		goods []int
+		//ox:guard mu
+		bads []int
 	)
 
 	cur := -1

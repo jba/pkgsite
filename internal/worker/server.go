@@ -635,7 +635,8 @@ func (s *Server) Enqueue(ctx context.Context, w http.ResponseWriter, limit int, 
 	// Enqueue concurrently, because sequentially takes a while.
 	const concurrentEnqueues = 10
 	var (
-		mu                 sync.Mutex
+		mu sync.Mutex
+		//ox:guard mu
 		nEnqueued, nErrors int
 	)
 	sem := make(chan struct{}, concurrentEnqueues)

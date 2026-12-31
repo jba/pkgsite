@@ -544,9 +544,11 @@ func TestLock(t *testing.T) {
 	const n = 4
 	errc := make(chan error)
 	var (
-		mu       sync.Mutex
+		mu sync.Mutex
+		//ox:guard mu
 		lockHeld bool
-		count    int
+		//ox:guard mu
+		count int
 	)
 
 	for range n {

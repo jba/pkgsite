@@ -27,6 +27,7 @@ func TestSetAndLoadExperiments(t *testing.T) {
 	const testFeature = "test-feature"
 
 	var mu sync.Mutex
+	//ox:guard mu
 	testExps := []*internal.Experiment{{Name: testFeature, Rollout: 100}}
 	getterStarted := make(chan bool, 1)
 	testGetter := func(ctx context.Context) ([]*internal.Experiment, error) {

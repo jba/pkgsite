@@ -90,7 +90,8 @@ func run(ctx context.Context, db *database.DB, proxyURL string) error {
 	}
 
 	var (
-		mu     sync.Mutex
+		mu sync.Mutex
+		//ox:guard mu
 		errors database.MultiErr
 	)
 

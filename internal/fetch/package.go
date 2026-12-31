@@ -191,11 +191,16 @@ func extractPackageMetas(ctx context.Context, modulePath, resolvedVersion string
 			ModulePackages:  make(map[string]bool),
 		}
 
+		mu sync.Mutex // guards the variables below, and pkgs
+
 		// incompleteDirs tracks directories for which we have incomplete
 		// information, due to a problem processing one of the go files contained
 		// therein. We use this so that a single unprocessable package does not
 		// prevent processing of other packages in the module.
-		incompleteDirs       = make(map[string]bool)
+		//
+		//ox:guard mu
+		incompleteDirs = make(map[string]bool)
+		//ox:guard mu
 		packageVersionStates = []*internal.PackageVersionState{}
 	)
 
@@ -285,8 +290,8 @@ func extractPackageMetas(ctx context.Context, modulePath, resolvedVersion string
 	// If we got this far, the file metadata was okay.
 	// Start reading the file contents now to extract information
 	// about Go packages.
+	//ox:guard mu
 	var pkgs []*packageMeta
-	var mu sync.Mutex // guards pkgs, incompleteDirs, packageVersionStates
 	var errgroup errgroup.Group
 	for innerPath, goFiles := range dirs {
 		errgroup.Go(func() error {
