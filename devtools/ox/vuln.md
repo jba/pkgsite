@@ -26,7 +26,7 @@ field refers to, which is the time's `Location`. So `get` can still assign to it
 
 ## Bugs
 
-All three were confirmed with tests, which aren't in this commit. Nothing is fixed.
+All three were confirmed with tests, which aren't in this commit. The first is fixed.
 
 - **`osv.AffectsSemver` writes to cached values.** It calls `containsSemver`, which
   sorts the events of a range in place. The parameter has to be readonly, because
@@ -34,8 +34,8 @@ All three were confirmed with tests, which aren't in this commit. Nothing is fix
   `sort.SliceStable` breaks that mark. With unsorted events, the race detector
   reports a race between two calls to `ByPackage`. Sorting a sorted slice writes
   nothing, so it can't happen with the real data: all 4,999 entries in vulndb
-  v0.0.0-20261216215906 are sorted, and vulndb's validation requires it. The fix is
-  to sort a copy.
+  v0.0.0-20261216215906 are sorted, and vulndb's validation requires it. Fixed:
+  `containsSemver` now sorts a copy.
 - **`ByID` hides every error.** A comment says that it can fail only if there is no such
   entry, but a timeout or a canceled context also makes it return `nil, nil`. Then
   `ByPackage` says that a vulnerable package has no vulnerabilities. This may also be

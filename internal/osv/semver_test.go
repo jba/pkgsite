@@ -5,6 +5,7 @@
 package osv
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -130,6 +131,28 @@ func TestAffectsSemver(t *testing.T) {
 		if c.want != got {
 			t.Errorf("%#v.AffectsSemver(%s): want %t, got %t", c.affects, c.version, c.want, got)
 		}
+	}
+}
+
+func TestAffectsSemverDoesNotModify(t *testing.T) {
+	events := []RangeEvent{{Fixed: "1.5.0"}, {Introduced: "1.2.0"}, {Fixed: "1.1.0"}, {Introduced: "0"}}
+	want := slices.Clone(events)
+	ranges := []Range{{Type: RangeTypeSemver, Events: events}}
+	for _, test := range []struct {
+		version string
+		want    bool
+	}{
+		{"v1.0.0", true},
+		{"v1.1.0", false},
+		{"v1.3.0", true},
+		{"v1.5.0", false},
+	} {
+		if got := AffectsSemver(ranges, test.version); got != test.want {
+			t.Errorf("AffectsSemver(%v, %q) = %t, want %t", ranges, test.version, got, test.want)
+		}
+	}
+	if !slices.Equal(events, want) {
+		t.Errorf("AffectsSemver changed its argument: got %v, want %v", events, want)
 	}
 }
 
