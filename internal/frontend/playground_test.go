@@ -26,6 +26,7 @@ func TestPlaygroundShare(t *testing.T) {
 				http.Error(w, "Expected a POST", http.StatusMethodNotAllowed)
 			}
 
+			//ox:assume local io.WriteString(w, _).@arg0 // w.Write doesn't keep w
 			if _, err := io.WriteString(w, testShareID); err != nil {
 				t.Fatal(err)
 			}

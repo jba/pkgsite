@@ -385,6 +385,7 @@ func TestSyncEmbeddings(t *testing.T) {
 			pred.Embeddings.Values = v
 			resp.Predictions = append(resp.Predictions, pred)
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(resp)
 	}))
 	defer embeddingsServer.Close()

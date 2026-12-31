@@ -97,6 +97,7 @@ func listObjects(w http.ResponseWriter, r *http.Request, bucket string, fsys fs.
 		Prefixes: slices.Sorted(maps.Keys(prefixSet)),
 	}
 	w.Header().Set("Content-Type", "application/json")
+	//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 	_ = json.NewEncoder(w).Encode(resp)
 }
 

@@ -25,6 +25,7 @@ func TestGetPackage(t *testing.T) {
 		if got := r.URL.Query().Get("version"); got != "go1.26.0" {
 			t.Errorf("version = %q, want go1.26.0", got)
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(Package{
 			PackageInfo: PackageInfo{
 				Path:     "encoding/json",
@@ -74,6 +75,7 @@ func TestGetPackageWithFlags(t *testing.T) {
 		if got := q.Get("evals"); got != "true" {
 			t.Errorf("evals = %q, want true", got)
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(Package{
 			PackageInfo: PackageInfo{
 				Path: "github.com/foo/bar/pkg",
@@ -122,6 +124,7 @@ func TestGetModule(t *testing.T) {
 		if r.URL.Path != "/v1/module/golang.org/x/text" {
 			t.Errorf("path = %q, want /v1/module/golang.org/x/text", r.URL.Path)
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(Module{
 			Path:    "golang.org/x/text",
 			Version: "v0.14.0",
@@ -148,6 +151,7 @@ func TestGetVersions(t *testing.T) {
 		if r.URL.Path != "/v1/versions/golang.org/x/text" {
 			t.Errorf("path = %q, want /v1/versions/golang.org/x/text", r.URL.Path)
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(PaginatedResponse[VersionResponse]{
 			Items: []VersionResponse{{Version: "v0.14.0"}, {Version: "v0.13.0"}},
 			Total: 2,
@@ -170,6 +174,7 @@ func TestGetVersions(t *testing.T) {
 
 func TestGetVulns(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(PaginatedResponse[Vulnerability]{
 			Items: []Vulnerability{{ID: "GO-2023-0001", Details: "A vulnerability."}},
 			Total: 1,
@@ -198,6 +203,7 @@ func TestSearch(t *testing.T) {
 		if got := r.URL.Query().Get("q"); got != "json parser" {
 			t.Errorf("q = %q, want %q", got, "json parser")
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(PaginatedResponse[SearchResult]{
 			Items: []SearchResult{{
 				PackagePath: "encoding/json",
@@ -225,6 +231,7 @@ func TestSearch(t *testing.T) {
 
 func TestGetSymbols(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(PackageSymbols{
 			ModulePath: "std",
 			Version:    "go1.26.0",
@@ -255,6 +262,7 @@ func TestGetSymbols(t *testing.T) {
 
 func TestGetImportedBy(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(PackageImportedBy{
 			ModulePath: "std",
 			Version:    "go1.26.0",
@@ -282,6 +290,7 @@ func TestGetImportedBy(t *testing.T) {
 func TestAmbiguousPackagePath(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(Error{
 			Code:    400,
 			Message: "ambiguous package path",
@@ -313,6 +322,7 @@ func TestAmbiguousPackagePath(t *testing.T) {
 func TestAPIError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(Error{Code: 404, Message: "not found"})
 	}))
 	defer srv.Close()

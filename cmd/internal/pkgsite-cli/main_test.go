@@ -73,6 +73,7 @@ func TestRunSubcommandHelp(t *testing.T) {
 
 func TestRunPackage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(client.Package{
 			PackageInfo: client.PackageInfo{
 				Path:     "encoding/json",
@@ -106,6 +107,7 @@ func TestRunPackageGOOSGOARCH(t *testing.T) {
 		if goarch != "386" {
 			t.Errorf("query param goarch = %q, want %q", goarch, "386")
 		}
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(client.Package{
 			PackageInfo: client.PackageInfo{
 				Path: "encoding/json",
@@ -124,6 +126,7 @@ func TestRunPackageGOOSGOARCH(t *testing.T) {
 
 func TestRunPackageJSON(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(client.Package{
 			PackageInfo: client.PackageInfo{
 				Path: "encoding/json",
@@ -157,6 +160,7 @@ func TestRunPackageJSON(t *testing.T) {
 
 func TestRunModule(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(client.Module{
 			Path:     "golang.org/x/text",
 			Version:  "v0.14.0",
@@ -184,6 +188,7 @@ func TestRunSearch(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := r.URL.Query().Get("token")
 		if token == "" {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.PaginatedResponse[client.SearchResult]{
 				Items: []client.SearchResult{{
 					PackagePath: "encoding/json",
@@ -194,6 +199,7 @@ func TestRunSearch(t *testing.T) {
 				NextPageToken: "next-token-123",
 			})
 		} else if token == "next-token-123" {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.PaginatedResponse[client.SearchResult]{
 				Items: []client.SearchResult{{
 					PackagePath: "encoding/xml",
@@ -255,6 +261,7 @@ func TestRunSearch(t *testing.T) {
 func TestRunAPIError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(client.Error{Code: 404, Message: "not found"})
 	}))
 	defer srv.Close()
@@ -272,6 +279,7 @@ func TestRunAPIError(t *testing.T) {
 func TestRunAPIErrorJSON(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
+		//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 		json.NewEncoder(w).Encode(client.Error{Code: 404, Message: "not found"})
 	}))
 	defer srv.Close()
@@ -296,16 +304,19 @@ func TestRunModuleWithVersions(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/v1/versions/"):
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.PaginatedResponse[client.VersionResponse]{
 				Items: []client.VersionResponse{{Version: "v0.14.0"}, {Version: "v0.13.0"}},
 				Total: 2,
 			})
 		case strings.HasPrefix(r.URL.Path, "/v1/vulns/"):
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.PaginatedResponse[client.Vulnerability]{
 				Items: []client.Vulnerability{{ID: "GO-2023-0001", Summary: "Bad thing"}},
 				Total: 1,
 			})
 		default:
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.Module{
 				Path:    "golang.org/x/text",
 				Version: "v0.14.0",
@@ -424,6 +435,7 @@ func checkFields(t *testing.T, typ reflect.Type, doc string) {
 func TestRunXFlag(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/package/") {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.Package{
 				PackageInfo: client.PackageInfo{
 					Path: "encoding/json",
@@ -431,6 +443,7 @@ func TestRunXFlag(t *testing.T) {
 				ModulePath: "std",
 			})
 		} else if strings.HasPrefix(r.URL.Path, "/v1/search") {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.PaginatedResponse[client.SearchResult]{
 				Items: []client.SearchResult{},
 			})
@@ -470,9 +483,11 @@ func TestRun429(t *testing.T) {
 		respond := func(resp any) {
 			token := r.URL.Query().Get("token")
 			if token == "" {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(resp)
 			} else if token == "token1" {
 				w.WriteHeader(http.StatusTooManyRequests)
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(client.Error{Code: 429, Message: "Too Many Requests"})
 			}
 		}
@@ -503,6 +518,7 @@ func TestRun429(t *testing.T) {
 				NextPageToken: "token1",
 			})
 		} else if strings.HasPrefix(r.URL.Path, "/v1/module/") {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.Module{
 				Path:    "golang.org/x/text",
 				Version: "v0.14.0",
@@ -650,6 +666,7 @@ func TestRun429(t *testing.T) {
 func TestRunPackagePagination(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/package/") {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.Package{
 				PackageInfo: client.PackageInfo{
 					Path: "encoding/json",
@@ -659,6 +676,7 @@ func TestRunPackagePagination(t *testing.T) {
 		} else if strings.HasPrefix(r.URL.Path, "/v1/symbols/") {
 			token := r.URL.Query().Get("token")
 			if token == "start-token" {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(client.PackageSymbols{
 					Symbols: client.PaginatedResponse[client.Symbol]{
 						Items: []client.Symbol{
@@ -673,6 +691,7 @@ func TestRunPackagePagination(t *testing.T) {
 		} else if strings.HasPrefix(r.URL.Path, "/v1/imported-by/") {
 			token := r.URL.Query().Get("token")
 			if token == "ib-start-token" {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(client.PackageImportedBy{
 					ImportedBy: client.PaginatedResponse[string]{
 						Items: []string{"pkgFromToken"},
@@ -748,6 +767,7 @@ func TestRunPackagePagination(t *testing.T) {
 func TestRunModulePagination(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/module/") {
+			//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 			json.NewEncoder(w).Encode(client.Module{
 				Path:    "golang.org/x/text",
 				Version: "v0.14.0",
@@ -755,6 +775,7 @@ func TestRunModulePagination(t *testing.T) {
 		} else if strings.HasPrefix(r.URL.Path, "/v1/versions/") {
 			token := r.URL.Query().Get("token")
 			if token == "ver-start-token" {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(client.PaginatedResponse[client.VersionResponse]{
 					Items: []client.VersionResponse{
 						{Version: "v0.14.0"},
@@ -767,6 +788,7 @@ func TestRunModulePagination(t *testing.T) {
 		} else if strings.HasPrefix(r.URL.Path, "/v1/vulns/") {
 			token := r.URL.Query().Get("token")
 			if token == "vuln-start-token" {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(client.PaginatedResponse[client.Vulnerability]{
 					Items: []client.Vulnerability{
 						{ID: "GO-2023-0001"},
@@ -779,6 +801,7 @@ func TestRunModulePagination(t *testing.T) {
 		} else if strings.HasPrefix(r.URL.Path, "/v1/packages/") {
 			token := r.URL.Query().Get("token")
 			if token == "pkg-start-token" {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(map[string]any{
 					"packages": map[string]any{
 						"items": []map[string]any{

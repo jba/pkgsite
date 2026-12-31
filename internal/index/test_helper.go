@@ -32,6 +32,7 @@ func SetupTestIndex(t *testing.T, versions []*internal.IndexVersion) (*Client, f
 			}
 			w.Header().Set("Content-Type", "application/json")
 			for i := 0; i < limit && i < len(versions); i++ {
+				//ox:assume local (*json.Encoder).Encode(_, _).@recv // w.Write doesn't keep w
 				json.NewEncoder(w).Encode(versions[i])
 			}
 		}))
