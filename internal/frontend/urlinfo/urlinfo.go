@@ -38,6 +38,7 @@ type UserError struct {
 	err         error
 }
 
+//ox:local readonly e
 func (e *UserError) Error() string {
 	return e.err.Error()
 }

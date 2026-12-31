@@ -1038,6 +1038,7 @@ type serverError struct {
 	err    error // wrapped error
 }
 
+//ox:local readonly s
 func (s *serverError) Error() string {
 	return fmt.Sprintf("%d (%s): %v", s.status, http.StatusText(s.status), s.err)
 }

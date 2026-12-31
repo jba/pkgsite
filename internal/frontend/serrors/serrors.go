@@ -21,9 +21,9 @@ type ServerError struct {
 	Err          error // wrapped error
 }
 
-//ox:shared s
+//ox:local readonly s
 func (s *ServerError) Error() string {
-	return fmt.Sprintf("%d (%s): %v (epage=%v)", s.Status, http.StatusText(s.Status), s.Err, s.Epage)
+	return fmt.Sprintf("%d (%s): %v (epage=%t)", s.Status, http.StatusText(s.Status), s.Err, s.Epage != nil)
 }
 
 //ox:shared s
