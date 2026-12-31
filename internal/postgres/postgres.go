@@ -20,8 +20,9 @@ import (
 type DB struct {
 	db                 *database.DB
 	bypassLicenseCheck bool
-	expoller           *poller.Poller
-	cancel             func()
+	//ox:global frozen
+	expoller *poller.Poller
+	cancel   func()
 }
 
 // New returns a new postgres DB and starts a poller for excluded patterns.

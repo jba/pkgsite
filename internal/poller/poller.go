@@ -64,7 +64,7 @@ func (p *Poller) Start(ctx context.Context, period time.Duration) {
 
 // Poll calls p's getter immediately and synchronously.
 //
-//ox:local shared p
+//ox:local frozen p
 func (p *Poller) Poll(ctx context.Context) {
 	next, err := p.getter(ctx)
 	if err != nil {
@@ -80,7 +80,7 @@ func (p *Poller) Poll(ctx context.Context) {
 // After each successful poll, the value is updated.
 // If a poll fails, the value remains unchanged.
 //
-//ox:local readonly contended p
+//ox:local readonly frozen p
 //ox:readonly frozen @ret
 func (p *Poller) Current() any {
 	p.mu.Lock()
