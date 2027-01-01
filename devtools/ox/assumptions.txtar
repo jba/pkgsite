@@ -101,7 +101,7 @@ package logging
 type Entry struct {
 	// Log keeps the map, and another goroutine reads it later.
 	//
-	//global immutable
+	//global immutable @value
 	Labels map[string]string
 }
 
@@ -138,12 +138,12 @@ func (b *BucketHandle) Objects(ctx context.Context, q *Query) *ObjectIterator
 // Close isn't marked, because it sets fields of c, which its buckets read.
 
 type ObjectAttrs struct {
-	//global frozen
+	//global frozen @value
 	Updated time.Time
 }
 
 type ReaderObjectAttrs struct {
-	//global frozen
+	//global frozen @value
 	LastModified time.Time
 }
 

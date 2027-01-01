@@ -118,7 +118,7 @@ type PageStats struct {
 	Hash              uint64 // hash of page contents
 	Size              int    // total size of data written
 	StatusCode        int    // HTTP status
-	//ox:frozen
+	//ox:frozen @value
 	Other map[string]any
 }
 

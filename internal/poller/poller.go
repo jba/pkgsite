@@ -23,7 +23,7 @@ type Poller struct {
 	onError func(error)
 	mu      sync.Mutex
 	//ox:guard mu
-	//ox:global frozen
+	//ox:global frozen @value
 	current any
 }
 

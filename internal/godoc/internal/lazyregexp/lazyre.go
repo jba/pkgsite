@@ -20,7 +20,7 @@ type Regexp struct {
 	str  string
 	once sync.Once
 	//ox:guard once
-	//ox:global immutable
+	//ox:global immutable @value
 	rx *regexp.Regexp
 }
 

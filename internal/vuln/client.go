@@ -33,7 +33,7 @@ type Client struct {
 	//ox:frozen @elem
 	cache map[string]any
 	//ox:guard mu
-	//ox:global frozen readonly
+	//ox:global frozen readonly @value
 	modified time.Time // the modified time of the DB
 	//ox:guard mu
 	modifiedFetched time.Time // when we last read the modified time from the source
