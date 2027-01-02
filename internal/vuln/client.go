@@ -444,9 +444,10 @@ func get[T any](ctx context.Context, c *Client, endpoint string) (t T, cached bo
 	if err != nil {
 		return t, false, err
 	}
-	if err := json.Unmarshal(data, &t); err != nil {
+	var v T
+	if err := json.Unmarshal(data, &v); err != nil {
 		return t, false, err
 	}
-	c.cache[endpoint] = t
-	return t, false, nil
+	c.cache[endpoint] = v
+	return v, false, nil
 }

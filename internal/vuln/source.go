@@ -117,7 +117,7 @@ func (db *localSource) get(ctx context.Context, endpoint string) ([]byte, error)
 // the caller can't pass shared entries, as it could if the directive said only local readonly.
 //
 //ox:local uncontended readonly entries
-//ox:immutable @ret0
+//ox:frozen @ret0
 func newInMemorySource(entries []*osv.Entry) (*inMemorySource, error) {
 	data := make(map[string][]byte)
 	db := DBMeta{}
