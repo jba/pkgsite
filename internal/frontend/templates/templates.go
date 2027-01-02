@@ -98,6 +98,7 @@ func stripScheme(url string) string {
 // Templates in directories prefixed with an underscore are considered helper
 // templates and parsed together with the files in each base directory.
 //
+//ox:frozen fsys
 //ox:frozen @ret0
 func ParsePageTemplates(fsys template.TrustedFS) (map[string]*template.Template, error) {
 	templates := make(map[string]*template.Template)

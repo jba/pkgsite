@@ -181,8 +181,50 @@ func (t *Template) Execute(wr io.Writer, data interface{}) error
 //frozen funcMap
 func (t *Template) Funcs(funcMap FuncMap) *Template
 
+// ParseFS reads files from tfs and doesn't keep it.
+//
+//frozen tfs
+func (t *Template) ParseFS(tfs TrustedFS, patterns ...string) (*Template, error)
+
 -- golang.org/x/text/cases --
 package cases
+
+// Nothing changes the variables of this package after it is initialized.
+
+//frozen portable
+var titleInfos []struct {
+	title     mapFunc
+	lower     mapFunc
+	titleSpan spanFunc
+	rewrite   func(*context)
+}
+
+//frozen portable
+var matcher *internal.InheritanceMatcher
+
+//immutable
+var caseValues [1664]uint16
+
+//immutable
+var caseIndex [1728]uint16
+
+//frozen
+var trie *caseTrie
+
+//frozen
+var sparse sparseBlocks
+
+//shared t
+func (t *caseTrie) lookup(s []byte) (v uint16, sz int)
+
+//shared t
+func (t *caseTrie) lookupString(s string) (v uint16, sz int)
+
+//shared t
+func (t *caseTrie) lookupValue(n uint32, b byte) uint16
+
+//shared s
+func (s *sparseBlocks) lookup(n uint32, b byte) uint16
 
 // The result is a new Caser, which doesn't refer to t.
 //
@@ -198,7 +240,7 @@ func (c Caser) String(s string) string
 -- golang.org/x/text/language --
 package language
 
-//frozen
+//frozen portable
 var Und Tag
 
 -- golang.org/x/sync/errgroup --
@@ -221,3 +263,30 @@ func (g *Group) TryGo(f func() error) bool
 //local g
 //assume contended g
 func (g *Group) Wait() error
+
+-- github.com/google/safehtml --
+package safehtml
+
+//frozen
+var startsWithAlphabetPattern *regexp.Regexp
+
+//frozen
+var onlyAlphanumericsOrHyphenPattern *regexp.Regexp
+
+-- golang.org/x/text/internal --
+package internal
+
+//shared m
+func (m InheritanceMatcher) Match(want ...language.Tag) (language.Tag, int, language.Confidence)
+
+-- golang.org/x/text/internal/language --
+package language
+
+//immutable
+var fromM49 [333]uint16
+
+-- golang.org/x/text/internal/language/compact --
+package compact
+
+//frozen
+var specialTags []language.Tag
